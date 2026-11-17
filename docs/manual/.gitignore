@@ -1,0 +1,17 @@
+# LaTeX build outputs: the source is committed, the PDF is built.
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.idx
+*.ilg
+*.ind
+*.log
+*.out
+*.ptc
+*.run.xml
+*.synctex*
+*.toc
+main.pdf
