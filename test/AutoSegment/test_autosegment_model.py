@@ -4,6 +4,7 @@ import os
 
 from src.Model.AutoSegmentation.AutoSegmentation import AutoSegmentation
 
+
 @pytest.fixture
 def controller_mock():
     ctrl = Mock()
@@ -11,6 +12,7 @@ def controller_mock():
     ctrl.on_segmentation_finished = Mock()
     ctrl.on_segmentation_error = Mock()
     return ctrl
+
 
 @pytest.fixture
 def patient_dict_container_patch(tmp_path):
@@ -31,6 +33,7 @@ def patient_dict_container_patch(tmp_path):
                     f.write("dummy")
         yield
 
+
 @pytest.fixture
 def signals_patch():
     with patch("src.Model.AutoSegmentation.AutoSegmentation.SegmentationWorkerSignals") as signals_cls:
@@ -43,12 +46,16 @@ def signals_patch():
         signals.error.emit = Mock()
         yield signals
 
+
 @pytest.fixture
 def deps_patch():
-    with patch("src.Model.AutoSegmentation.AutoSegmentation.ConsoleOutputStream") as cos, \
-         patch("src.Model.AutoSegmentation.AutoSegmentation.redirect_output_to_gui"), \
-         patch("src.Model.AutoSegmentation.AutoSegmentation.setup_logging"):
+    with (
+        patch("src.Model.AutoSegmentation.AutoSegmentation.ConsoleOutputStream") as cos,
+        patch("src.Model.AutoSegmentation.AutoSegmentation.redirect_output_to_gui"),
+        patch("src.Model.AutoSegmentation.AutoSegmentation.setup_logging"),
+    ):
         yield
+
 
 def test_init_connects_signals(controller_mock, patient_dict_container_patch, signals_patch):
     # Arrange
@@ -59,6 +66,7 @@ def test_init_connects_signals(controller_mock, patient_dict_container_patch, si
     signals_patch.finished.connect.assert_called_with(controller_mock.on_segmentation_finished)
     signals_patch.error.connect.assert_called_with(controller_mock.on_segmentation_error)
 
+
 def test_connect_terminal_stream_to_gui(controller_mock, patient_dict_container_patch, deps_patch):
     # Arrange
     auto = AutoSegmentation(controller_mock)
@@ -67,6 +75,7 @@ def test_connect_terminal_stream_to_gui(controller_mock, patient_dict_container_
     # Assert
     # Should connect output_stream.new_text to controller.update_progress_text
     # and call redirect_output_to_gui and setup_logging (patched)
+
 
 def test_prepare_output_paths_creates_dir(tmp_path, controller_mock, patient_dict_container_patch):
     # Arrange
@@ -81,6 +90,7 @@ def test_prepare_output_paths_creates_dir(tmp_path, controller_mock, patient_dic
         assert os.path.exists(out_dir)
         assert out_dir.endswith("segmentations")
         assert out_rt.endswith("rtss.dcm")
+
 
 def test_copy_temp_dicom_dir_copies_files(controller_mock, patient_dict_container_patch, signals_patch):
     # Arrange
@@ -102,6 +112,7 @@ def test_copy_temp_dicom_dir_copies_files(controller_mock, patient_dict_containe
     assert "rtss.dcm" not in copied
     assert "rtplan.dcm" not in copied
 
+
 def test_copy_temp_dicom_dir_raises_value_error(controller_mock, patient_dict_container_patch):
     # Arrange
     auto = AutoSegmentation(controller_mock)
@@ -109,6 +120,7 @@ def test_copy_temp_dicom_dir_raises_value_error(controller_mock, patient_dict_co
     # Act & Assert
     with pytest.raises(ValueError):
         auto._copy_temp_dicom_dir()
+
 
 def test_copy_temp_dicom_dir_emits_error_on_copy_failure(controller_mock, patient_dict_container_patch, signals_patch):
     # Arrange
@@ -119,13 +131,16 @@ def test_copy_temp_dicom_dir_emits_error_on_copy_failure(controller_mock, patien
     # Assert
     signals_patch.error.emit.assert_called()
 
+
 def test_run_totalsegmentation_calls_totalsegmentator(controller_mock, patient_dict_container_patch):
     # Arrange
     auto = AutoSegmentation(controller_mock)
     auto.dicom_temp_dir = MagicMock()
     auto.dicom_temp_dir.name = "tempdir"
-    with patch("src.Model.AutoSegmentation.AutoSegmentation.totalsegmentator") as totalseg, \
-         patch("src.Model.AutoSegmentation.AutoSegmentation.select_segmentation_device", return_value=("gpu", False)):
+    with (
+        patch("src.Model.AutoSegmentation.AutoSegmentation.totalsegmentator") as totalseg,
+        patch("src.Model.AutoSegmentation.AutoSegmentation.select_segmentation_device", return_value=("gpu", False)),
+    ):
         # Act
         auto._run_totalsegmentation("total", ["roi1", "roi2"], "outdir")
         # Assert
@@ -139,7 +154,9 @@ def test_run_totalsegmentation_calls_totalsegmentator(controller_mock, patient_d
         assert kwargs["device"] == "gpu"
 
 
-def test_run_totalsegmentation_pins_resampling_order_3_on_every_call(controller_mock, patient_dict_container_patch, signals_patch):
+def test_run_totalsegmentation_pins_resampling_order_3_on_every_call(
+    controller_mock, patient_dict_container_patch, signals_patch
+):
     """Contract: every TotalSegmentator call passes resampling_order=3, the order our contours were
     made with up to TotalSegmentator 2.15. 2.16 changed the default to 1, which moved the test
     patient's spinal cord by -3.8% (Gitea #16, PR #17). Asserted as the literal 3, so neither
@@ -149,9 +166,13 @@ def test_run_totalsegmentation_pins_resampling_order_3_on_every_call(controller_
     auto = AutoSegmentation(controller_mock)
     auto.dicom_temp_dir = MagicMock()
     auto.dicom_temp_dir.name = "tempdir"
-    with patch("src.Model.AutoSegmentation.AutoSegmentation.totalsegmentator",
-               side_effect=[RuntimeError("MPS op unsupported"), None]) as totalseg, \
-         patch("src.Model.AutoSegmentation.AutoSegmentation.select_segmentation_device", return_value=("mps", False)):
+    with (
+        patch(
+            "src.Model.AutoSegmentation.AutoSegmentation.totalsegmentator",
+            side_effect=[RuntimeError("MPS op unsupported"), None],
+        ) as totalseg,
+        patch("src.Model.AutoSegmentation.AutoSegmentation.select_segmentation_device", return_value=("mps", False)),
+    ):
         # Act
         auto._run_totalsegmentation("total", ["roi1"], "outdir")
     # Assert
@@ -161,13 +182,17 @@ def test_run_totalsegmentation_pins_resampling_order_3_on_every_call(controller_
 
 
 @pytest.mark.parametrize("device", ["gpu", "gpu:1", "mps", "cpu"])
-def test_run_totalsegmentation_uses_selected_device_and_reports_it(controller_mock, patient_dict_container_patch, signals_patch, device):
+def test_run_totalsegmentation_uses_selected_device_and_reports_it(
+    controller_mock, patient_dict_container_patch, signals_patch, device
+):
     # Arrange
     auto = AutoSegmentation(controller_mock)
     auto.dicom_temp_dir = MagicMock()
     auto.dicom_temp_dir.name = "tempdir"
-    with patch("src.Model.AutoSegmentation.AutoSegmentation.totalsegmentator") as totalseg, \
-         patch("src.Model.AutoSegmentation.AutoSegmentation.select_segmentation_device", return_value=(device, False)):
+    with (
+        patch("src.Model.AutoSegmentation.AutoSegmentation.totalsegmentator") as totalseg,
+        patch("src.Model.AutoSegmentation.AutoSegmentation.select_segmentation_device", return_value=(device, False)),
+    ):
         # Act
         auto._run_totalsegmentation("total", ["roi1"], "outdir")
     # Assert
@@ -180,9 +205,13 @@ def test_run_totalsegmentation_retries_auto_selected_mps_on_cpu(controller_mock,
     auto = AutoSegmentation(controller_mock)
     auto.dicom_temp_dir = MagicMock()
     auto.dicom_temp_dir.name = "tempdir"
-    with patch("src.Model.AutoSegmentation.AutoSegmentation.totalsegmentator",
-               side_effect=[NotImplementedError("op not supported on MPS"), None]) as totalseg, \
-         patch("src.Model.AutoSegmentation.AutoSegmentation.select_segmentation_device", return_value=("mps", False)):
+    with (
+        patch(
+            "src.Model.AutoSegmentation.AutoSegmentation.totalsegmentator",
+            side_effect=[NotImplementedError("op not supported on MPS"), None],
+        ) as totalseg,
+        patch("src.Model.AutoSegmentation.AutoSegmentation.select_segmentation_device", return_value=("mps", False)),
+    ):
         # Act
         auto._run_totalsegmentation("total", ["roi1"], "outdir")
     # Assert
@@ -192,14 +221,17 @@ def test_run_totalsegmentation_retries_auto_selected_mps_on_cpu(controller_mock,
 
 
 @pytest.mark.parametrize("device, explicit", [("mps", True), ("gpu", False), ("cpu", False), ("cpu", True)])
-def test_run_totalsegmentation_does_not_retry_otherwise(controller_mock, patient_dict_container_patch, signals_patch, device, explicit):
+def test_run_totalsegmentation_does_not_retry_otherwise(
+    controller_mock, patient_dict_container_patch, signals_patch, device, explicit
+):
     # Arrange
     auto = AutoSegmentation(controller_mock)
     auto.dicom_temp_dir = MagicMock()
     auto.dicom_temp_dir.name = "tempdir"
-    with patch("src.Model.AutoSegmentation.AutoSegmentation.totalsegmentator",
-               side_effect=RuntimeError("boom")) as totalseg, \
-         patch("src.Model.AutoSegmentation.AutoSegmentation.select_segmentation_device", return_value=(device, explicit)):
+    with (
+        patch("src.Model.AutoSegmentation.AutoSegmentation.totalsegmentator", side_effect=RuntimeError("boom")) as totalseg,
+        patch("src.Model.AutoSegmentation.AutoSegmentation.select_segmentation_device", return_value=(device, explicit)),
+    ):
         # Act / Assert
         with pytest.raises(RuntimeError, match="boom"):
             auto._run_totalsegmentation("total", ["roi1"], "outdir")
@@ -211,13 +243,18 @@ def test_run_totalsegmentation_cpu_retry_failure_propagates(controller_mock, pat
     auto = AutoSegmentation(controller_mock)
     auto.dicom_temp_dir = MagicMock()
     auto.dicom_temp_dir.name = "tempdir"
-    with patch("src.Model.AutoSegmentation.AutoSegmentation.totalsegmentator",
-               side_effect=[RuntimeError("mps"), RuntimeError("cpu too")]) as totalseg, \
-         patch("src.Model.AutoSegmentation.AutoSegmentation.select_segmentation_device", return_value=("mps", False)):
+    with (
+        patch(
+            "src.Model.AutoSegmentation.AutoSegmentation.totalsegmentator",
+            side_effect=[RuntimeError("mps"), RuntimeError("cpu too")],
+        ) as totalseg,
+        patch("src.Model.AutoSegmentation.AutoSegmentation.select_segmentation_device", return_value=("mps", False)),
+    ):
         # Act / Assert
         with pytest.raises(RuntimeError, match="cpu too"):
             auto._run_totalsegmentation("total", ["roi1"], "outdir")
     assert totalseg.call_count == 2
+
 
 def test_convert_to_rtstruct_calls_conversion_and_emits(controller_mock, patient_dict_container_patch, signals_patch):
     # Arrange
@@ -231,6 +268,7 @@ def test_convert_to_rtstruct_calls_conversion_and_emits(controller_mock, patient
         conv.assert_called_once_with("nifti_dir", "tempdir", "output_rt")
         signals_patch.progress_updated.emit.assert_called_with("Conversion to RTSTRUCT complete.")
 
+
 @pytest.mark.parametrize(
     "exists, rmtree_raises, expected_emit, id",
     [
@@ -238,17 +276,22 @@ def test_convert_to_rtstruct_calls_conversion_and_emits(controller_mock, patient
         (False, False, "Nifti files not found for removal.", "not_found"),
         (True, True, "Failed to remove Nifti files: test", "rmtree_error"),
     ],
-    ids=["happy_path", "not_found", "rmtree_error"]
+    ids=["happy_path", "not_found", "rmtree_error"],
 )
-def test_cleanup_nifti_dir_various(controller_mock, patient_dict_container_patch, signals_patch, exists, rmtree_raises, expected_emit, id):
+def test_cleanup_nifti_dir_various(
+    controller_mock, patient_dict_container_patch, signals_patch, exists, rmtree_raises, expected_emit, id
+):
     # Arrange
     auto = AutoSegmentation(controller_mock)
-    with patch("os.path.exists", return_value=exists), \
-         patch("shutil.rmtree", side_effect=Exception("test") if rmtree_raises else None):
+    with (
+        patch("os.path.exists", return_value=exists),
+        patch("shutil.rmtree", side_effect=Exception("test") if rmtree_raises else None),
+    ):
         # Act
         auto._cleanup_nifti_dir("outdir")
         # Assert
         signals_patch.progress_updated.emit.assert_called_with(expected_emit)
+
 
 def test_cleanup_temp_dir_calls_cleanup(controller_mock, patient_dict_container_patch):
     # Arrange
@@ -259,6 +302,7 @@ def test_cleanup_temp_dir_calls_cleanup(controller_mock, patient_dict_container_
     # Assert
     auto.dicom_temp_dir.cleanup.assert_called_once()
 
+
 def test_cleanup_temp_dir_none(controller_mock, patient_dict_container_patch):
     # Arrange
     auto = AutoSegmentation(controller_mock)
@@ -268,27 +312,33 @@ def test_cleanup_temp_dir_none(controller_mock, patient_dict_container_patch):
     # Assert
     # Should not raise
 
+
 def test_run_segmentation_workflow_happy_path(controller_mock, patient_dict_container_patch, signals_patch, deps_patch):
     # Arrange
     auto = AutoSegmentation(controller_mock)
-    with patch.object(auto, "_prepare_output_paths", return_value=("outdir", "out_rt")), \
-         patch.object(auto, "_copy_temp_dicom_dir"), \
-         patch.object(auto, "_run_totalsegmentation"), \
-         patch.object(auto, "_convert_to_rtstruct"), \
-         patch.object(auto, "_cleanup_nifti_dir"), \
-         patch.object(auto, "_cleanup_temp_dir"):
+    with (
+        patch.object(auto, "_prepare_output_paths", return_value=("outdir", "out_rt")),
+        patch.object(auto, "_copy_temp_dicom_dir"),
+        patch.object(auto, "_run_totalsegmentation"),
+        patch.object(auto, "_convert_to_rtstruct"),
+        patch.object(auto, "_cleanup_nifti_dir"),
+        patch.object(auto, "_cleanup_temp_dir"),
+    ):
         # Act
         auto.run_segmentation_workflow("total", ["roi1"])
         # Assert
         signals_patch.progress_updated.emit.assert_any_call("Starting segmentation workflow...")
         signals_patch.finished.emit.assert_called_once()
 
+
 def test_run_segmentation_workflow_error(controller_mock, patient_dict_container_patch, signals_patch, deps_patch):
     # Arrange
     auto = AutoSegmentation(controller_mock)
-    with patch.object(auto, "_prepare_output_paths", return_value=("outdir", "out_rt")), \
-         patch.object(auto, "_copy_temp_dicom_dir", side_effect=Exception("fail")), \
-         patch.object(auto, "_cleanup_temp_dir"):
+    with (
+        patch.object(auto, "_prepare_output_paths", return_value=("outdir", "out_rt")),
+        patch.object(auto, "_copy_temp_dicom_dir", side_effect=Exception("fail")),
+        patch.object(auto, "_cleanup_temp_dir"),
+    ):
         # Act
         auto.run_segmentation_workflow("total", ["roi1"])
         # Assert

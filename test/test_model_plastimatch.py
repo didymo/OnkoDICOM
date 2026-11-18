@@ -5,6 +5,7 @@ A fake plastimatch on PATH stands in for the real one: it writes its output,
 or exits 0 having written nothing (what a SCIFIO without its JARs does), or
 fails. It records the arguments and SCIFIO_PATH it was given.
 """
+
 import json
 import os
 import sys
@@ -20,11 +21,10 @@ from src.Model import Plastimatch
 from src.Model.Plastimatch import PlastimatchError
 
 pytestmark = pytest.mark.skipif(
-    sys.platform == "win32",
-    reason="the fake plastimatch is a script; Windows runs only .exe "
-           "without a shell")
+    sys.platform == "win32", reason="the fake plastimatch is a script; Windows runs only .exe without a shell"
+)
 
-FAKE = r'''#!/usr/bin/env python3
+FAKE = r"""#!/usr/bin/env python3
 import json, os, sys
 from pathlib import Path
 args = sys.argv[1:]
@@ -50,7 +50,7 @@ if mode == "write":
             if name:
                 (d / f"{name}.nrrd").write_bytes(b"NRRD0004")
 print("done")
-'''
+"""
 
 
 @pytest.fixture
@@ -68,6 +68,7 @@ def fake(tmp_path, monkeypatch):
     def use(mode):
         monkeypatch.setenv("FAKE_MODE", mode)
         return lambda: json.loads(log.read_text())
+
     return use
 
 
@@ -172,8 +173,7 @@ def test_a_mask_left_by_an_earlier_run_does_not_make_up_the_count(tmp_path, fake
     os.utime(old, (time.time() - 3600,) * 2)
     monkeypatch.setenv("FAKE_MASKS", "Body")
     with pytest.raises(PlastimatchError, match=r"1 mask\(s\) for 2"):
-        Plastimatch.convert_structures(rtss(tmp_path / "rtss.dcm", contoured=("Body", "Liver")),
-                                       tmp_path, masks)
+        Plastimatch.convert_structures(rtss(tmp_path / "rtss.dcm", contoured=("Body", "Liver")), tmp_path, masks)
 
 
 def test_a_mask_from_an_earlier_run_is_removed(tmp_path, fake, monkeypatch):
@@ -215,8 +215,7 @@ def test_a_structure_with_only_a_point_is_not_expected(tmp_path, fake):
 
 def test_a_point_beside_a_closed_contour_is_expected(tmp_path, fake):
     fake("write")
-    path = rtss(tmp_path / "rtss.dcm",
-                contours={"Liver": [contour("POINT"), contour()]})
+    path = rtss(tmp_path / "rtss.dcm", contours={"Liver": [contour("POINT"), contour()]})
     assert Plastimatch.contoured_roi_names(path) == ["Body", "Liver"]
     with pytest.raises(PlastimatchError, match=r"1 mask\(s\) for 2"):
         Plastimatch.convert_structures(path, tmp_path, tmp_path / "structures")
@@ -225,8 +224,7 @@ def test_a_point_beside_a_closed_contour_is_expected(tmp_path, fake):
 def test_open_and_pointless_contours_are_not_expected(tmp_path, fake):
     no_points = contour()
     no_points.NumberOfContourPoints = 0
-    path = rtss(tmp_path / "rtss.dcm", contoured=(),
-                contours={"Line": [contour("OPEN_PLANAR")], "Empty": [no_points]})
+    path = rtss(tmp_path / "rtss.dcm", contoured=(), contours={"Line": [contour("OPEN_PLANAR")], "Empty": [no_points]})
     assert Plastimatch.contoured_roi_names(path) == []
 
 

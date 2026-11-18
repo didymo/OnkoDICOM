@@ -11,27 +11,18 @@ class BatchProcessCSV2ClinicalDataSR(BatchProcess):
     This class handles batch processing for the CSV2ClinicalData-SR
     process. Inherits from the BatchProcess class.
     """
+
     # Allowed classes for CSV2ClinicalDataSR
     allowed_classes = {
         # CT Image
-        "1.2.840.10008.5.1.4.1.1.2": {
-            "name": "ct",
-            "sliceable": True
-        },
+        "1.2.840.10008.5.1.4.1.1.2": {"name": "ct", "sliceable": True},
         # PET Image
-        "1.2.840.10008.5.1.4.1.1.128": {
-            "name": "pet",
-            "sliceable": True
-        },
+        "1.2.840.10008.5.1.4.1.1.128": {"name": "pet", "sliceable": True},
         # RT Dose
-        "1.2.840.10008.5.1.4.1.1.481.2": {
-            "name": "rtdose",
-            "sliceable": False
-        }
+        "1.2.840.10008.5.1.4.1.1.481.2": {"name": "rtdose", "sliceable": False},
     }
 
-    def __init__(self, progress_callback, interrupt_flag, patient_files,
-                 input_path):
+    def __init__(self, progress_callback, interrupt_flag, patient_files, input_path):
         """
         Class initialiser function.
         :param progress_callback: A signal that receives the current
@@ -42,14 +33,12 @@ class BatchProcessCSV2ClinicalDataSR(BatchProcess):
         :param output_path: Path of the input CSV file.
         """
         # Call the parent class
-        super(BatchProcessCSV2ClinicalDataSR, self).__init__(progress_callback,
-                                                             interrupt_flag,
-                                                             patient_files)
+        super(BatchProcessCSV2ClinicalDataSR, self).__init__(progress_callback, interrupt_flag, patient_files)
 
         # Set class variables
         self.patient_dict_container = PatientDictContainer()
-        self.required_classes = ['ct', 'rtdose']
-        self.required_classes_2 = ['pet', 'rtdose']
+        self.required_classes = ["ct", "rtdose"]
+        self.required_classes_2 = ["pet", "rtdose"]
 
         # Only need one of either ct or pet (and rtdose)
         self.ready = False
@@ -57,8 +46,7 @@ class BatchProcessCSV2ClinicalDataSR(BatchProcess):
         if ready:
             self.ready = True
         else:
-            self.ready = \
-                self.load_images(patient_files, self.required_classes_2)
+            self.ready = self.load_images(patient_files, self.required_classes_2)
         self.input_path = input_path
 
     def start(self):
@@ -90,8 +78,7 @@ class BatchProcessCSV2ClinicalDataSR(BatchProcess):
             return False
 
         # Save clinical data to an SR
-        self.progress_callback.emit(("Exporting Clinical Data to DICOM-SR...",
-                                     90))
+        self.progress_callback.emit(("Exporting Clinical Data to DICOM-SR...", 90))
         self.save_clinical_data(data_dict)
         return True
 
@@ -108,8 +95,7 @@ class BatchProcessCSV2ClinicalDataSR(BatchProcess):
         patient_id = patient_dict_container.dataset[0].PatientID
 
         # Check that the clinical data CSV exists, load data if so
-        if self.input_path == "" or self.input_path is None \
-                or not os.path.exists(self.input_path):
+        if self.input_path == "" or self.input_path is None or not os.path.exists(self.input_path):
             return None
 
         with open(self.input_path, newline="") as stream:
@@ -151,6 +137,5 @@ class BatchProcessCSV2ClinicalDataSR(BatchProcess):
         file_path = self.patient_dict_container.path
         file_path = Path(file_path).joinpath("Clinical-Data-SR.dcm")
         ds = self.patient_dict_container.dataset[0]
-        dicom_sr = DICOMStructuredReport.generate_dicom_sr(file_path, ds, text,
-                                                           "CLINICAL-DATA")
+        dicom_sr = DICOMStructuredReport.generate_dicom_sr(file_path, ds, text, "CLINICAL-DATA")
         dicom_sr.save_as(file_path)

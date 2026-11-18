@@ -7,12 +7,13 @@ from pathlib import Path
 from copy import deepcopy
 import datetime
 
-#AttributeError: 'Dataset' object has no attribute 'FrameOfReferenceUID'
-#removed 2 lines relating to this error, might need to be looked at if this is required
+# AttributeError: 'Dataset' object has no attribute 'FrameOfReferenceUID'
+# removed 2 lines relating to this error, might need to be looked at if this is required
 
-def create_initial_rtss_from_cr(img_ds: pydicom.dataset.Dataset,
-                                filepath: Path,
-                                uid_list: list) -> pydicom.dataset.FileDataset:
+
+def create_initial_rtss_from_cr(
+    img_ds: pydicom.dataset.Dataset, filepath: Path, uid_list: list
+) -> pydicom.dataset.FileDataset:
     """
     Pre-populate an RT Structure Set based on a single CT (or MR) and a
     list of image UIDs The caller should update the Structure Set Label,
@@ -49,47 +50,46 @@ def create_initial_rtss_from_cr(img_ds: pydicom.dataset.Dataset,
     # File Meta module
     file_meta = FileMetaDataset()
     file_meta.FileMetaInformationGroupLength = 238
-    file_meta.FileMetaInformationVersion = b'\x00\x01'
-    file_meta.MediaStorageSOPClassUID = '1.2.840.10008.5.1.4.1.1.481.3'
+    file_meta.FileMetaInformationVersion = b"\x00\x01"
+    file_meta.MediaStorageSOPClassUID = "1.2.840.10008.5.1.4.1.1.481.3"
     file_meta.MediaStorageSOPInstanceUID = generate_uid()
     file_meta.TransferSyntaxUID = ImplicitVRLittleEndian
     validate_file_meta(file_meta)
 
-    rt_ss = pydicom.dataset.FileDataset(filepath, {}, preamble=b"\0" * 128,
-                                        file_meta=file_meta)
+    rt_ss = pydicom.dataset.FileDataset(filepath, {}, preamble=b"\0" * 128, file_meta=file_meta)
 
-    top_level_tags_to_copy: list = [Tag("PatientName"),
-                                    Tag("PatientID"),
-                                    Tag("PatientBirthDate"),
-                                    Tag("PatientSex"),
-                                    Tag("StudyDate"),
-                                    Tag("StudyTime"),
-                                    Tag("AccessionNumber"),
-                                    Tag("ReferringPhysicianName"),
-                                    Tag("StudyDescription"),
-                                    Tag("StudyInstanceUID"),
-                                    Tag("StudyID"),
-                                    Tag("RequestingService"),
-                                    Tag("PatientAge"),
-                                    Tag("PatientSize"),
-                                    Tag("PatientWeight"),
-                                    Tag("MedicalAlerts"),
-                                    Tag("Allergies"),
-                                    Tag("PregnancyStatus"),
-                                    Tag("FrameOfReferenceUID"),
-                                    Tag("PositionReferenceIndicator"),
-                                    Tag("InstitutionName"),
-                                    Tag("InstitutionAddress"),
-                                    Tag("OperatorsName")
-                                    ]
+    top_level_tags_to_copy: list = [
+        Tag("PatientName"),
+        Tag("PatientID"),
+        Tag("PatientBirthDate"),
+        Tag("PatientSex"),
+        Tag("StudyDate"),
+        Tag("StudyTime"),
+        Tag("AccessionNumber"),
+        Tag("ReferringPhysicianName"),
+        Tag("StudyDescription"),
+        Tag("StudyInstanceUID"),
+        Tag("StudyID"),
+        Tag("RequestingService"),
+        Tag("PatientAge"),
+        Tag("PatientSize"),
+        Tag("PatientWeight"),
+        Tag("MedicalAlerts"),
+        Tag("Allergies"),
+        Tag("PregnancyStatus"),
+        Tag("FrameOfReferenceUID"),
+        Tag("PositionReferenceIndicator"),
+        Tag("InstitutionName"),
+        Tag("InstitutionAddress"),
+        Tag("OperatorsName"),
+    ]
 
     for tag in top_level_tags_to_copy:
         if tag in img_ds:
             rt_ss[tag] = deepcopy(img_ds[tag])
 
     if rt_ss.StudyInstanceUID == "":
-        raise ValueError(
-            "The given dataset is missing a required tag 'StudyInstanceUID'")
+        raise ValueError("The given dataset is missing a required tag 'StudyInstanceUID'")
 
     # RT Series Module
     rt_ss.SeriesDate = dicom_date
@@ -136,14 +136,12 @@ def create_initial_rtss_from_cr(img_ds: pydicom.dataset.Dataset,
     rt_referenced_study = pydicom.dataset.Dataset()
     rt_referenced_study.ReferencedSOPClassUID = "1.2.840.10008.3.1.2.3.1"
     rt_referenced_study.ReferencedSOPInstanceUID = img_ds.StudyInstanceUID
-    rt_referenced_study.RTReferencedSeriesSequence = \
-        rt_referenced_series_sequence
+    rt_referenced_study.RTReferencedSeriesSequence = rt_referenced_series_sequence
     rt_referenced_study_sequence = [rt_referenced_study]
 
     # RT Referenced Frame Of Reference Sequence, Structure Set Module
     referenced_frame_of_reference = pydicom.dataset.Dataset()
-    referenced_frame_of_reference.RTReferencedStudySequence = \
-        rt_referenced_study_sequence
+    referenced_frame_of_reference.RTReferencedStudySequence = rt_referenced_study_sequence
     rt_ss.ReferencedFrameOfReferenceSequence = [referenced_frame_of_reference]
 
     # Sequence modules

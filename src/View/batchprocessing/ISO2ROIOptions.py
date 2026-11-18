@@ -36,14 +36,11 @@ class ISO2ROIOptions(QtWidgets.QWidget):
         self.delete_roi = QtWidgets.QPushButton(self)
 
         # Set cursor
-        self.add_new_roi.setCursor(
-            QtGui.QCursor(QtCore.Qt.PointingHandCursor))
-        self.delete_roi.setCursor(
-            QtGui.QCursor(QtCore.Qt.PointingHandCursor))
+        self.add_new_roi.setCursor(QtGui.QCursor(QtCore.Qt.PointingHandCursor))
+        self.delete_roi.setCursor(QtGui.QCursor(QtCore.Qt.PointingHandCursor))
 
         # Set button class
-        self.add_new_roi.setProperty("QPushButtonClass",
-                                            "success-button")
+        self.add_new_roi.setProperty("QPushButtonClass", "success-button")
         self.delete_roi.setProperty("QPushButtonClass", "fail-button")
 
         # Set button stylesheet
@@ -53,10 +50,8 @@ class ISO2ROIOptions(QtWidgets.QWidget):
 
         # Set text
         _translate = QtCore.QCoreApplication.translate
-        self.add_new_roi.setText(_translate("Add_On_Options",
-                                                   "Add new Isodose"))
-        self.delete_roi.setText(_translate("Add_On_Options",
-                                                  "Remove Isodose"))
+        self.add_new_roi.setText(_translate("Add_On_Options", "Add new Isodose"))
+        self.delete_roi.setText(_translate("Add_On_Options", "Remove Isodose"))
 
         # Add buttons to the layout
         self.button_layout.addWidget(self.delete_roi)
@@ -73,56 +68,40 @@ class ISO2ROIOptions(QtWidgets.QWidget):
         """
         # Create table
         self.table_roi = QtWidgets.QTableWidget(self)
-        self.table_roi.setStyleSheet(
-            "background-color: rgb(255, 255, 255);")
+        self.table_roi.setStyleSheet("background-color: rgb(255, 255, 255);")
         self.table_roi.setColumnCount(4)
         self.table_roi.verticalHeader().hide()
-        self.table_roi.setHorizontalHeaderLabels(
-            [" Isodose Level ", " Unit ", " ROI Name ", " Notes "])
+        self.table_roi.setHorizontalHeaderLabels([" Isodose Level ", " Unit ", " ROI Name ", " Notes "])
 
-        self.table_roi.horizontalHeaderItem(0).setTextAlignment(
-            QtCore.Qt.AlignLeft)
-        self.table_roi.horizontalHeaderItem(1).setTextAlignment(
-            QtCore.Qt.AlignLeft)
-        self.table_roi.horizontalHeaderItem(2).setTextAlignment(
-            QtCore.Qt.AlignLeft)
-        self.table_roi.horizontalHeaderItem(3).setTextAlignment(
-            QtCore.Qt.AlignLeft)
+        self.table_roi.horizontalHeaderItem(0).setTextAlignment(QtCore.Qt.AlignLeft)
+        self.table_roi.horizontalHeaderItem(1).setTextAlignment(QtCore.Qt.AlignLeft)
+        self.table_roi.horizontalHeaderItem(2).setTextAlignment(QtCore.Qt.AlignLeft)
+        self.table_roi.horizontalHeaderItem(3).setTextAlignment(QtCore.Qt.AlignLeft)
 
         roi_from_isodose_header = self.table_roi.horizontalHeader()
-        roi_from_isodose_header.setSectionResizeMode(
-            0, QtWidgets.QHeaderView.Stretch)
-        roi_from_isodose_header.setSectionResizeMode(
-            1, QtWidgets.QHeaderView.Stretch)
-        roi_from_isodose_header.setSectionResizeMode(
-            2, QtWidgets.QHeaderView.Stretch)
-        roi_from_isodose_header.setSectionResizeMode(
-            3, QtWidgets.QHeaderView.Stretch)
+        roi_from_isodose_header.setSectionResizeMode(0, QtWidgets.QHeaderView.Stretch)
+        roi_from_isodose_header.setSectionResizeMode(1, QtWidgets.QHeaderView.Stretch)
+        roi_from_isodose_header.setSectionResizeMode(2, QtWidgets.QHeaderView.Stretch)
+        roi_from_isodose_header.setSectionResizeMode(3, QtWidgets.QHeaderView.Stretch)
 
         # Removing the ability to edit tables with immediate click
-        self.table_roi.setEditTriggers(
-            QtWidgets.QTreeView.NoEditTriggers |
-            QtWidgets.QTreeView.NoEditTriggers)
+        self.table_roi.setEditTriggers(QtWidgets.QTreeView.NoEditTriggers | QtWidgets.QTreeView.NoEditTriggers)
 
         # Add table to the main layout
         self.main_layout.addWidget(self.table_roi)
 
         # Add right click options
         self.table_roi.setContextMenuPolicy(QtCore.Qt.CustomContextMenu)
-        self.table_roi.customContextMenuRequested.connect(
-            self.on_custom_context_menu_requested_roi)
+        self.table_roi.customContextMenuRequested.connect(self.on_custom_context_menu_requested_roi)
 
         # Populate the table with data from batch_isodoseRoi.csv
-        with open(data_path('batch_isodoseRoi.csv'), "r") as fileInput:
+        with open(data_path("batch_isodoseRoi.csv"), "r") as fileInput:
             # Clear table to prevent displaying data multiple times
             self.table_roi.setRowCount(0)
 
             # Loop through each row
             for i, row in enumerate(fileInput):
-                items = [
-                    QtWidgets.QTableWidgetItem(str(item.replace('\n', '')))
-                    for item in row.split(',')
-                ]
+                items = [QtWidgets.QTableWidgetItem(str(item.replace("\n", ""))) for item in row.split(",")]
 
                 # Add row to table
                 self.table_roi.insertRow(i)
@@ -143,8 +122,7 @@ class ISO2ROIOptions(QtWidgets.QWidget):
         if it is None:
             return
         c = it.row()
-        item_range = QtWidgets.QTableWidgetSelectionRange(
-            c, 0, c, self.table_roi.columnCount() - 1)
+        item_range = QtWidgets.QTableWidgetSelectionRange(c, 0, c, self.table_roi.columnCount() - 1)
         self.table_roi.setRangeSelected(item_range, True)
 
         # Add right click menu
@@ -160,18 +138,13 @@ class ISO2ROIOptions(QtWidgets.QWidget):
 
         # Insert row
         if action == modify_row_action:
-            dialog = Dialog_Dose(self.table_roi.item(
-                c, 0).text(), self.table_roi.item(c, 3).text())
+            dialog = Dialog_Dose(self.table_roi.item(c, 0).text(), self.table_roi.item(c, 3).text())
             if dialog.exec():
                 new_data = dialog.getInputs()
-                self.table_roi.setItem(c, 0,
-                                       QtWidgets.QTableWidgetItem(new_data[0]))
-                self.table_roi.setItem(c, 1,
-                                       QtWidgets.QTableWidgetItem(new_data[1]))
-                self.table_roi.setItem(c, 2,
-                                       QtWidgets.QTableWidgetItem(new_data[2]))
-                self.table_roi.setItem(c, 3,
-                                       QtWidgets.QTableWidgetItem(new_data[3]))
+                self.table_roi.setItem(c, 0, QtWidgets.QTableWidgetItem(new_data[0]))
+                self.table_roi.setItem(c, 1, QtWidgets.QTableWidgetItem(new_data[1]))
+                self.table_roi.setItem(c, 2, QtWidgets.QTableWidgetItem(new_data[2]))
+                self.table_roi.setItem(c, 3, QtWidgets.QTableWidgetItem(new_data[3]))
 
     def new_isodose(self):
         """
@@ -182,22 +155,17 @@ class ISO2ROIOptions(QtWidgets.QWidget):
         if dialog.exec():
             new_data = dialog.getInputs()
             self.table_roi.insertRow(c)
-            self.table_roi.setItem(c, 0,
-                                   QtWidgets.QTableWidgetItem(new_data[0]))
-            self.table_roi.setItem(c, 1,
-                                   QtWidgets.QTableWidgetItem(new_data[1]))
-            self.table_roi.setItem(c, 2,
-                                   QtWidgets.QTableWidgetItem(new_data[2]))
-            self.table_roi.setItem(c, 3,
-                                   QtWidgets.QTableWidgetItem(new_data[3]))
+            self.table_roi.setItem(c, 0, QtWidgets.QTableWidgetItem(new_data[0]))
+            self.table_roi.setItem(c, 1, QtWidgets.QTableWidgetItem(new_data[1]))
+            self.table_roi.setItem(c, 2, QtWidgets.QTableWidgetItem(new_data[2]))
+            self.table_roi.setItem(c, 3, QtWidgets.QTableWidgetItem(new_data[3]))
 
     def remove_isodose(self):
         """
         Function to remove the selected isodoses from the table.
         """
         # Get selected rows
-        rows = sorted(set(index.row() for index in
-                          self.table_roi.selectedIndexes()))
+        rows = sorted(set(index.row() for index in self.table_roi.selectedIndexes()))
         if rows:
             # Remove selected rows. Variable i is needed as, for example
             # if row 0 and 1 are to be removed, row 0 will be removed
@@ -209,16 +177,14 @@ class ISO2ROIOptions(QtWidgets.QWidget):
                 self.table_roi.removeRow(row - i)
                 i += 1
         else:
-            QtWidgets.QMessageBox.warning(self, "No Isodose Selected",
-                                "No isodose levels have been selected.")
+            QtWidgets.QMessageBox.warning(self, "No Isodose Selected", "No isodose levels have been selected.")
 
     def save_isodoses(self):
         """
         Called when batch conversion process starts, to save any changes
         that may have been made to the table.
         """
-        with open(data_path('batch_isodoseRoi.csv'), 'w', newline="") \
-                as stream:
+        with open(data_path("batch_isodoseRoi.csv"), "w", newline="") as stream:
             writer = csv.writer(stream)
             for row in range(self.table_roi.rowCount()):
                 rowdata = []
@@ -227,5 +193,5 @@ class ISO2ROIOptions(QtWidgets.QWidget):
                     if item is not None:
                         rowdata.append(item.text())
                     else:
-                        rowdata.append('')
+                        rowdata.append("")
                 writer.writerow(rowdata)

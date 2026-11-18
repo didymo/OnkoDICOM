@@ -1,5 +1,6 @@
 from PySide6 import QtWidgets, QtCore
 
+
 class TransformMatrixDialog(QtWidgets.QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -32,12 +33,7 @@ class TransformMatrixDialog(QtWidgets.QDialog):
         self._resize_to_table()
 
     def _init_identity_matrix(self):
-        identity = [
-            [1, 0, 0, 0],
-            [0, 1, 0, 0],
-            [0, 0, 1, 0],
-            [0, 0, 0, 1]
-        ]
+        identity = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]
         for i in range(4):
             for j in range(4):
                 item = QtWidgets.QTableWidgetItem(f"{identity[i][j]:.2f}")
@@ -68,12 +64,8 @@ class TransformMatrixDialog(QtWidgets.QDialog):
             self.table.setColumnWidth(col, self._cell_width)
         for row in range(self.table.rowCount()):
             self.table.setRowHeight(row, self._cell_height)
-        width = self.table.verticalHeader().width() + sum(
-            self.table.columnWidth(i) for i in range(self.table.columnCount())
-        )
-        height = self.table.horizontalHeader().height() + sum(
-            self.table.rowHeight(i) for i in range(self.table.rowCount())
-        )
+        width = self.table.verticalHeader().width() + sum(self.table.columnWidth(i) for i in range(self.table.columnCount()))
+        height = self.table.horizontalHeader().height() + sum(self.table.rowHeight(i) for i in range(self.table.rowCount()))
 
         self.table.setFixedSize(width, height)
         # Let the dialog size to its layout (with padding)

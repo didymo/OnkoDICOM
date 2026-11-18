@@ -5,6 +5,7 @@ import pathlib
 import asyncio
 from src.Model.AutoSegmentation.SavedSegmentDatabase import SavedSegmentDatabase
 
+
 @pytest.fixture
 def patch_db_path(tmp_path):
     # Arrange
@@ -12,25 +13,31 @@ def patch_db_path(tmp_path):
     with patch("src.Model.AutoSegmentation.SavedSegmentDatabase.database_path", return_value=pathlib.Path(db_file)):
         yield db_file
 
+
 @pytest.fixture
 def patch_text_sanitiser():
     with patch("src.Model.AutoSegmentation.SavedSegmentDatabase.text_sanitiser", side_effect=lambda x: x):
         yield
+
 
 @pytest.fixture
 def patch_logger():
     with patch("src.Model.AutoSegmentation.SavedSegmentDatabase.logger"):
         yield
 
+
 @pytest.fixture
 def patch_asyncio_run():
     with patch("src.Model.AutoSegmentation.SavedSegmentDatabase.asyncio.run") as arun:
         yield arun
 
+
 def test_init_calls_create_table_and_get_save_list(patch_db_path, patch_text_sanitiser, patch_logger):
     # Arrange
-    with patch.object(SavedSegmentDatabase, "_create_table", return_value=True) as create_table, \
-         patch.object(SavedSegmentDatabase, "get_save_list", return_value=[]):
+    with (
+        patch.object(SavedSegmentDatabase, "_create_table", return_value=True) as create_table,
+        patch.object(SavedSegmentDatabase, "get_save_list", return_value=[]),
+    ):
         # Act
         db = SavedSegmentDatabase()
         # Assert
@@ -39,6 +46,7 @@ def test_init_calls_create_table_and_get_save_list(patch_db_path, patch_text_san
         assert db._table_name == "AutoSegmentationSaves"
         assert db._key_column == "save_name"
         assert db._database_location == patch_db_path
+
 
 def test_send_feedback_calls_callback(patch_db_path, patch_text_sanitiser, patch_logger):
     # Arrange
@@ -49,6 +57,7 @@ def test_send_feedback_calls_callback(patch_db_path, patch_text_sanitiser, patch
     # Assert
     feedback.assert_called_with("msg")
 
+
 def test_send_feedback_no_callback(patch_db_path, patch_text_sanitiser, patch_logger):
     # Arrange
     db = SavedSegmentDatabase(feed_back=None)
@@ -56,6 +65,7 @@ def test_send_feedback_no_callback(patch_db_path, patch_text_sanitiser, patch_lo
     db._send_feedback("msg")
     # Assert
     # No exception, nothing to assert
+
 
 def test_row_to_list_filters_key_column(patch_db_path, patch_text_sanitiser, patch_logger):
     # Arrange
@@ -69,6 +79,7 @@ def test_row_to_list_filters_key_column(patch_db_path, patch_text_sanitiser, pat
     assert "save_name" not in result
     assert set(result) == {"roi1", "roi2"}
 
+
 def test_create_connection_returns_sqlite_connection(patch_db_path, patch_text_sanitiser, patch_logger):
     # Arrange
     db = SavedSegmentDatabase()
@@ -77,6 +88,7 @@ def test_create_connection_returns_sqlite_connection(patch_db_path, patch_text_s
     # Assert
     assert isinstance(conn, sqlite3.Connection)
     conn.close()
+
 
 def test_get_columns_calls_asyncio_run(patch_db_path, patch_text_sanitiser, patch_logger, patch_asyncio_run):
     # Arrange
@@ -88,6 +100,7 @@ def test_get_columns_calls_asyncio_run(patch_db_path, patch_text_sanitiser, patc
     patch_asyncio_run.assert_called()
     assert result == ["col1", "col2"]
 
+
 def test_get_save_list_calls_asyncio_run(patch_db_path, patch_text_sanitiser, patch_logger, patch_asyncio_run):
     # Arrange
     db = SavedSegmentDatabase()
@@ -97,6 +110,7 @@ def test_get_save_list_calls_asyncio_run(patch_db_path, patch_text_sanitiser, pa
     # Assert
     patch_asyncio_run.assert_called()
     assert result == ["save1", "save2"]
+
 
 def test_insert_row_calls_asyncio_run(patch_db_path, patch_text_sanitiser, patch_logger, patch_asyncio_run):
     # Arrange
@@ -108,6 +122,7 @@ def test_insert_row_calls_asyncio_run(patch_db_path, patch_text_sanitiser, patch
     patch_asyncio_run.assert_called()
     assert result is True
 
+
 def test_select_entry_calls_asyncio_run(patch_db_path, patch_text_sanitiser, patch_logger, patch_asyncio_run):
     # Arrange
     db = SavedSegmentDatabase()
@@ -117,6 +132,7 @@ def test_select_entry_calls_asyncio_run(patch_db_path, patch_text_sanitiser, pat
     # Assert
     patch_asyncio_run.assert_called()
     assert result == ["roi1", "roi2"]
+
 
 def test_delete_entry_calls_asyncio_run(patch_db_path, patch_text_sanitiser, patch_logger, patch_asyncio_run):
     # Arrange
@@ -128,6 +144,7 @@ def test_delete_entry_calls_asyncio_run(patch_db_path, patch_text_sanitiser, pat
     patch_asyncio_run.assert_called()
     assert result is True
 
+
 @pytest.mark.parametrize(
     "statement,complete,raises,expected_result,expected_feedback,case_id",
     [
@@ -137,19 +154,24 @@ def test_delete_entry_calls_asyncio_run(patch_db_path, patch_text_sanitiser, pat
         ("VALID", True, sqlite3.IntegrityError, False, "Issue: Save Failed", "integrity_error"),
         ("VALID", True, sqlite3.ProgrammingError, False, "Issue: Save Failed", "programming_error"),
     ],
-    ids=["valid_statement", "invalid_statement", "operational_error", "integrity_error", "programming_error"]
+    ids=["valid_statement", "invalid_statement", "operational_error", "integrity_error", "programming_error"],
 )
-def test_running_write_statement_feedback(patch_db_path, patch_text_sanitiser, patch_logger, statement, complete, raises, expected_result, expected_feedback, case_id):
+def test_running_write_statement_feedback(
+    patch_db_path, patch_text_sanitiser, patch_logger, statement, complete, raises, expected_result, expected_feedback, case_id
+):
     # Arrange
     db = SavedSegmentDatabase()
-    with patch("src.Model.AutoSegmentation.SavedSegmentDatabase.sqlite3.complete_statement", return_value=complete), \
-         patch.object(db, "_run_write_operation", side_effect=raises if raises else None), \
-         patch.object(db, "_send_feedback") as feedback:
+    with (
+        patch("src.Model.AutoSegmentation.SavedSegmentDatabase.sqlite3.complete_statement", return_value=complete),
+        patch.object(db, "_run_write_operation", side_effect=raises if raises else None),
+        patch.object(db, "_send_feedback") as feedback,
+    ):
         # Act
         result = asyncio.run(db._running_write_statement(statement))
         # Assert
         assert result == expected_result
         feedback.assert_called_with(expected_feedback)
+
 
 @pytest.mark.parametrize(
     "statement,complete,raises,expected_feedback,case_id",
@@ -160,14 +182,18 @@ def test_running_write_statement_feedback(patch_db_path, patch_text_sanitiser, p
         ("VALID", True, sqlite3.IntegrityError, "Issue: Read Failed", "integrity_error"),
         ("VALID", True, sqlite3.ProgrammingError, "Issue: Read Failed", "programming_error"),
     ],
-    ids=["valid_read", "invalid_read", "operational_error", "integrity_error", "programming_error"]
+    ids=["valid_read", "invalid_read", "operational_error", "integrity_error", "programming_error"],
 )
-def test_running_read_statement_feedback(patch_db_path, patch_text_sanitiser, patch_logger, statement, complete, raises, expected_feedback, case_id):
+def test_running_read_statement_feedback(
+    patch_db_path, patch_text_sanitiser, patch_logger, statement, complete, raises, expected_feedback, case_id
+):
     # Arrange
     db = SavedSegmentDatabase()
-    with patch("src.Model.AutoSegmentation.SavedSegmentDatabase.sqlite3.complete_statement", return_value=complete), \
-         patch.object(db, "_run_read_operation", side_effect=raises if raises else [[]]), \
-         patch.object(db, "_send_feedback") as feedback:
+    with (
+        patch("src.Model.AutoSegmentation.SavedSegmentDatabase.sqlite3.complete_statement", return_value=complete),
+        patch.object(db, "_run_read_operation", side_effect=raises if raises else [[]]),
+        patch.object(db, "_send_feedback") as feedback,
+    ):
         # Act
         result = asyncio.run(db._running_read_statement(statement))
         # Assert
@@ -176,6 +202,7 @@ def test_running_read_statement_feedback(patch_db_path, patch_text_sanitiser, pa
             assert isinstance(result, list)
         else:
             assert result is None or result == []
+
 
 def test_run_write_operation_success(patch_db_path, patch_text_sanitiser, patch_logger):
     # Arrange
@@ -188,6 +215,7 @@ def test_run_write_operation_success(patch_db_path, patch_text_sanitiser, patch_
         # Assert
         conn.execute.assert_called()
         conn.commit.assert_called()
+
 
 def test_run_read_operation_success(patch_db_path, patch_text_sanitiser, patch_logger):
     # Arrange

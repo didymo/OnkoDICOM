@@ -12,6 +12,7 @@ from pydicom import dcmread
 from pydicom.errors import InvalidDicomError
 from skimage import measure
 
+
 def find_DICOM_files(file_path):
     """Function to find DICOM files in a given folder.
     :param file_path: File path of folder to search.
@@ -38,43 +39,40 @@ class TestIso2Roi:
     Class to set up the OnkoDICOM main window for testing
     ISO2ROI functionality.
     """
+
     __test__ = False
 
     def __init__(self):
         # Load test DICOM files
-        desired_path = Path.cwd().joinpath('test', 'testdata')
+        desired_path = Path.cwd().joinpath("test", "testdata")
 
         # list of DICOM test files
         selected_files = find_DICOM_files(desired_path)
         # file path of DICOM files
         file_path = os.path.dirname(os.path.commonprefix(selected_files))
-        read_data_dict, file_names_dict = \
-            ImageLoading.get_datasets(selected_files)
+        read_data_dict, file_names_dict = ImageLoading.get_datasets(selected_files)
 
         # Create patient dict container object
         self.patient_dict_container = PatientDictContainer()
         self.patient_dict_container.clear()
-        self.patient_dict_container.set_initial_values\
-            (file_path, read_data_dict, file_names_dict)
+        self.patient_dict_container.set_initial_values(file_path, read_data_dict, file_names_dict)
 
         # Set additional attributes in patient dict container
         # (otherwise program will crash and test will fail)
         if "rtss" in file_names_dict:
-            dataset_rtss = dcmread(file_names_dict['rtss'])
+            dataset_rtss = dcmread(file_names_dict["rtss"])
             self.rois = ImageLoading.get_roi_info(dataset_rtss)
-            dict_raw_contour_data, dict_numpoints = \
-                ImageLoading.get_raw_contour_data(dataset_rtss)
+            dict_raw_contour_data, dict_numpoints = ImageLoading.get_raw_contour_data(dataset_rtss)
             dict_pixluts = ImageLoading.get_pixluts(read_data_dict)
 
             self.patient_dict_container.set("rois", self.rois)
-            self.patient_dict_container.set("raw_contour",
-                                            dict_raw_contour_data)
+            self.patient_dict_container.set("raw_contour", dict_raw_contour_data)
             self.patient_dict_container.set("num_points", dict_numpoints)
             self.patient_dict_container.set("pixluts", dict_pixluts)
 
             # Set location of rtss file
             file_paths = self.patient_dict_container.filepaths
-            self.patient_dict_container.set("file_rtss", file_paths['rtss'])
+            self.patient_dict_container.set("file_rtss", file_paths["rtss"])
 
         # Create ISO2ROI object
         self.iso2roi = ISO2ROI()
@@ -95,7 +93,7 @@ def test_select_prescription_dose_data(test_object):
                         TestIso2Roi object.
     """
     # Test selecting RT Plan dose data
-    rt_plan_dose = test_object.patient_dict_container.dataset['rtdose']
+    rt_plan_dose = test_object.patient_dict_container.dataset["rtdose"]
     slider_id = 0
 
     dataset = test_object.patient_dict_container.dataset[slider_id]
@@ -126,21 +124,19 @@ def test_calculate_prescription_dose_boundaries(test_object):
     boundaries = None
 
     # Get required dose data
-    rt_plan_dose = test_object.patient_dict_container.dataset['rtdose']
+    rt_plan_dose = test_object.patient_dict_container.dataset["rtdose"]
     slider_id = 0
     dataset = test_object.patient_dict_container.dataset[slider_id]
     z = dataset.ImagePositionPatient[2]
     grid = get_dose_grid(rt_plan_dose, float(z))
     rt_dose_dose = 100
 
-    isodose_percentages = \
-        [10, 25, 50, 75, 80, 85, 90, 95, 100, 105]
+    isodose_percentages = [10, 25, 50, 75, 80, 85, 90, 95, 100, 105]
 
     # Calculate prescription dose boundaries
     if not (len(grid) == 0):
         for sd in isodose_percentages:
-            dose_level = sd * rt_dose_dose / \
-                         (rt_plan_dose.DoseGridScaling * 10000)
+            dose_level = sd * rt_dose_dose / (rt_plan_dose.DoseGridScaling * 10000)
             boundaries = measure.find_contours(grid, dose_level)
 
     # Assert that there are no boundaries
@@ -161,10 +157,7 @@ def test_generate_roi_from_iso(test_object):
     z_coord = dataset.SliceLocation
 
     # Create fake contour data
-    contours = [
-        [0, 1], [1, 2], [2, 3],
-        [3, 4], [4, 5]
-    ]
+    contours = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]]
 
     # Create fake pixlut data
     dose_pixluts = [[41, 43, 45, 47, 49, 51], [151, 153, 155, 159, 161, 163]]
@@ -172,17 +165,12 @@ def test_generate_roi_from_iso(test_object):
     # Contour data to pixel points
     list_points = []
     for item in contours:
-        list_points.append \
-            ([dose_pixluts[0][int(item[1])],
-              dose_pixluts[1][int(item[0])]])
+        list_points.append([dose_pixluts[0][int(item[1])], dose_pixluts[1][int(item[0])]])
 
     # Convert the pixel points to RCS points
     points = []
     for i, item in enumerate(list_points):
-        points.append \
-            (ROI.pixel_to_rcs(pixlut,
-                              round(item[0]),
-                              round(item[1])))
+        points.append(ROI.pixel_to_rcs(pixlut, round(item[0]), round(item[1])))
 
     # Add z coord to contour data
     contour_data = []
@@ -212,6 +200,7 @@ def test_find_rtss(test_object):
 
     assert rtss_directory
 
+
 def test_create_rtss(test_object):
     """
     Test for creating an RT Struct file if one does not exist.
@@ -224,12 +213,10 @@ def test_create_rtss(test_object):
     file_path = str(file_path.joinpath("rtss.dcm"))
 
     # Get CT UID list
-    ct_uid_list = ImageLoading.get_image_uid_list(
-        test_object.patient_dict_container.dataset)
+    ct_uid_list = ImageLoading.get_image_uid_list(test_object.patient_dict_container.dataset)
 
     # Generate RTSS
-    rtss = ROI.create_initial_rtss_from_ct(
-        test_object.patient_dict_container.dataset[0], file_path, ct_uid_list)
+    rtss = ROI.create_initial_rtss_from_ct(test_object.patient_dict_container.dataset[0], file_path, ct_uid_list)
 
     # Get test dataset
     test_ds = test_object.patient_dict_container.dataset[0]
@@ -243,5 +230,5 @@ def test_create_rtss(test_object):
     assert rtss.PatientBirthDate == test_ds.PatientBirthDate
     assert rtss.PatientSex == test_ds.PatientSex
     assert rtss.StudyInstanceUID == test_ds.StudyInstanceUID
-    assert rtss.Modality == 'RTSTRUCT'
-    assert rtss.SOPClassUID == '1.2.840.10008.5.1.4.1.1.481.3'
+    assert rtss.Modality == "RTSTRUCT"
+    assert rtss.SOPClassUID == "1.2.840.10008.5.1.4.1.1.481.3"

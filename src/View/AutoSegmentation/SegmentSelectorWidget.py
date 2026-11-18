@@ -13,6 +13,7 @@ from src.View.StyleSheetReader import StyleSheetReader
 
 logger = logging.getLogger(__name__)
 
+
 class SegmentSelectorWidget(QtWidgets.QWidget):
     """
     Widget for selecting a segments for the Auto-Segmentation feature Window of the Application
@@ -25,7 +26,9 @@ class SegmentSelectorWidget(QtWidgets.QWidget):
     which returns a list[str]
     """
 
-    def __init__(self, segmentation_list: list[str] = None, data_location="data/csv", update_callback: Callable[[], None] | None = None) -> None:
+    def __init__(
+        self, segmentation_list: list[str] = None, data_location="data/csv", update_callback: Callable[[], None] | None = None
+    ) -> None:
         """
         Initialisation of the SegmentSelectorWidget.
         Creates the list for the storage of the selected segments
@@ -39,7 +42,7 @@ class SegmentSelectorWidget(QtWidgets.QWidget):
         """
 
         super(SegmentSelectorWidget, self).__init__()
-        self.setStyleSheet(StyleSheetReader().get_stylesheet()) # To style the Widget
+        self.setStyleSheet(StyleSheetReader().get_stylesheet())  # To style the Widget
 
         # Class Members
         # Reference to the list owned by another class most likely the controller class
@@ -54,14 +57,17 @@ class SegmentSelectorWidget(QtWidgets.QWidget):
         # Creating Tree using PySide6
         # Nesting methods here to Indicate that each one is intended to feed into each other
         self._selection_tree = self._resize_columns(
-            self._enter_tree_data(csv_location=pathlib.Path(data_location)/"segmentation_lists.csv", tree=self._create_selection_tree(
-                self._body_section_clicked)))
+            self._enter_tree_data(
+                csv_location=pathlib.Path(data_location) / "segmentation_lists.csv",
+                tree=self._create_selection_tree(self._body_section_clicked),
+            )
+        )
 
         # Callback Methods
         self.update_save_start_button_states = update_callback
 
         # Adding the layout and the Widget to the parent Widget
-        layout: QtWidgets.QLayout = QtWidgets.QVBoxLayout() # Creating Window Layout
+        layout: QtWidgets.QLayout = QtWidgets.QVBoxLayout()  # Creating Window Layout
         layout.addWidget(self._selection_tree)
         self.setLayout(layout)
 
@@ -115,7 +121,7 @@ class SegmentSelectorWidget(QtWidgets.QWidget):
         tree.setHeaderLabels(["Body Section", "Organ Structure"])
         tree.setSizePolicy(QSizePolicy(QSizePolicy.Policy.MinimumExpanding, QSizePolicy.Policy.MinimumExpanding))
         tree.setColumnCount(2)
-        tree.itemClicked.connect(callback_method) # Call back for when item is clicked
+        tree.itemClicked.connect(callback_method)  # Call back for when item is clicked
         return tree
 
     def _enter_tree_data(self, csv_location: pathlib.Path, tree: QTreeWidget) -> QtWidgets.QTreeWidget:
@@ -128,17 +134,17 @@ class SegmentSelectorWidget(QtWidgets.QWidget):
         """
         structure_data: pandas.DataFrame = self._get_csv_data(csv_location)
         # Getting the parent names for the organ structures
-        for BodySection in structure_data ["BodySection"].unique():
+        for BodySection in structure_data["BodySection"].unique():
             body_input: QtWidgets.QTreeWidgetItem = self._input_structure(0, BodySection, tree)
 
             # Getting the Structure list from the Pandas Table
             structure_list: pandas.DataFrame = structure_data.loc[structure_data["BodySection"] == BodySection]
             for structure_name in structure_list.Structure.unique():
                 # in 2 lines to communicate each operation is for a different task
-                single_structure = self._input_structure(1, structure_name, body_input) # creating Item in tree
-                if structure_name not in self._tree_choices_ref.keys(): # to deal with multiple of the same choice
+                single_structure = self._input_structure(1, structure_name, body_input)  # creating Item in tree
+                if structure_name not in self._tree_choices_ref.keys():  # to deal with multiple of the same choice
                     self._tree_choices_ref[structure_name] = []
-                self._tree_choices_ref[structure_name].append(single_structure) # Adding Reference to dictionary for look up
+                self._tree_choices_ref[structure_name].append(single_structure)  # Adding Reference to dictionary for look up
         return tree
 
     @functools.lru_cache(maxsize=128, typed=False)
@@ -154,14 +160,13 @@ class SegmentSelectorWidget(QtWidgets.QWidget):
             csv=pathlib.Path(path),
             row_filter_column="Structure",
             row_filter_words=class_map["total"],
-            column_list=["Structure", "BodySection"])
+            column_list=["Structure", "BodySection"],
+        )
         return structure_data
 
-    def _input_structure(self,
-                         column: int,
-                         structure: str,
-                         body_tree: QtWidgets.QTreeWidgetItem | QtWidgets.QTreeWidget
-                         ) -> QtWidgets.QTreeWidgetItem:
+    def _input_structure(
+        self, column: int, structure: str, body_tree: QtWidgets.QTreeWidgetItem | QtWidgets.QTreeWidget
+    ) -> QtWidgets.QTreeWidgetItem:
         """
         Creates a QTreeWidgetItem sets the flags and add the name to the item.
         As well as left pads the names a little with spaces so check boxes and names don't overlap
@@ -297,8 +302,7 @@ class SegmentSelectorWidget(QtWidgets.QWidget):
             return
         item.setCheckState(0, Qt.CheckState.PartiallyChecked)
 
-
-    def _selected_list_add_or_remove(self, body_text: str , state: Qt.CheckState | int) -> None:
+    def _selected_list_add_or_remove(self, body_text: str, state: Qt.CheckState | int) -> None:
         """
         To add or remove an item from the self._selection_list member when a selection has changed
 
@@ -328,7 +332,6 @@ class SegmentSelectorWidget(QtWidgets.QWidget):
             self._selected_list.remove(body_text.strip())
         if self.update_save_start_button_states is not None:
             self.update_save_start_button_states()
-
 
     def _uniform_selection(self, check: Qt.CheckState | int) -> None:
         """

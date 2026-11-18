@@ -1,7 +1,9 @@
 """
 DICOMPatient outlines a patient given within a DICOM file
 """
+
 from src.Model.DICOM.DICOMWidgetItem import DICOMWidgetItem
+
 
 class Patient:
     """Holds id, name and studies relating to patient"""
@@ -45,7 +47,7 @@ class Patient:
         """
         filepaths = []
         for study_uid, study in self.studies.items():
-            filepaths += (study.get_files())
+            filepaths += study.get_files()
 
         return filepaths
 

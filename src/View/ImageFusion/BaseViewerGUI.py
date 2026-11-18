@@ -13,7 +13,9 @@ from src.Model.DicomUtils import update_color_overlay_for_fusion
 class BaseFusionView(DicomView):
     DEBOUNCE_MS = 5
 
-    def __init__(self, slice_view, roi_color=None, iso_color=None, cut_line_color=None, vtk_engine=None, translation_menu=None):
+    def __init__(
+        self, slice_view, roi_color=None, iso_color=None, cut_line_color=None, vtk_engine=None, translation_menu=None
+    ):
         # Always initialize these attributes first
         self.base_item = None
         self.overlay_item = None
@@ -30,12 +32,7 @@ class BaseFusionView(DicomView):
 
         super().__init__(roi_color, iso_color, cut_line_color)
 
-        color_pair_options = [
-            "No Colors (Grayscale)",
-            "Purple + Green",
-            "Blue + Yellow",
-            "Red + Cyan"
-        ]
+        color_pair_options = ["No Colors (Grayscale)", "Purple + Green", "Blue + Yellow", "Red + Cyan"]
         self.color_pair_combo = QtWidgets.QComboBox()
         self.color_pair_combo.addItems(color_pair_options)
         self.color_pair_combo.setCurrentText("Purple + Green")
@@ -59,9 +56,9 @@ class BaseFusionView(DicomView):
 
     def wheelEvent(self, event: QtGui.QWheelEvent):
         """
-            Handle mouse wheel events to scroll through slices.
-            This uses angleDelta().y() which gives consistent step values across platforms.
-            """
+        Handle mouse wheel events to scroll through slices.
+        This uses angleDelta().y() which gives consistent step values across platforms.
+        """
 
         # Get keyboard modifiers (Ctrl, Alt, Shift, etc.)
         modifiers = event.modifiers()
@@ -116,10 +113,10 @@ class BaseFusionView(DicomView):
 
     def image_display(self, overlay_image=None, mask_rect=None):
         """
-                Update the image to be displayed on the DICOM View.
-                If overlay_image is provided, use it as the overlay for this view.
-                If self.vtk_engine is set, use it to get both the base and overlay images for manual fusion.
-                """
+        Update the image to be displayed on the DICOM View.
+        If overlay_image is provided, use it as the overlay for this view.
+        If self.vtk_engine is set, use it to get both the base and overlay images for manual fusion.
+        """
         slider_id = self.slider.value()
 
         # If using VTKEngine (Manual Fusion), get both base and overlay from VTK
@@ -163,43 +160,41 @@ class BaseFusionView(DicomView):
 
             # --- Mouse mode: connect scene mouse events ---
             if hasattr(self.scene, "set_mouse_mode_handler"):
-                self.scene.set_mouse_mode_handler(
-                    self._handle_mouse_mode_event,
-                    self._handle_interrogation_window_size_change
-                )
-        
-    def _display_vtk_image(self, slider_id, mask_rect = None):
+                self.scene.set_mouse_mode_handler(self._handle_mouse_mode_event, self._handle_interrogation_window_size_change)
+
+    def _display_vtk_image(self, slider_id, mask_rect=None):
         orientation = self.slice_view
         # Use selected color and coloring state
         qimg = self.vtk_engine.get_slice_qimage(
-            orientation, slider_id,
+            orientation,
+            slider_id,
             fixed_color=self.fixed_color,
             moving_color=self.moving_color,
             coloring_enabled=self.coloring_enabled,
-            mask_rect=mask_rect
+            mask_rect=mask_rect,
         )
         if qimg.isNull():
             logging.error(f"Null QImage returned from VTKEngine for orientation '{orientation}', slice {slider_id}")
             # Create a placeholder image (gray with "No Image" text)
             qimg = QtGui.QImage(256, 256, QtGui.QImage.Format_RGB32)
-            qimg.fill(QtGui.QColor('gray'))
+            qimg.fill(QtGui.QColor("gray"))
             painter = QtGui.QPainter(qimg)
-            painter.setPen(QtGui.QColor('red'))
-            font = QtGui.QFont('Arial', 20)
+            painter.setPen(QtGui.QColor("red"))
+            font = QtGui.QFont("Arial", 20)
             font.setBold(True)
             painter.setFont(font)
             painter.drawText(qimg.rect(), QtCore.Qt.AlignCenter, "No Image")
             painter.end()
         pixmap = QtGui.QPixmap.fromImage(qimg)
-        
+
         # Recreate GraphicsScene so cut lines are kept in sync
         self.base_item = QtWidgets.QGraphicsPixmapItem(pixmap)
-        self.base_item.setPos(0,0)
+        self.base_item.setPos(0, 0)
         self.base_item.setZValue(0)
 
         self.scene = GraphicsScene(self.base_item, self.horizontal_view, self.vertical_view)
         self.view.setScene(self.scene)
-        
+
         # Display as the base image (no overlay needed, since VTKEngine blends)
         if self.base_item is None:
             self.base_item = QtWidgets.QGraphicsPixmapItem(pixmap)
@@ -225,11 +220,10 @@ class BaseFusionView(DicomView):
         selected_rois = self.patient_dict_container.get("selected_rois")
         rois = self.patient_dict_container.get("rois")
         selected_rois_name = []
-        selected_rois_name.extend(rois[roi]['name'] for roi in selected_rois)
+        selected_rois_name.extend(rois[roi]["name"] for roi in selected_rois)
         for roi in selected_rois:
-            roi_name = rois[roi]['name']
-            polygons = self.patient_dict_container.get("dict_polygons_axial")[
-                roi_name][curr_slice]
+            roi_name = rois[roi]["name"]
+            polygons = self.patient_dict_container.get("dict_polygons_axial")[roi_name][curr_slice]
             super().draw_roi_polygons(roi, polygons)
 
     def set_overlay_interpolation_mode(self, mode: str):
@@ -247,18 +241,16 @@ class BaseFusionView(DicomView):
         Uses nearest neighbor interpolation for speed during rapid slider movement.
         """
         self.set_overlay_interpolation_mode("nearest")
-        self._refresh_timer.start(self.DEBOUNCE_MS) 
+        self._refresh_timer.start(self.DEBOUNCE_MS)
 
     def refresh_overlay_now(self):
         """
-                Actually repaint the overlay image (called by debounce timer).
-                Uses the current interpolation mode.
-                """
+        Actually repaint the overlay image (called by debounce timer).
+        Uses the current interpolation mode.
+        """
         if self.vtk_engine is None:
             return
-        self.vtk_engine.set_interpolation_linear(
-            self.overlay_interpolation_mode == "linear"
-        )
+        self.vtk_engine.set_interpolation_linear(self.overlay_interpolation_mode == "linear")
         if self.get_mouse_mode() == "interrogation":
             mask_rect = None
             window_size = getattr(self, "_interrogation_window_size", 80)
@@ -329,21 +321,21 @@ class BaseFusionView(DicomView):
 
     def _on_mouse_mode_changed(self, mode):
         """
-                Note: Interrogation window is the nickname Dr Miller calls the Window button in manual fusion.
-                everything inside the window shows the base layer while outside shows the overlay and base layers
-                 
-                Handles changes to the mouse interaction mode for the fusion view.
+        Note: Interrogation window is the nickname Dr Miller calls the Window button in manual fusion.
+        everything inside the window shows the base layer while outside shows the overlay and base layers
 
-                This method updates the internal mouse mode state and manages the interrogation window position.
-                When entering interrogation mode, it centers the interrogation window on the current image.
-                When leaving interrogation mode, it clears the interrogation position and refreshes the overlay.
+        Handles changes to the mouse interaction mode for the fusion view.
 
-                Args:
-                    mode: The new mouse mode as a string (e.g., "interrogation", "translate", "rotate", or None).
+        This method updates the internal mouse mode state and manages the interrogation window position.
+        When entering interrogation mode, it centers the interrogation window on the current image.
+        When leaving interrogation mode, it clears the interrogation position and refreshes the overlay.
 
-                Returns:
-                    None
-                """
+        Args:
+            mode: The new mouse mode as a string (e.g., "interrogation", "translate", "rotate", or None).
+
+        Returns:
+            None
+        """
         self.mouse_mode = mode
         if mode == "interrogation":
             # Set interrogation window to center of the image in image pixel coordinates
@@ -351,10 +343,11 @@ class BaseFusionView(DicomView):
             if self.vtk_engine is not None:
                 slider_id = self.slider.value()
                 qimg = self.vtk_engine.get_slice_qimage(
-                    self.slice_view, slider_id,
+                    self.slice_view,
+                    slider_id,
                     fixed_color=self.fixed_color,
                     moving_color=self.moving_color,
-                    coloring_enabled=self.coloring_enabled
+                    coloring_enabled=self.coloring_enabled,
                 )
                 center_x = int(qimg.width() / 2)
                 center_y = int(qimg.height() / 2)
@@ -389,10 +382,10 @@ class BaseFusionView(DicomView):
 
     def _handle_mouse_mode_event(self, scene_pos, scene_size, event_type="move"):
         """
-               Called by GraphicsScene when a mouse event occurs and mouse mode is active.
-               scene_pos: QPointF of event
-               scene_size: QSizeF of scene
-               """
+        Called by GraphicsScene when a mouse event occurs and mouse mode is active.
+        scene_pos: QPointF of event
+        scene_size: QSizeF of scene
+        """
         mode = self.get_mouse_mode()
         if mode is None:
             # No mouse mode active: let cut lines logic handle the event
@@ -424,9 +417,9 @@ class BaseFusionView(DicomView):
 
     def save_and_set_mouse_mode_none(self):
         """
-               Save the current mouse mode and set it to 'none'.
-               Safe to call multiple times; only the first call has an effect.
-               """
+        Save the current mouse mode and set it to 'none'.
+        Safe to call multiple times; only the first call has an effect.
+        """
         # If already active ignore
         if self._cut_line_active:
             return
@@ -438,9 +431,9 @@ class BaseFusionView(DicomView):
 
     def restore_prev_mouse_mode(self):
         """
-                Restore the previously saved mouse mode if available.
-                Safe to call multiple times; only the first call has an effect.
-                """
+        Restore the previously saved mouse mode if available.
+        Safe to call multiple times; only the first call has an effect.
+        """
         if not self._cut_line_active:
             # Nothing to restore
             return
@@ -452,18 +445,18 @@ class BaseFusionView(DicomView):
 
     def _handle_translate_click(self, x, y, w, h):
         """
-          Handles mouse clicks for translation mode in the fusion view.
-          Determines the translation direction based on the click position and updates the overlay offset accordingly.
+        Handles mouse clicks for translation mode in the fusion view.
+        Determines the translation direction based on the click position and updates the overlay offset accordingly.
 
-          Args:
-              x: The x-coordinate of the mouse click.
-              y: The y-coordinate of the mouse click.
-              w: The width of the scene.
-              h: The height of the scene.
+        Args:
+            x: The x-coordinate of the mouse click.
+            y: The y-coordinate of the mouse click.
+            w: The width of the scene.
+            h: The height of the scene.
 
-          Returns:
-              None
-          """
+        Returns:
+            None
+        """
 
         # Define translation logic for each orientation
         def axial_trans(x, y, w, h):
@@ -509,18 +502,18 @@ class BaseFusionView(DicomView):
 
     def _handle_rotate_click(self, x, y, w, h):
         """
-               Handles mouse clicks for rotation mode in the fusion view.
-               Determines the rotation direction and axis based on the click position and updates the overlay rotation accordingly.
+        Handles mouse clicks for rotation mode in the fusion view.
+        Determines the rotation direction and axis based on the click position and updates the overlay rotation accordingly.
 
-               Args:
-                   x: The x-coordinate of the mouse click.
-                   y: The y-coordinate of the mouse click.
-                   w: The width of the scene.
-                   h: The height of the scene.
+        Args:
+            x: The x-coordinate of the mouse click.
+            y: The y-coordinate of the mouse click.
+            w: The width of the scene.
+            h: The height of the scene.
 
-               Returns:
-                   None
-               """
+        Returns:
+            None
+        """
 
         # Define rotation logic for each orientation
         def axial_rot(x, y, w, h):
@@ -563,7 +556,6 @@ class BaseFusionView(DicomView):
         self.translation_menu.rotate_sliders[2].setValue(int(round(new_rot[2] * 10)))
         # Apply the new rotation to the overlay and update the view
         self.update_overlay_rotation(new_rot, orientation=self.slice_view, slice_idx=self.slider.value())
-
 
     def update_overlay_rotation(self, rotation_tuple, orientation=None, slice_idx=None):
         """
@@ -611,10 +603,10 @@ class BaseFusionView(DicomView):
 
     def _handle_interrogation_window_size_change(self, delta):
         """
-            Adjust the interrogation window size based on scroll delta.
-            Positive delta = shrink window (zoom in).
-            Negative delta = enlarge window (zoom out).
-            """
+        Adjust the interrogation window size based on scroll delta.
+        Positive delta = shrink window (zoom in).
+        Negative delta = enlarge window (zoom out).
+        """
 
         # Safety: make sure we're still in interrogation mode
         if self.get_mouse_mode() != "interrogation":
@@ -644,6 +636,6 @@ class BaseFusionView(DicomView):
 
     def update_color_overlay(self):
         """
-                  Called when window/level changes; refreshes the displayed fusion colors.
-              """
+        Called when window/level changes; refreshes the displayed fusion colors.
+        """
         update_color_overlay_for_fusion(self)

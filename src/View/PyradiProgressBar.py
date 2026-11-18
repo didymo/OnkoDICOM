@@ -1,6 +1,6 @@
 """
-    This file handles all the processes done when performing Pyradiomics
-    and shows a progress bar while doing it.
+This file handles all the processes done when performing Pyradiomics
+and shows a progress bar while doing it.
 """
 
 import csv
@@ -20,13 +20,14 @@ from src.Model.PatientDictContainer import PatientDictContainer
 
 PLASTIMATCH_FAILED = "PyRadiomics could not run: plastimatch failed.\n\n"
 
-NO_ROIS_MESSAGE = ("The structure set has no structure with a closed "
-                   "contour (only points or open lines, or none), so there "
-                   "was nothing to calculate.")
+NO_ROIS_MESSAGE = (
+    "The structure set has no structure with a closed "
+    "contour (only points or open lines, or none), so there "
+    "was nothing to calculate."
+)
 
 
 class PyradiExtended(QtCore.QThread):
-
     copied_percent_signal = QtCore.Signal(int, str)
     # A run that failed, with the reason: shown as a failure, not as completion.
     failed_signal = QtCore.Signal(str)
@@ -44,28 +45,28 @@ class PyradiExtended(QtCore.QThread):
 
         # Set progress bar percentage to 0
         # Set ROI name to empty string as ROI not being processed
-        self.my_callback(0, '')
+        self.my_callback(0, "")
         # Read one ct file, done to later obtain patient hash
         ct_file = dcmread(self.filepaths[0], force=True)
         # Read RT-Struct file
-        rtss_path = self.filepaths['rtss']
+        rtss_path = self.filepaths["rtss"]
 
-        if self.target_path == '':
+        if self.target_path == "":
             patient_hash = os.path.basename(ct_file.PatientID)
             # Name of nrrd file
-            nrrd_file_name = patient_hash + '.nrrd'
+            nrrd_file_name = patient_hash + ".nrrd"
             # Location of folder where nrrd file saved
-            nrrd_folder_path = self.path + '/nrrd/'
+            nrrd_folder_path = self.path + "/nrrd/"
             # Location of folder where pyradiomics output saved
-            csv_path = self.path + '/CSV/'
+            csv_path = self.path + "/CSV/"
         else:
             patient_hash = os.path.basename(self.target_path)
             # Name of nrrd file
-            nrrd_file_name = patient_hash + '.nrrd'
+            nrrd_file_name = patient_hash + ".nrrd"
             # Location of folder where nrrd file saved
-            nrrd_folder_path = self.target_path + '/nrrd/'
+            nrrd_folder_path = self.target_path + "/nrrd/"
             # Location of folder where pyradiomics output saved
-            csv_path = self.target_path + '/CSV/'
+            csv_path = self.target_path + "/CSV/"
 
         # Complete path of converted file
         nrrd_file_path = nrrd_folder_path + nrrd_file_name
@@ -76,15 +77,14 @@ class PyradiExtended(QtCore.QThread):
             os.makedirs(nrrd_folder_path)
 
         # Location of folder where converted masks saved
-        mask_folder_path = nrrd_folder_path + 'structures'
+        mask_folder_path = nrrd_folder_path + "structures"
         try:
             self.convert_to_nrrd(self.path, nrrd_file_path, self.my_callback)
             # As the batch path does: plastimatch writes into it, and a
             # structure set with nothing to write leaves it empty rather than
             # missing.
             os.makedirs(mask_folder_path, exist_ok=True)
-            self.convert_rois_to_nrrd(self.path, rtss_path, mask_folder_path,
-                                      self.my_callback)
+            self.convert_rois_to_nrrd(self.path, rtss_path, mask_folder_path, self.my_callback)
         except PlastimatchError as error:
             # Say why and finish, rather than leave the window waiting. The
             # next run removes what this one left (Plastimatch removes earlier
@@ -94,12 +94,10 @@ class PyradiExtended(QtCore.QThread):
 
         # Something went wrong, in this case PyRadiomics will also log an error
         if nrrd_file_path is None or nrrd_folder_path is None:
-            print('Error getting testcase!')
+            print("Error getting testcase!")
             exit()
 
-        radiomics_df = self.get_radiomics_df(
-            self.path, patient_hash, nrrd_file_path, mask_folder_path,
-            self.my_callback)
+        radiomics_df = self.get_radiomics_df(self.path, patient_hash, nrrd_file_path, mask_folder_path, self.my_callback)
 
         # No structure with a closed contour, so no mask and nothing to calculate
         # (#37): say so instead of writing an empty CSV and SR.
@@ -108,21 +106,20 @@ class PyradiExtended(QtCore.QThread):
             self.my_callback(100, NO_ROIS_MESSAGE)
             return
 
-        self.convert_df_to_csv(radiomics_df, patient_hash,
-                               csv_path, self.my_callback)
+        self.convert_df_to_csv(radiomics_df, patient_hash, csv_path, self.my_callback)
 
         # Export radiomics to SR
         self.export_to_sr(csv_path, patient_hash)
 
         # Delete CSV file and NRRD folder
         shutil.rmtree(nrrd_folder_path)
-        os.remove(csv_path + 'Pyradiomics_' + patient_hash + '.csv')
+        os.remove(csv_path + "Pyradiomics_" + patient_hash + ".csv")
 
     def my_callback(self, percent, roi_name):
         """
         Set pyradiomics progress bar percentage and name of ROI being
         processed.
-        
+
         :param percent:     Percentage to be set in the progress bar
         :param roi_name:    Name of ROI currently being processed
         """
@@ -138,7 +135,7 @@ class PyradiExtended(QtCore.QThread):
         """
         Plastimatch.convert_image(path, nrrd_file_path)
         # Set completed percentage to 25% and blank for ROI name
-        callback(25, '')
+        callback(25, "")
 
     def convert_rois_to_nrrd(self, path, rtss_path, mask_folder_path, callback):
         """
@@ -152,10 +149,9 @@ class PyradiExtended(QtCore.QThread):
         """
         Plastimatch.convert_structures(rtss_path, path, mask_folder_path)
         # Set progress bar percentage to 50%
-        callback(50, '')
+        callback(50, "")
 
-    def get_radiomics_df(self, path, patient_hash, nrrd_file_path,
-                         mask_folder_path, callback):
+    def get_radiomics_df(self, path, patient_hash, nrrd_file_path, mask_folder_path, callback):
         """
         Run pyradiomics and return pandas dataframe with all the computed data.
 
@@ -184,14 +180,14 @@ class PyradiExtended(QtCore.QThread):
         num_masks = len([file for file in os.listdir(mask_folder_path)])
         if num_masks == 0:
             return None
-        progress_increment = (50/num_masks)
+        progress_increment = 50 / num_masks
         progress_percent = 50
 
         # Contains the features for all the ROI
         all_features = []
         # CSV headers
         radiomics_headers = []
-        feature_vector = ''
+        feature_vector = ""
 
         for file in os.listdir(mask_folder_path):
             # Contains features for current ROI
@@ -199,9 +195,9 @@ class PyradiExtended(QtCore.QThread):
             roi_features.append(patient_hash)
             roi_features.append(path)
             # Full path of ROI nrrd file
-            mask_name = mask_folder_path + '/' + file
+            mask_name = mask_folder_path + "/" + file
             # Name of ROI
-            image_id = file.split('.')[0]
+            image_id = file.split(".")[0]
 
             callback(progress_percent, image_id)
 
@@ -215,9 +211,9 @@ class PyradiExtended(QtCore.QThread):
             all_features.append(roi_features)
             progress_percent += progress_increment
 
-        radiomics_headers.append('Hash ID')
-        radiomics_headers.append('Directory Path')
-        radiomics_headers.append('ROI')
+        radiomics_headers.append("Hash ID")
+        radiomics_headers.append("Directory Path")
+        radiomics_headers.append("ROI")
 
         # Extract column/feature names
         for feature_name in feature_vector.keys():
@@ -226,12 +222,12 @@ class PyradiExtended(QtCore.QThread):
         # Convert into dataframe
         radiomics_df = pd.DataFrame(all_features, columns=radiomics_headers)
 
-        radiomics_df.set_index('Hash ID', inplace=True)
+        radiomics_df.set_index("Hash ID", inplace=True)
 
         return radiomics_df
 
     def convert_df_to_csv(self, radiomics_df, patient_hash, csv_path, callback):
-        """ Export dataframe as a csv file. """
+        """Export dataframe as a csv file."""
 
         # If folder does not exist
         if not os.path.exists(csv_path):
@@ -239,10 +235,9 @@ class PyradiExtended(QtCore.QThread):
             os.makedirs(csv_path)
 
         # Export dataframe as csv
-        radiomics_df.to_csv(csv_path + 'Pyradiomics_' +
-                            patient_hash + '.csv')
+        radiomics_df.to_csv(csv_path + "Pyradiomics_" + patient_hash + ".csv")
 
-        callback(100, '')
+        callback(100, "")
 
     def export_to_sr(self, csv_path, patient_hash):
         """
@@ -252,7 +247,7 @@ class PyradiExtended(QtCore.QThread):
         :param patient_hash: the patient's hash as a string.
         """
         # Check CSV path exists
-        file_path = csv_path + 'Pyradiomics_' + patient_hash + ".csv"
+        file_path = csv_path + "Pyradiomics_" + patient_hash + ".csv"
         if file_path == "":
             return
 
@@ -275,10 +270,9 @@ class PyradiExtended(QtCore.QThread):
         file_path = patient_dict_container.path
         file_path = Path(file_path).joinpath("Pyradiomics-SR.dcm")
         ds = patient_dict_container.dataset[0]
-        dicom_sr = DICOMStructuredReport.generate_dicom_sr(file_path, ds, text,
-                                                           "PYRADIOMICS")
+        dicom_sr = DICOMStructuredReport.generate_dicom_sr(file_path, ds, text, "PYRADIOMICS")
         dicom_sr.save_as(file_path)
 
         # Update patient dict container
-        patient_dict_container.dataset['sr-pyrad'] = dicom_sr
-        patient_dict_container.filepaths['sr-pyrad'] = file_path
+        patient_dict_container.dataset["sr-pyrad"] = dicom_sr
+        patient_dict_container.filepaths["sr-pyrad"] = file_path

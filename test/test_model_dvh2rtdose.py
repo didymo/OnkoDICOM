@@ -43,18 +43,15 @@ class TestDvh2RtDose:
         self.dvh_data = None
 
         # Load test DICOM files
-        desired_path = Path.cwd().joinpath('test', 'testdata')
+        desired_path = Path.cwd().joinpath("test", "testdata")
         selected_files = find_DICOM_files(desired_path)
         file_path = os.path.dirname(os.path.commonprefix(selected_files))
-        read_data_dict, file_names_dict = \
-            ImageLoading.get_datasets(selected_files)
+        read_data_dict, file_names_dict = ImageLoading.get_datasets(selected_files)
 
         # Create patient dict container object
         self.patient_dict_container = PatientDictContainer()
         self.patient_dict_container.clear()
-        self.patient_dict_container.set_initial_values(file_path,
-                                                       read_data_dict,
-                                                       file_names_dict)
+        self.patient_dict_container.set_initial_values(file_path, read_data_dict, file_names_dict)
 
 
 @pytest.fixture(scope="module")
@@ -87,16 +84,14 @@ def test_dvh_to_rtdose(test_object):
                         TestDvh2RtDose object.
     """
     # Get RT Dose last modified time
-    rt_dose = Path(test_object.patient_dict_container.filepaths['rtdose'])
+    rt_dose = Path(test_object.patient_dict_container.filepaths["rtdose"])
     last_modified = rt_dose.stat().st_mtime
-    dvh_length = len(test_object.patient_dict_container
-                     .dataset['rtdose'].DVHSequence)
+    dvh_length = len(test_object.patient_dict_container.dataset["rtdose"].DVHSequence)
 
     # Save DVH data
     test_object.dvh_data.pop("diff")
     dvh2rtdose(test_object.dvh_data)
 
     # Assert file has been modified, and the amount of DVHs have increased
-    assert dvh_length >= len(test_object.patient_dict_container
-                             .dataset['rtdose'].DVHSequence)
+    assert dvh_length >= len(test_object.patient_dict_container.dataset["rtdose"].DVHSequence)
     assert last_modified < rt_dose.stat().st_mtime

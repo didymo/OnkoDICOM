@@ -11,6 +11,7 @@ class ConsoleOutputStream(QObject):
     allowing console output to be displayed in a GUI while maintaining original
     console visibility.
     """
+
     new_text = Signal(str)
 
     def write(self, text):
@@ -21,12 +22,15 @@ class ConsoleOutputStream(QObject):
     def flush(self):
         sys.__stdout__.flush()
 
+
 def redirect_output_to_gui(console_stream: ConsoleOutputStream):
     sys.stdout = console_stream
     # sys.stderr = console_stream  # Redirect stderr too
 
+
 class QtLogHandler(logging.Handler):
     """Custom logging handler to emit logs to Qt GUI via ConsoleOutputStream."""
+
     def __init__(self, console_stream: ConsoleOutputStream):
         super().__init__()
         self.console_stream = console_stream
@@ -34,6 +38,7 @@ class QtLogHandler(logging.Handler):
     def emit(self, record):
         msg = self.format(record)
         self.console_stream.new_text.emit(msg + "\n")
+
 
 def setup_logging(console_stream: ConsoleOutputStream):
     """Sets up logging to redirect logs to the GUI.

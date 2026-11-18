@@ -3,12 +3,14 @@ from unittest.mock import Mock, patch
 from src.Model.AutoSegmentation.AutoSegmentViewState import AutoSegmentViewState
 from src.Model.Singleton import Singleton
 
+
 @pytest.fixture(autouse=True)
 def reset_singleton():
     # Arrange
     Singleton._instances = {}
     yield
     Singleton._instances = {}
+
 
 @pytest.mark.parametrize(
     "setter, attr, cb_type, id",
@@ -18,7 +20,7 @@ def reset_singleton():
         ("set_load_button_callback", "_load", lambda x: None, "set_load"),
         ("set_delete_button_callback", "_delete", lambda x: None, "set_delete"),
     ],
-    ids=["set_start", "set_save", "set_load", "set_delete"]
+    ids=["set_start", "set_save", "set_load", "set_delete"],
 )
 def test_set_callback_methods(setter, attr, cb_type, id):
     # Arrange
@@ -30,6 +32,7 @@ def test_set_callback_methods(setter, attr, cb_type, id):
     # Assert
     assert getattr(state, attr) == cb_type
 
+
 @pytest.mark.parametrize(
     "callback_attr, setter, call_args, expected_args, id",
     [
@@ -37,7 +40,7 @@ def test_set_callback_methods(setter, attr, cb_type, id):
         ("_load", "set_load_button_callback", ("bar",), ("bar",), "load_callback"),
         ("_delete", "set_delete_button_callback", ("baz",), ("baz",), "delete_callback"),
     ],
-    ids=["start_callback", "load_callback", "delete_callback"]
+    ids=["start_callback", "load_callback", "delete_callback"],
 )
 def test_button_connection_calls_callback(callback_attr, setter, call_args, expected_args, id):
     # Arrange
@@ -55,6 +58,7 @@ def test_button_connection_calls_callback(callback_attr, setter, call_args, expe
         # Assert
         mock_cb.assert_called_once_with(*expected_args)
 
+
 def test_save_button_connection_calls_callback_when_segmentation_list():
     # Arrange
     state = AutoSegmentViewState()
@@ -66,6 +70,7 @@ def test_save_button_connection_calls_callback_when_segmentation_list():
         state.save_button_connection("save1")
         # Assert
         mock_cb.assert_called_once_with("save1", ["roi1", "roi2"])
+
 
 def test_save_button_connection_does_not_call_callback_when_no_segmentation_list():
     # Arrange
@@ -79,6 +84,7 @@ def test_save_button_connection_does_not_call_callback_when_no_segmentation_list
         # Assert
         mock_cb.assert_not_called()
 
+
 def test_save_button_connection_does_not_call_callback_when_no_callback():
     # Arrange
     state = AutoSegmentViewState()
@@ -89,6 +95,7 @@ def test_save_button_connection_does_not_call_callback_when_no_callback():
         # Assert
         # No exception, nothing to assert
 
+
 @pytest.mark.parametrize(
     "method, attr, value, id",
     [
@@ -96,7 +103,7 @@ def test_save_button_connection_does_not_call_callback_when_no_callback():
         ("load_button_connection", "_load", "bar", "load_none"),
         ("delete_button_connection", "_delete", "baz", "delete_none"),
     ],
-    ids=["start_none", "load_none", "delete_none"]
+    ids=["start_none", "load_none", "delete_none"],
 )
 def test_button_connection_no_callback_does_not_raise(method, attr, value, id):
     # Arrange
@@ -107,6 +114,7 @@ def test_button_connection_no_callback_does_not_raise(method, attr, value, id):
         getattr(state, method)(value)
         # Assert
         # No exception, nothing to assert
+
 
 def test_save_button_connection_with_save_none_and_nonempty_list():
     # Arrange
@@ -119,6 +127,7 @@ def test_save_button_connection_with_save_none_and_nonempty_list():
         # Assert
         # No exception, nothing to assert
 
+
 def test_save_button_connection_with_save_and_empty_list():
     # Arrange
     state = AutoSegmentViewState()
@@ -130,6 +139,7 @@ def test_save_button_connection_with_save_and_empty_list():
         # Assert
         state._save.assert_not_called()
 
+
 def test_communicate_connection_calls_member():
     # Arrange
     state = AutoSegmentViewState()
@@ -139,6 +149,7 @@ def test_communicate_connection_calls_member():
     # Assert
     mock_cb.assert_called_once_with("foo")
 
+
 def test_communicate_connection_none_member():
     # Arrange
     state = AutoSegmentViewState()
@@ -146,6 +157,7 @@ def test_communicate_connection_none_member():
     state._communicate_connection(None, "foo")
     # Assert
     # No exception, nothing to assert
+
 
 def test_all_button_connections_call_communication_debug(monkeypatch):
     # Arrange

@@ -8,6 +8,7 @@ from PySide6.QtCore import QThreadPool
 
 from src.Model.Worker import Worker
 
+
 class FakeClass:
     def func_result(self, result):
         pass
@@ -23,7 +24,7 @@ def test_worker_progress_callback(qtbot):
     """
     func_to_test = Mock()
     w = Worker(func_to_test, "test", 3, progress_callback=True)
-    
+
     # This starts the Worker in the threadpool and then blocks the test from progressing until the finished signal is
     # emitted. qtbot is a pytest fixture used to test PyQt5.
     threadpool = QThreadPool()
@@ -31,8 +32,8 @@ def test_worker_progress_callback(qtbot):
         threadpool.start(w)
 
     assert w.fn == func_to_test
-    assert w.kwargs['progress_callback'] is not None
-    func_to_test.assert_called_with("test", 3, progress_callback=w.kwargs['progress_callback'])
+    assert w.kwargs["progress_callback"] is not None
+    func_to_test.assert_called_with("test", 3, progress_callback=w.kwargs["progress_callback"])
 
 
 def test_worker_progress_callback_false(qtbot):
@@ -47,7 +48,7 @@ def test_worker_progress_callback_false(qtbot):
         threadpool.start(w)
 
     assert w.fn == func_to_test
-    assert 'progress_callback' not in w.kwargs
+    assert "progress_callback" not in w.kwargs
     func_to_test.assert_called_with("test", 3)
 
 
@@ -63,7 +64,7 @@ def test_worker_no_progress_callback(qtbot):
         threadpool.start(w)
 
     assert w.fn == func_to_test
-    assert 'progress_callback' not in w.kwargs
+    assert "progress_callback" not in w.kwargs
     func_to_test.assert_called_with("test", 3)
 
 
@@ -75,7 +76,7 @@ def test_worker_result_signal(qtbot, monkeypatch):
     thing.func_to_test = Mock(return_value=5, unsafe=True)
     w = Worker(thing.func_to_test, "test", 3)
 
-    with mock.patch.object(FakeClass, 'func_result', wraps=thing.func_result) as mock_func_result:
+    with mock.patch.object(FakeClass, "func_result", wraps=thing.func_result) as mock_func_result:
         w.signals.result.connect(thing.func_result)
         threadpool = QThreadPool()
         with qtbot.waitSignal(w.signals.finished) as blocker:
@@ -96,14 +97,14 @@ def test_worker_error_signal(qtbot):
     thing.func_to_test = Mock(side_effect=ValueError("Some Error"))
 
     w = Worker(thing.func_to_test, "test", 3)
-    
+
     # from https://github.com/pytest-dev/pytest-qt/blob/master/tests/test_exceptions.py
     # PyQt 5.5+ will crash if there's no custom exception handler installed
     # wrapping storage of original excepthook and putting it back in case this would linger.
     old_excepthook = sys.excepthook
     sys.excepthook = lambda *args: None
-    
-    with mock.patch.object(FakeClass, 'func_error', wraps=thing.func_error):
+
+    with mock.patch.object(FakeClass, "func_error", wraps=thing.func_error):
         w.signals.error.connect(thing.func_error)
         threadpool = QThreadPool()
         with qtbot.waitSignal(w.signals.finished) as blocker:

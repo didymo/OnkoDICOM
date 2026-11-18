@@ -11,6 +11,7 @@ from pydicom.multival import MultiValue
 from PySide6.QtGui import QImage
 from dataclasses import dataclass
 
+
 def numpy_to_qimage(array):
     """
     This function converts a NumPy array representing a grayscale image to a QImage,
@@ -37,12 +38,14 @@ def numpy_to_qimage(array):
         QImage.Format_Grayscale8,
     )
 
+
 @dataclass
 class PatientInfo:
     """
     This class stores patient information extracted from a DICOM file.
     It includes the patient's name, ID, sex, birthdate, and modality.
     """
+
     given_name: str
     family_name: str
     patient_id: str
@@ -50,17 +53,18 @@ class PatientInfo:
     birth_date: datetime.date
     modality: str
 
+
 def extract_patient_info(ds) -> PatientInfo:
     """
-        Extracts patient information from a DICOM dataset and returns a PatientInfo
-         object.
+    Extracts patient information from a DICOM dataset and returns a PatientInfo
+     object.
 
-        Handles anonymization if the patient name is missing or too long,
-        and parses the birth date.
+    Handles anonymization if the patient name is missing or too long,
+    and parses the birth date.
 
-        :param ds: DICOM dataset.
-        :return: A PatientInfo object with the extracted data.
-        """
+    :param ds: DICOM dataset.
+    :return: A PatientInfo object with the extracted data.
+    """
 
     patient_name = ds.get("PatientName", None)
 
@@ -70,7 +74,7 @@ def extract_patient_info(ds) -> PatientInfo:
     sex = "Anonymous"
 
     # Checking if the name is a UUID if not then it gets all the details and
-    #replaces the Anonymous
+    # replaces the Anonymous
     if not _is_uuid(patient_name):
         given = getattr(patient_name, "given_name", "Unknown")
         family = getattr(patient_name, "family_name", "Unknown")
@@ -81,7 +85,7 @@ def extract_patient_info(ds) -> PatientInfo:
 
     if birth_date_str is not None:
         try:
-            #changing it to a date
+            # changing it to a date
             birth_date = datetime.strptime(birth_date_str, "%Y%m%d").date()
         except ValueError:
             birth_date = None
@@ -89,44 +93,44 @@ def extract_patient_info(ds) -> PatientInfo:
         birth_date = None
 
     return PatientInfo(
-        given_name = given,
-        family_name = family,
+        given_name=given,
+        family_name=family,
         patient_id=patient_id,
         sex=sex,
         birth_date=birth_date,
-        modality=str(ds.get("Modality", "Unknown"))
+        modality=str(ds.get("Modality", "Unknown")),
     )
+
 
 def _is_uuid(patient_name):
     """
-        Checks if a given string is a valid UUID.
-        If the input is a valid UUID it returns True.
-        If not it returns False
+    Checks if a given string is a valid UUID.
+    If the input is a valid UUID it returns True.
+    If not it returns False
 
-        :param patient_name: The string to check.
-        :return: The UUID string if valid, False otherwise.
-        """
+    :param patient_name: The string to check.
+    :return: The UUID string if valid, False otherwise.
+    """
     try:
         uuid.UUID(str(patient_name))
         return True
     except (ValueError, AttributeError, TypeError):
         return False
 
+
 def validate_dicom(ds):
     """
-   Checks if the DICOM dataset contains required fields and handles specific image types.
+    Checks if the DICOM dataset contains required fields and handles specific image types.
 
-    :param ds: The DICOM dataset.
-    :raises ValueError: If required DICOM fields are missing.
-    :raises TypeError: If ImageType is not a string or MultiValue.
-    :return: True if the DICOM is valid, False otherwise.
+     :param ds: The DICOM dataset.
+     :raises ValueError: If required DICOM fields are missing.
+     :raises TypeError: If ImageType is not a string or MultiValue.
+     :return: True if the DICOM is valid, False otherwise.
     """
 
-    #must have these fields in the file
+    # must have these fields in the file
     required_fields = ["StudyID", "StudyDescription"]
-    if missing_fields := [
-        field for field in required_fields if not getattr(ds, field, None)
-    ]:
+    if missing_fields := [field for field in required_fields if not getattr(ds, field, None)]:
         raise ValueError(f"Missing required DICOM fields: {', '.join(missing_fields)}")
 
     image_type = getattr(ds, "ImageType", None)
@@ -138,7 +142,7 @@ def validate_dicom(ds):
     else:
         raise ValueError(f"Unexpected ImageType format: {type(image_type)}")
 
-    #checking to see if there are any Localizer images
+    # checking to see if there are any Localizer images
     if "LOCALIZER" in image_type_list:
         raise ValueError("Skipping LOCALIZER image.")
 
@@ -147,5 +151,5 @@ def validate_dicom(ds):
     if modality == "CT" and "AXIAL" not in image_type_list:
         raise ValueError("Skipping non-AXIAL CT image.")
 
-    #all tests passed
+    # all tests passed
     return True

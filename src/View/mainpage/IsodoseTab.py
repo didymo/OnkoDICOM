@@ -7,7 +7,6 @@ isodose_percentages = [107, 105, 100, 95, 90, 80, 70, 60, 30, 10]
 
 
 class IsodoseTab(QtWidgets.QWidget):
-
     request_update_isodoses = QtCore.Signal()
     request_update_ui = QtCore.Signal(tuple)
 
@@ -39,8 +38,7 @@ class IsodoseTab(QtWidgets.QWidget):
         self.isodose_tab_layout.addLayout(self.iso2roi_layout)
 
         self.setLayout(self.isodose_tab_layout)
-        self.progress_window = ProgressWindow(
-            self, QtCore.Qt.WindowTitleHint | QtCore.Qt.WindowCloseButtonHint)
+        self.progress_window = ProgressWindow(self, QtCore.Qt.WindowTitleHint | QtCore.Qt.WindowCloseButtonHint)
         self.progress_window.signal_loaded.connect(self.on_loaded_iso2roi)
 
     def init_layout(self):
@@ -68,7 +66,7 @@ class IsodoseTab(QtWidgets.QWidget):
             70: QtGui.QColor(0, 143, 0),
             60: QtGui.QColor(0, 255, 255),
             30: QtGui.QColor(33, 0, 255),
-            10: QtGui.QColor(11, 0, 134)
+            10: QtGui.QColor(11, 0, 134),
         }
 
         return roi_color
@@ -98,17 +96,18 @@ class IsodoseTab(QtWidgets.QWidget):
         def generate_clicked_handler(text):
             def handler(state):
                 self.checked_dose(state, text)
+
             return handler
+
         first_iteration = True
         for i in range(10):
             if first_iteration:
-                checkbox = QtWidgets.QCheckBox("%s %% / %s cGy [Max]" % (str(isodose_percentages[i]),
-                                                                         str(list_of_doses[i])))
+                checkbox = QtWidgets.QCheckBox("%s %% / %s cGy [Max]" % (str(isodose_percentages[i]), str(list_of_doses[i])))
                 first_iteration = False
             else:
                 checkbox = QtWidgets.QCheckBox("%s %% / %s cGy" % (str(isodose_percentages[i]), str(list_of_doses[i])))
             checkbox.clicked.connect(generate_clicked_handler(isodose_percentages[i]))
-            checkbox.setStyleSheet("font: 10pt \"Laksaman\";")
+            checkbox.setStyleSheet('font: 10pt "Laksaman";')
             list_of_checkboxes.append(checkbox)
 
         return list_of_checkboxes
@@ -166,6 +165,5 @@ class IsodoseTab(QtWidgets.QWidget):
         Closes the progress window and refreshes
         the main screen.
         """
-        self.request_update_ui.emit((
-            self.patient_dict_container.get('dataset_rtss'), {"draw": None}))
+        self.request_update_ui.emit((self.patient_dict_container.get("dataset_rtss"), {"draw": None}))
         self.progress_window.close()

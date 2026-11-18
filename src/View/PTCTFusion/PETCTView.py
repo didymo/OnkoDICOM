@@ -1,6 +1,6 @@
 from PySide6 import QtCore, QtGui, QtWidgets
 from PySide6.QtGui import QPainter
-from PySide6.QtWidgets import (QPushButton, QRadioButton)
+from PySide6.QtWidgets import QPushButton, QRadioButton
 from src.Model.PTCTDictContainer import PTCTDictContainer
 
 
@@ -9,6 +9,7 @@ from src.Model.PTCTDictContainer import PTCTDictContainer
 # functionalities differ greatly, where the GUI displays a button first as
 # opposed to displaying the images. Therefore, this will remain as a
 # standalone class.
+
 
 class PetCtView(QtWidgets.QWidget):
     load_pt_ct_signal = QtCore.Signal()
@@ -58,11 +59,10 @@ class PetCtView(QtWidgets.QWidget):
         Triggers when the start button is pressed
         """
         self.load_pet_ct_button.setEnabled(False)
-        self.load_pt_ct_signal.emit() # Opens the OpenPTCTPatientWindow
+        self.load_pt_ct_signal.emit()  # Opens the OpenPTCTPatientWindow
         self.load_pet_ct_button.setEnabled(True)
 
-    def load_pet_ct(self, roi_color=None, iso_color=None, slice_view="axial",
-                    format_metadata=True):
+    def load_pet_ct(self, roi_color=None, iso_color=None, slice_view="axial", format_metadata=True):
         """
         Loads the PET/CT GUI after data has been added to PTCTDictContainer
         """
@@ -120,9 +120,7 @@ class PetCtView(QtWidgets.QWidget):
 
         self.pet_ct_view_layout.addLayout(self.dicom_view_layout)
         self.pet_ct_view_layout.addLayout(self.slider_layout)
-        self.pet_ct_view_layout.addLayout(self.radio_button_layout,
-                                          QtCore.Qt.AlignBottom
-                                          | QtCore.Qt.AlignCenter)
+        self.pet_ct_view_layout.addLayout(self.radio_button_layout, QtCore.Qt.AlignBottom | QtCore.Qt.AlignCenter)
 
         self.radio_button_layout.addWidget(self.coronal_button)
         self.radio_button_layout.addWidget(self.axial_button)
@@ -137,8 +135,7 @@ class PetCtView(QtWidgets.QWidget):
         """
         Create a slider for the DICOM Image View.
         """
-        pixmaps = self.pt_ct_dict_container.get(
-            "ct_pixmaps_" + self.slice_view)
+        pixmaps = self.pt_ct_dict_container.get("ct_pixmaps_" + self.slice_view)
         self.slider.setMinimum(0)
         self.slider.setMaximum(len(pixmaps) - 1)
         self.slider.setValue(int(len(pixmaps) / 2))
@@ -161,10 +158,8 @@ class PetCtView(QtWidgets.QWidget):
         """
         Create a view widget for DICOM image.
         """
-        self.view.setRenderHints(
-            QtGui.QPainter.Antialiasing | QtGui.QPainter.SmoothPixmapTransform)
-        background_brush = QtGui.QBrush(QtGui.QColor(0, 0, 0),
-                                        QtCore.Qt.SolidPattern)
+        self.view.setRenderHints(QtGui.QPainter.Antialiasing | QtGui.QPainter.SmoothPixmapTransform)
+        background_brush = QtGui.QBrush(QtGui.QColor(0, 0, 0), QtCore.Qt.SolidPattern)
         self.view.setBackgroundBrush(background_brush)
 
     def update_axis(self):
@@ -174,8 +169,7 @@ class PetCtView(QtWidgets.QWidget):
         toggled = self.sender()
         if toggled.isChecked():
             self.slice_view = toggled.text().lower()
-            pixmaps = self.pt_ct_dict_container.get(
-                "ct_pixmaps_" + self.slice_view)
+            pixmaps = self.pt_ct_dict_container.get("ct_pixmaps_" + self.slice_view)
             self.slider.setMaximum(len(pixmaps) - 1)
             self.slider.setValue(int(len(pixmaps) / 2))
 
@@ -196,8 +190,7 @@ class PetCtView(QtWidgets.QWidget):
         self.image_display()
 
         if zoom_change:
-            self.view.setTransform(
-                QtGui.QTransform().scale(self.zoom, self.zoom))
+            self.view.setTransform(QtGui.QTransform().scale(self.zoom, self.zoom))
 
         self.view.setScene(self.scene)
 
@@ -206,14 +199,12 @@ class PetCtView(QtWidgets.QWidget):
         Update the ct_image to be displayed on the DICOM View.
         """
         # Lead CT
-        ct_pixmaps = self.pt_ct_dict_container.get(
-            "ct_pixmaps_" + self.slice_view)
+        ct_pixmaps = self.pt_ct_dict_container.get("ct_pixmaps_" + self.slice_view)
         slider_id = self.slider.value()
         ct_image = ct_pixmaps[slider_id].toImage()
 
         # Load PT
-        pt_pixmaps = self.pt_ct_dict_container.get(
-            "pt_pixmaps_" + self.slice_view)
+        pt_pixmaps = self.pt_ct_dict_container.get("pt_pixmaps_" + self.slice_view)
         m = float(len(pt_pixmaps)) / len(ct_pixmaps)
         pt_image = pt_pixmaps[int(m * slider_id)].toImage()
 

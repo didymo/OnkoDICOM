@@ -1,4 +1,4 @@
-""" Contains functions required for isodose display """
+"""Contains functions required for isodose display"""
 
 import numpy as np
 
@@ -13,13 +13,13 @@ def get_dose_pixels(pixlut, doselut, img_ds):
 
     # PatientPosition: Describes patient position relative to the equipment
     # Check if patient prone
-    if 'p' in img_ds.PatientPosition.lower():
+    if "p" in img_ds.PatientPosition.lower():
         prone = -1  # Prone
     else:
         prone = 1  # Supine
 
     # Check if patient feetfirst
-    if 'ff' in img_ds.PatientPosition.lower():
+    if "ff" in img_ds.PatientPosition.lower():
         feetfirst = -1  # Feet first
     else:
         feetfirst = 1  # Head first
@@ -29,8 +29,7 @@ def get_dose_pixels(pixlut, doselut, img_ds):
 
     # Formula based on GetDoseGridPixelData function in dicompyler
     # (https://github.com/bastula/dicompyler/blob/master/dicompyler/baseplugins/2dview.py)
-    x = (np.array(doselut[0]) - pixlut[0][0]) * \
-        prone * feetfirst / spacing[0]
+    x = (np.array(doselut[0]) - pixlut[0][0]) * prone * feetfirst / spacing[0]
     y = (np.array(doselut[1]) - pixlut[1][0]) * prone / spacing[1]
 
     return x, y
@@ -46,11 +45,11 @@ def get_dose_pixluts(dict_ds):
 
     dict_dose_pixluts = {}
     dict_dose_pixluts = {}
-    non_img_type = ['rtdose', 'rtplan', 'rtss', 'rtimage']
-    dose_data = calculate_matrix(dict_ds['rtdose'])
+    non_img_type = ["rtdose", "rtplan", "rtss", "rtimage"]
+    dose_data = calculate_matrix(dict_ds["rtdose"])
     for ds in dict_ds:
         if ds not in non_img_type:
-            if isinstance(ds, str) and ds[0:3] == 'sr-':
+            if isinstance(ds, str) and ds[0:3] == "sr-":
                 continue
             else:
                 img_ds = dict_ds[ds]
@@ -63,7 +62,7 @@ def get_dose_pixluts(dict_ds):
 
 def get_dose_grid(rtd, z=0):
     """
-    Return the 2d dose grid for the given slice position (mm). 
+    Return the 2d dose grid for the given slice position (mm).
     Based on the function GetDoseGrid in dicompyler-core
     (https://github.com/dicompyler/dicompyler-core/blob/master/dicompylercore/dicomparser.py)
 
@@ -72,12 +71,10 @@ def get_dose_grid(rtd, z=0):
     :return:        Dose grid as a 2d numpy array
     """
 
-    if 'GridFrameOffsetVector' in rtd:
+    if "GridFrameOffsetVector" in rtd:
         z = float(z)
 
-        planes = rtd.ImageOrientationPatient[0] \
-                 * np.array(rtd.GridFrameOffsetVector) \
-                 + rtd.ImagePositionPatient[2]
+        planes = rtd.ImageOrientationPatient[0] * np.array(rtd.GridFrameOffsetVector) + rtd.ImagePositionPatient[2]
         frame = -1
 
         if np.amin(np.fabs(planes - z)) < 0.5:
@@ -96,8 +93,7 @@ def get_dose_grid(rtd, z=0):
             # Plane is at upper plane if 1, lower plane if 0
             fz = (z - planes[lb]) / (planes[ub] - planes[lb])
 
-            plane = fz * rtd.pixel_array[ub] \
-                    + (1.0 - fz) * rtd.pixel_array[lb]
+            plane = fz * rtd.pixel_array[ub] + (1.0 - fz) * rtd.pixel_array[lb]
 
             return plane
 
@@ -108,25 +104,22 @@ def calculate_rx_dose_in_cgray(rtplan):
     GRAY_TO_CGRAY_SCALE_FACTOR = 100
 
     rx_dose_in_cgray = 1
-    if ('DoseReferenceSequence' in rtplan and
-            rtplan.DoseReferenceSequence[0].DoseReferenceStructureType and
-            rtplan.DoseReferenceSequence[0].TargetPrescriptionDose):
-        rx_dose_in_cgray = rtplan.DoseReferenceSequence[0]. \
-                               TargetPrescriptionDose \
-                           * GRAY_TO_CGRAY_SCALE_FACTOR
+    if (
+        "DoseReferenceSequence" in rtplan
+        and rtplan.DoseReferenceSequence[0].DoseReferenceStructureType
+        and rtplan.DoseReferenceSequence[0].TargetPrescriptionDose
+    ):
+        rx_dose_in_cgray = rtplan.DoseReferenceSequence[0].TargetPrescriptionDose * GRAY_TO_CGRAY_SCALE_FACTOR
     # beam doses are to a point, not necessarily to the same point
     # and don't necessarily add up to the prescribed dose to the target
     # which is frequently to a SITE rather than to a POINT
     elif rtplan.FractionGroupSequence:
         fraction_group = rtplan.FractionGroupSequence[0]
-        if ("NumberOfFractionsPlanned" in fraction_group) and \
-                ("ReferencedBeamSequence" in fraction_group):
+        if ("NumberOfFractionsPlanned" in fraction_group) and ("ReferencedBeamSequence" in fraction_group):
             beams = fraction_group.ReferencedBeamSequence
             number_of_fractions = fraction_group.NumberOfFractionsPlanned
             for beam in beams:
                 if "BeamDose" in beam:
-                    rx_dose_in_cgray += beam.BeamDose \
-                                        * number_of_fractions \
-                                        * GRAY_TO_CGRAY_SCALE_FACTOR
+                    rx_dose_in_cgray += beam.BeamDose * number_of_fractions * GRAY_TO_CGRAY_SCALE_FACTOR
 
     return rx_dose_in_cgray

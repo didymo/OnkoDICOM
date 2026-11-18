@@ -11,13 +11,15 @@ from dateutil.relativedelta import relativedelta
 from matplotlib.backend_bases import MouseEvent
 
 import src.constants as constant
+
 try:
     from src.Model.Anon import anonymize
-    FEATURE_TOGGLE_PSEUDONYMISE = True # need to have declared either way
+
+    FEATURE_TOGGLE_PSEUDONYMISE = True  # need to have declared either way
 except ImportError as ePymedphysImportFailed:
     FEATURE_TOGGLE_PSEUDONYMISE = False
     logging.error(ePymedphysImportFailed)
-    
+
 from src.Model.PatientDictContainer import PatientDictContainer
 from src.Model.Transform import linear_transform
 from src.Controller.PathHandler import data_path
@@ -37,15 +39,15 @@ matplotlib.cbook.handle_exceptions = "ignore"
 message = ""
 
 # reading the csv files containing the available diseases
-with open(data_path('ICD10_Topography.csv'), 'r') as f:
+with open(data_path("ICD10_Topography.csv"), "r") as f:
     reader = csv.reader(f)
     icd = list(reader)
     icd.pop(0)
-with open(data_path('ICD10_Topography_C.csv'), 'r') as f:
+with open(data_path("ICD10_Topography_C.csv"), "r") as f:
     reader = csv.reader(f)
     icdc = list(reader)
     icdc.pop(0)
-with open(data_path('ICD10_Morphology.csv'), 'r') as f:
+with open(data_path("ICD10_Morphology.csv"), "r") as f:
     reader = csv.reader(f)
     hist = list(reader)
     hist.pop(0)
@@ -54,46 +56,41 @@ with open(data_path('ICD10_Morphology.csv'), 'r') as f:
 # appropriately
 new_icd = []
 new_hist = []
-strg = ''
+strg = ""
 
 for items in icd:
     for item in items:
         strg = strg + item
     new_icd.append(strg)
-    strg = ''
+    strg = ""
 
 for items in icdc:
     for item in items:
         strg = strg + item
     new_icd.append(strg)
-    strg = ''
+    strg = ""
 
 for items in hist:
     for item in items:
         strg = strg + item
     new_hist.append(strg)
-    strg = ''
+    strg = ""
 
 
 # This function return the difference of two dates in decimal years
 def calculate_years(year1, year2):
     difference_years = relativedelta(year2.toPython(), year1.toPython()).years
 
-    difference_months = relativedelta(
-        year2.toPython(), year1.toPython()).months
+    difference_months = relativedelta(year2.toPython(), year1.toPython()).months
     difference_in_days = relativedelta(year2.toPython(), year1.toPython()).days
-    value = difference_years \
-            + (difference_months / 12) \
-            + (difference_in_days / 365)
+    value = difference_years + (difference_months / 12) + (difference_in_days / 365)
     return "%.2f" % value
 
 
 # This Class handles the Transect functionality
 class Transect(QtWidgets.QGraphicsScene):
-
     # Initialisation function  of the class
-    def __init__(self, main_window, image_to_paint, dataset, row_s, col_s,
-                 tab_window, is_roi_draw=False):
+    def __init__(self, main_window, image_to_paint, dataset, row_s, col_s, tab_window, is_roi_draw=False):
         super(Transect, self).__init__()
 
         # create the canvas to draw the line on and all its necessary
@@ -135,8 +132,7 @@ class Transect(QtWidgets.QGraphicsScene):
             self._current_rect_item = QtWidgets.QGraphicsLineItem()
             pen = QtGui.QPen(QtGui.QColor("red"))
             self._current_rect_item.setPen(pen)
-            self._current_rect_item.setFlag(
-                QtWidgets.QGraphicsItem.ItemIsMovable, False)
+            self._current_rect_item.setFlag(QtWidgets.QGraphicsItem.ItemIsMovable, False)
             self.addItem(self._current_rect_item)
             self._start = event.scenePos()
             r = QtCore.QLineF(self._start, self._start)
@@ -156,12 +152,10 @@ class Transect(QtWidgets.QGraphicsScene):
         if self.drawing:
             self.pos2 = event.scenePos()
             # If a user just clicked one position
-            if self.pos1.x() == self.pos2.x() \
-                    and self.pos1.y() == self.pos2.y():
+            if self.pos1.x() == self.pos2.x() and self.pos1.y() == self.pos2.y():
                 self.drawing = False
             else:
-                self.draw_dda(round(self.pos1.x()), round(self.pos1.y()),
-                              round(self.pos2.x()), round(self.pos2.y()))
+                self.draw_dda(round(self.pos1.x()), round(self.pos1.y()), round(self.pos2.x()), round(self.pos2.y()))
                 self.drawing = False
                 self.plot_result()
                 self._current_rect_item = None
@@ -194,24 +188,17 @@ class Transect(QtWidgets.QGraphicsScene):
     # drawn line from the dataset
     def get_values(self):
         for i, j in self.points:
-            if i in range(constant.DEFAULT_WINDOW_SIZE) \
-                    and j in range(constant.DEFAULT_WINDOW_SIZE):
-                x, y = linear_transform(
-                    i, j, len(self.data), len(self.data[0]))
+            if i in range(constant.DEFAULT_WINDOW_SIZE) and j in range(constant.DEFAULT_WINDOW_SIZE):
+                x, y = linear_transform(i, j, len(self.data), len(self.data[0]))
                 self.values.append(self.data[x][y])
 
     # Get the distance of each point from the end of the line
     def get_distances(self):
         for i, j in self.points:
-            if i in range(constant.DEFAULT_WINDOW_SIZE) \
-                    and j in range(constant.DEFAULT_WINDOW_SIZE):
-                x, y = linear_transform(i, j,
-                                        len(self.data), len(self.data[0]))
-                x_2, y_2 = linear_transform(
-                    round(self.pos2.x()), round(self.pos2.y()),
-                    len(self.data), len(self.data[0]))
-                self.distances.append(self.calculate_distance(
-                    x, y, x_2, y_2))
+            if i in range(constant.DEFAULT_WINDOW_SIZE) and j in range(constant.DEFAULT_WINDOW_SIZE):
+                x, y = linear_transform(i, j, len(self.data), len(self.data[0]))
+                x_2, y_2 = linear_transform(round(self.pos2.x()), round(self.pos2.y()), len(self.data), len(self.data[0]))
+                self.distances.append(self.calculate_distance(x, y, x_2, y_2))
         self.distances.reverse()
 
     # This function handles the closing event of the transect graph
@@ -243,25 +230,25 @@ class Transect(QtWidgets.QGraphicsScene):
 
     # This function plots the Transect graph into a pop up window
     def plot_result(self):
-        plt1.close('all')
+        plt1.close("all")
         new_list = [(x * self.pix_spacing) for x in self.distances]
         self.thresholds[0] = new_list[1]
         self.thresholds[1] = new_list[len(new_list) - 1]
         self._points[self.thresholds[0]] = 0
         self._points[self.thresholds[1]] = 0
-        self._figure = plt1.figure(num='Transect Graph')
+        self._figure = plt1.figure(num="Transect Graph")
         new_manager = self._figure.canvas.manager
         new_manager.canvas.figure = self._figure
         self._figure.set_canvas(new_manager.canvas)
         self._axes = self._figure.add_subplot(111)
         self._axes.has_been_closed = False
         # new list is axis x, self.values is axis y
-        self._axes.step(new_list, self.values, where='mid')
+        self._axes.step(new_list, self.values, where="mid")
         if self.is_ROI_draw:
             for x in range(len(new_list)):
                 self._valueTuples[new_list[x]] = self.values[x]
-            self.leftLine = self._axes.axvline(self.thresholds[0], color='r')
-            self.rightLine = self._axes.axvline(self.thresholds[1], color='r')
+            self.leftLine = self._axes.axvline(self.thresholds[0], color="r")
+            self.rightLine = self._axes.axvline(self.thresholds[1], color="r")
             # Recalculate the distance and CT# to show ROI in histogram
             self.roi_list.clear()
             self.roi_values.clear()
@@ -270,14 +257,13 @@ class Transect(QtWidgets.QGraphicsScene):
                     self.roi_list.append(new_list[x])
                     self.roi_values.append(self._valueTuples[new_list[x]])
 
-        plt1.xlabel('Distance mm')
-        plt1.ylabel('CT #')
+        plt1.xlabel("Distance mm")
+        plt1.ylabel("CT #")
         plt1.grid(True)
-        self._figure.canvas.mpl_connect('close_event', self.on_close)
-        self._figure.canvas.mpl_connect('button_press_event', self._on_click)
-        self._figure.canvas.mpl_connect('button_release_event',
-                                        self._on_release)
-        self._figure.canvas.mpl_connect('motion_notify_event', self._on_motion)
+        self._figure.canvas.mpl_connect("close_event", self.on_close)
+        self._figure.canvas.mpl_connect("button_press_event", self._on_click)
+        self._figure.canvas.mpl_connect("button_release_event", self._on_release)
+        self._figure.canvas.mpl_connect("motion_notify_event", self._on_motion)
         self._update_plot()
         plt1.show()
 
@@ -289,8 +275,7 @@ class Transect(QtWidgets.QGraphicsScene):
                 x, y = zip(*sorted(self._points.items()))
                 # Add new plot
                 if not self._line:
-                    self._line, = self._axes.plot(x, y, "b", marker="o",
-                                                  markersize=10)
+                    (self._line,) = self._axes.plot(x, y, "b", marker="o", markersize=10)
                 # Update current plot
                 else:
                     self._line.set_data(x, y)
@@ -301,18 +286,16 @@ class Transect(QtWidgets.QGraphicsScene):
                     self.thresholds[1] = x[1]
 
                 for i in self._axes.bar(self.distances, self.values):
-                    i.set_color('white')
+                    i.set_color("white")
                 for x in range(len(self.distances)):
                     self._valueTuples[self.distances[x]] = self.values[x]
                 # Recalculate the distance and CT# to show ROI in histogram
                 self.roi_list.clear()
                 self.roi_values.clear()
                 for x in range(len(self.distances)):
-                    if self.thresholds[0] <= self.distances[x] \
-                            <= self.thresholds[1]:
+                    if self.thresholds[0] <= self.distances[x] <= self.thresholds[1]:
                         self.roi_list.append(self.distances[x])
-                        self.roi_values.append(
-                            self._valueTuples[self.distances[x]])
+                        self.roi_values.append(self._valueTuples[self.distances[x]])
                 self.find_limits(self.roi_values)
             self._figure.canvas.draw()
 
@@ -329,7 +312,7 @@ class Transect(QtWidgets.QGraphicsScene):
                 self._points.pop(x)
 
     def _find_neighbor_point(self, event):
-        u""" Find point around mouse position
+        """Find point around mouse position
 
         :rtype: ((int, int)|None)
         :return: (x, y) if there are any point around mouse else None
@@ -337,7 +320,7 @@ class Transect(QtWidgets.QGraphicsScene):
         if self.is_ROI_draw:
             distance_threshold = 50.0
             nearest_point = None
-            min_distance = math.sqrt(2 * (100 ** 2))
+            min_distance = math.sqrt(2 * (100**2))
             for x, y in self._points.items():
                 distance = math.hypot(event.xdata - x, event.ydata - y)
                 if distance < min_distance:
@@ -348,7 +331,7 @@ class Transect(QtWidgets.QGraphicsScene):
             return None
 
     def _on_click(self, event):
-        u""" callback method for mouse click event
+        """callback method for mouse click event
 
         :type event: MouseEvent
         """
@@ -361,19 +344,17 @@ class Transect(QtWidgets.QGraphicsScene):
                 self._update_plot()
 
     def _on_release(self, event):
-        u""" callback method for mouse release event
+        """callback method for mouse release event
 
         :type event: MouseEvent
         """
         if self.is_ROI_draw:
-            if event.button == 1 \
-                    and event.inaxes in [self._axes] \
-                    and self._dragging_point:
+            if event.button == 1 and event.inaxes in [self._axes] and self._dragging_point:
                 self._dragging_point = None
                 self._update_plot()
 
     def _on_motion(self, event):
-        u""" callback method for mouse motion event
+        """callback method for mouse motion event
 
         :type event: MouseEvent
         """
@@ -390,8 +371,8 @@ class Transect(QtWidgets.QGraphicsScene):
 # This is the main page Controller class that handles all the activity
 # in the main page
 
-class MainPageCallClass:
 
+class MainPageCallClass:
     # Initialisation function of the controller
     def __init__(self):
         self.patient_dict_container = PatientDictContainer()
@@ -416,8 +397,6 @@ class MainPageCallClass:
         tab_window.addTab(self.tab_cd, "Clinical Data")
 
     # This function runs Transect on button click
-    def run_transect(self, main_window, tab_window, imageto_paint, dataset,
-                     row_s, col_s, is_roi_draw=False):
-        self.tab_ct = Transect(main_window, imageto_paint,
-                               dataset, row_s, col_s, tab_window, is_roi_draw)
+    def run_transect(self, main_window, tab_window, imageto_paint, dataset, row_s, col_s, is_roi_draw=False):
+        self.tab_ct = Transect(main_window, imageto_paint, dataset, row_s, col_s, tab_window, is_roi_draw)
         tab_window.setScene(self.tab_ct)

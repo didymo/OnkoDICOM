@@ -5,7 +5,7 @@ OnkoDICOM is an Open Source DICOM-RT viewer with enhanced capabilities that make
 
 The enhanced capabilities of OnkoDICOM.2020:
 1. pseudo-anonymisation
-   - at each pseudoanonymisation, the image set is copied to a new directory and the doublet of 'Old_ID':'New_ID' is written into a CSV file that the user can archive securely for future reference if needed.  
+   - at each pseudoanonymisation, the image set is copied to a new directory and the doublet of 'Old_ID':'New_ID' is written into a CSV file that the user can archive securely for future reference if needed.
 2. spreadsheet exports
    - DVHs of all ROIs
    - PyRadiomics output from all ROIs (currently ~132 features)
@@ -51,4 +51,3 @@ To run the report:
 ```
 uv run python -m pytest --cov=src test/
 ```
-
