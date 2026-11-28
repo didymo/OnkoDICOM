@@ -123,8 +123,14 @@ jobs:
           home="$(mktemp -d)"
           # Removed however pytest ends, so the persistent runner does not collect one per run (#15).
           trap 'rm -rf "$home"' EXIT
+          # The terminal output goes to a file and only its last 200 lines are printed: under -q pytest still prints every
+          # failure's traceback and captured output, which alone can fill this runner's ~2000-line log (connor-227743e6).
+          # The full output and the JSON report are both uploaded below. A hang's thread dump ends the file, so the tail shows it.
+          rc=0
           HOME="$home" .venv/bin/python -m pytest test/ -q --durations=10 --json-report --json-report-file="$RUNNER_TEMP/pytest-report.json" \
-            --timeout=900 --timeout-method=thread
+            --timeout=900 --timeout-method=thread > "$RUNNER_TEMP/pytest-output.txt" 2>&1 || rc=$?
+          tail -n 200 "$RUNNER_TEMP/pytest-output.txt"
+          exit "$rc"
       # The log carries only this summary; the whole result is the JSON report, uploaded below for querying.
       - name: Test summary (from the JSON report)
         if: always()
@@ -134,7 +140,9 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
           name: pytest-report-ci
-          path: ${{ runner.temp }}/pytest-report.json
+          path: |
+            ${{ runner.temp }}/pytest-report.json
+            ${{ runner.temp }}/pytest-output.txt
           if-no-files-found: warn
       # The per-job plastimatch unpack (#29), removed however the job ended. Only a directory the bundle step made.
       - name: Remove this job's plastimatch unpack

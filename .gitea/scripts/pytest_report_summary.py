@@ -19,6 +19,9 @@ import sys
 from pathlib import Path
 
 TAIL_LINES = 15
+# At most this many failures are printed, so the summary stays under ~200 lines on a
+# runner whose job log stops at about 2000 (connor-227743e6). The rest are in the report.
+MAX_SHOWN = 10
 
 
 def _tail(text: str, lines: int = TAIL_LINES) -> str:
@@ -60,12 +63,15 @@ def main(argv: list[str]) -> int:
     )
 
     broken_collectors = [c for c in report.get("collectors", []) if c.get("outcome") not in (None, "passed")]
-    for collector in broken_collectors:
-        print(f"\nCOLLECTION ERROR {collector.get('nodeid') or '<root>'}\n{_tail(str(collector.get('longrepr', '')))}")
-
     failing = [t for t in report.get("tests", []) if t.get("outcome") in ("failed", "error")]
-    for test in failing:
-        print(f"\n{test['outcome'].upper()} {test.get('nodeid')}\n{_tail(_longrepr(test))}")
+    problems = [("COLLECTION ERROR", c.get("nodeid") or "<root>", str(c.get("longrepr", ""))) for c in broken_collectors]
+    problems += [(t["outcome"].upper(), t.get("nodeid"), _longrepr(t)) for t in failing]
+    for kind, nodeid, text in problems[:MAX_SHOWN]:
+        print(f"\n{kind} {nodeid}\n{_tail(text)}")
+    if len(problems) > MAX_SHOWN:
+        print(
+            f"\n... and {len(problems) - MAX_SHOWN} more: see the pytest-report artifact (pytest-report.json, pytest-output.txt)."
+        )
 
     if not failing and not broken_collectors:
         print("no failures or errors")

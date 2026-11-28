@@ -119,9 +119,15 @@ jobs:
           New-Item -ItemType Directory -Force $home_dir | Out-Null
           $env:USERPROFILE = $home_dir
           $env:HOME = $home_dir
+          # The terminal output goes to a file and only its last 200 lines are printed: under -q pytest still prints every
+          # failure's traceback and captured output, which alone can fill this runner's ~2000-line log (connor-227743e6).
+          # The full output and the JSON report are both uploaded below. A hang's thread dump ends the file, so the tail shows it.
+          $out = "$env:RUNNER_TEMP\pytest-output.txt"
           .venv\Scripts\python -m pytest test/ -q --durations=10 --timeout=900 --timeout-method=thread `
-            --json-report --json-report-file="$env:RUNNER_TEMP\pytest-report.json"
-          exit $LASTEXITCODE
+            --json-report --json-report-file="$env:RUNNER_TEMP\pytest-report.json" *> $out
+          $rc = $LASTEXITCODE
+          Get-Content $out -Tail 200
+          exit $rc
       # The log carries only this summary; the whole result is the JSON report, uploaded below for querying.
       - name: Test summary (from the JSON report)
         if: always()
@@ -133,5 +139,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
           name: pytest-report-windows
-          path: ${{ runner.temp }}\pytest-report.json
+          path: |
+            ${{ runner.temp }}\pytest-report.json
+            ${{ runner.temp }}\pytest-output.txt
           if-no-files-found: warn
