@@ -119,5 +119,19 @@ jobs:
           New-Item -ItemType Directory -Force $home_dir | Out-Null
           $env:USERPROFILE = $home_dir
           $env:HOME = $home_dir
-          .venv\Scripts\python -m pytest test/ -v --durations=10 --timeout=900 --timeout-method=thread
+          .venv\Scripts\python -m pytest test/ -q --durations=10 --timeout=900 --timeout-method=thread `
+            --json-report --json-report-file="$env:RUNNER_TEMP\pytest-report.json"
           exit $LASTEXITCODE
+      # The log carries only this summary; the whole result is the JSON report, uploaded below for querying.
+      - name: Test summary (from the JSON report)
+        if: always()
+        run: |
+          .venv\Scripts\python .gitea/scripts/pytest_report_summary.py "$env:RUNNER_TEMP\pytest-report.json"
+          exit $LASTEXITCODE
+      - name: Upload the JSON test report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: pytest-report-windows
+          path: ${{ runner.temp }}\pytest-report.json
+          if-no-files-found: warn

@@ -121,5 +121,16 @@ jobs:
           home="$(mktemp -d)"
           scifio="$(mktemp -d)"
           trap 'rm -rf "$home" "$scifio"' EXIT
-          HOME="$home" SCIFIO_PATH="$scifio" .venv/bin/python -m pytest test/ -m plastimatch -v \
+          HOME="$home" SCIFIO_PATH="$scifio" .venv/bin/python -m pytest test/ -m plastimatch -q --json-report --json-report-file="$RUNNER_TEMP/pytest-report.json" \
             --timeout=900 --timeout-method=thread
+      # The log carries only this summary; the whole result is the JSON report, uploaded below for querying.
+      - name: Test summary (from the JSON report)
+        if: always()
+        run: .venv/bin/python .gitea/scripts/pytest_report_summary.py "$RUNNER_TEMP/pytest-report.json"
+      - name: Upload the JSON test report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: pytest-report-plastimatch-linux
+          path: ${{ runner.temp }}/pytest-report.json
+          if-no-files-found: warn

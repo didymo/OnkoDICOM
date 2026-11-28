@@ -107,12 +107,24 @@ jobs:
       # SCIFIO_PATH names an empty directory of this job's own, as in ci.yml. Harmless where ITK has no SCIFIO module.
       # -q, not -v: this runner's job log stops at about 2000 lines (runs 15504 and 16461), and -v spent all of them
       # on PASSED lines, so neither run showed why it failed. With -q the progress is a few dozen lines of dots.
-      # -rfE ends a normal run with the failures and errors. A hang is different: --timeout-method=thread dumps
-      # every thread's stack and exits, with no summary, so the room -q leaves under the cap is for that dump.
+      # The result goes to a JSON report, summarised and uploaded by the steps after this one. A hang is different:
+      # --timeout-method=thread dumps every thread's stack and exits without a report, so the room -q leaves under
+      # the cap is for that dump, and the summary step says the report is missing.
       - name: Tests, whole suite (offscreen; a hang is cut at 900 s with its stack)
         run: |
           home="$(mktemp -d)"
           scifio="$(mktemp -d)"
           trap 'rm -rf "$home" "$scifio"' EXIT
-          HOME="$home" SCIFIO_PATH="$scifio" .venv/bin/python -m pytest test/ -q -rfE --durations=10 \
+          HOME="$home" SCIFIO_PATH="$scifio" .venv/bin/python -m pytest test/ -q --durations=10 --json-report --json-report-file="$RUNNER_TEMP/pytest-report.json" \
             --timeout=900 --timeout-method=thread
+      # The log carries only this summary; the whole result is the JSON report, uploaded below for querying.
+      - name: Test summary (from the JSON report)
+        if: always()
+        run: .venv/bin/python .gitea/scripts/pytest_report_summary.py "$RUNNER_TEMP/pytest-report.json"
+      - name: Upload the JSON test report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: pytest-report-linux-full
+          path: ${{ runner.temp }}/pytest-report.json
+          if-no-files-found: warn
