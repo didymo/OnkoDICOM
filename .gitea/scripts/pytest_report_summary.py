@@ -70,7 +70,7 @@ def main(argv: list[str]) -> int:
         print(f"\n{kind} {nodeid}\n{_tail(text)}")
     if len(problems) > MAX_SHOWN:
         print(
-            f"\n... and {len(problems) - MAX_SHOWN} more: see the pytest-report artifact (pytest-report.json, pytest-output.txt)."
+            f"\n... and {len(problems) - MAX_SHOWN} more: see pytest-report.json in the pytest-report artifact."
         )
 
     if not failing and not broken_collectors:
