@@ -115,14 +115,13 @@ jobs:
           home="$(mktemp -d)"
           scifio="$(mktemp -d)"
           trap 'rm -rf "$home" "$scifio"' EXIT
-          # The terminal output goes to a file and only its last 200 lines are printed: under -q pytest still prints every
-          # failure's traceback and captured output, which alone can fill this runner's ~2000-line log (connor-227743e6).
-          # The full output and the JSON report are both uploaded below. A hang's thread dump ends the file, so the tail shows it.
-          rc=0
-          HOME="$home" SCIFIO_PATH="$scifio" .venv/bin/python -m pytest test/ -q --durations=10 --json-report --json-report-file="$RUNNER_TEMP/pytest-report.json" \
-            --timeout=900 --timeout-method=thread > "$RUNNER_TEMP/pytest-output.txt" 2>&1 || rc=$?
-          tail -n 200 "$RUNNER_TEMP/pytest-output.txt"
-          exit "$rc"
+          # The whole output goes to a file (uploaded below); the log gets pytest's progress lines as they happen, then
+          # the file's last 200 lines. Under -q pytest still prints every failure's traceback and captured output, which
+          # alone can fill this runner's ~2000-line log (connor-227743e6), and a job killed from outside never reaches the
+          # tail, so the progress lines are what show how far it got (16622). A hang's thread dump ends the file.
+          HOME="$home" SCIFIO_PATH="$scifio" bash .gitea/scripts/run_pytest_to_file.sh "$RUNNER_TEMP/pytest-output.txt" -- \
+            .venv/bin/python -m pytest test/ -q --durations=10 --json-report --json-report-file="$RUNNER_TEMP/pytest-report.json" \
+            --timeout=900 --timeout-method=thread
       # The log carries only this summary; the whole result is the JSON report, uploaded below for querying.
       - name: Test summary (from the JSON report)
         if: always()
