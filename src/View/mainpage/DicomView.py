@@ -5,6 +5,7 @@ from src.Model.PatientDictContainer import PatientDictContainer
 from src.constants import INITIAL_ONE_VIEW_ZOOM
 from src.Controller.PathHandler import data_path
 
+
 class CustomGraphicsView(QtWidgets.QGraphicsView):
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -21,8 +22,8 @@ class CustomGraphicsView(QtWidgets.QGraphicsView):
         else:
             event.ignore()
 
-class DicomView(QtWidgets.QWidget):
 
+class DicomView(QtWidgets.QWidget):
     def __init__(self, roi_color=None, iso_color=None, cut_line_color=None):
         QtWidgets.QWidget.__init__(self)
         self.patient_dict_container = PatientDictContainer()
@@ -64,16 +65,14 @@ class DicomView(QtWidgets.QWidget):
         """
         Create a view widget for DICOM image.
         """
-        self.view.setRenderHints(
-            QtGui.QPainter.Antialiasing | QtGui.QPainter.SmoothPixmapTransform)
-        background_brush = QtGui.QBrush(
-            QtGui.QColor(0, 0, 0), QtCore.Qt.SolidPattern)
+        self.view.setRenderHints(QtGui.QPainter.Antialiasing | QtGui.QPainter.SmoothPixmapTransform)
+        background_brush = QtGui.QBrush(QtGui.QColor(0, 0, 0), QtCore.Qt.SolidPattern)
         self.view.setBackgroundBrush(background_brush)
-    
+
     def wheelEvent(self, event: QtGui.QWheelEvent):
         degree = 8
         step = 15
-        #https://doc.qt.io/qt-6/qwheelevent.html#angleDelta
+        # https://doc.qt.io/qt-6/qwheelevent.html#angleDelta
         modifiers = event.modifiers()
         if modifiers == QtCore.Qt.ShiftModifier:
             super().wheelEvent(event)
@@ -131,8 +130,7 @@ class DicomView(QtWidgets.QWidget):
             self.isodose_display()
 
         if zoom_change:
-            self.view.setTransform(
-                QtGui.QTransform().scale(self.zoom, self.zoom))
+            self.view.setTransform(QtGui.QTransform().scale(self.zoom, self.zoom))
 
         self.view.setScene(self.scene)
 
@@ -144,8 +142,7 @@ class DicomView(QtWidgets.QWidget):
         slider_id = self.slider.value()
         image = pixmaps[slider_id]
         label = QtWidgets.QGraphicsPixmapItem(image)
-        self.scene = GraphicsScene(
-            label, self.horizontal_view, self.vertical_view)
+        self.scene = GraphicsScene(label, self.horizontal_view, self.vertical_view)
 
     def draw_roi_polygons(self, roi_id, polygons, roi_color=None):
         """
@@ -159,12 +156,12 @@ class DicomView(QtWidgets.QWidget):
             color = self.roi_color[roi_id]
         else:
             color = roi_color[roi_id]
-        with open(data_path('line&fill_configuration'), 'r') as stream:
+        with open(data_path("line&fill_configuration"), "r") as stream:
             elements = stream.readlines()
             if len(elements) > 0:
-                roi_line = int(elements[0].replace('\n', ''))
-                roi_opacity = int(elements[1].replace('\n', ''))
-                line_width = float(elements[4].replace('\n', ''))
+                roi_line = int(elements[0].replace("\n", ""))
+                roi_opacity = int(elements[1].replace("\n", ""))
+                line_width = float(elements[4].replace("\n", ""))
             else:
                 roi_line = 1
                 roi_opacity = 10
@@ -177,14 +174,14 @@ class DicomView(QtWidgets.QWidget):
         path = QtGui.QPainterPath()
         path.setFillRule(QtCore.Qt.OddEvenFill)
 
-        for _,poly in enumerate(polygons):
+        for _, poly in enumerate(polygons):
             path.addPolygon(poly)
         new_polygon = QtWidgets.QGraphicsPathItem(path)
         new_polygon.setBrush(QtGui.QBrush(color))
         new_polygon.setPen(pen)
         self.scene.addItem(new_polygon)
 
-    def get_qpen(self, color, style=1, widthF=1.):
+    def get_qpen(self, color, style=1, widthF=1.0):
         """
         The color and style for ROI structure and isodose display.
         :param color:
@@ -220,5 +217,5 @@ class DicomView(QtWidgets.QWidget):
         """
         Set the value of the slider of this view
         """
-        self.slider.setValue(value*self.slider.maximum())
+        self.slider.setValue(value * self.slider.maximum())
         self.update_view()

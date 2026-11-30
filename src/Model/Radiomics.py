@@ -46,7 +46,7 @@ def get_radiomics_df(path, patient_hash, nrrd_file_path, mask_folder_path):
     all_features = []
     # CSV headers
     radiomics_headers = []
-    feature_vector = ''
+    feature_vector = ""
 
     # If RTSS selected has no ROIS
     if not os.listdir(mask_folder_path):
@@ -58,9 +58,9 @@ def get_radiomics_df(path, patient_hash, nrrd_file_path, mask_folder_path):
         roi_features.append(patient_hash)
         roi_features.append(path)
         # Full path of ROI nrrd file
-        mask_name = mask_folder_path + '/' + file
+        mask_name = mask_folder_path + "/" + file
         # Name of ROI
-        image_id = file.split('.')[0]
+        image_id = file.split(".")[0]
         feature_vector = extractor.execute(nrrd_file_path, mask_name)
         roi_features.append(image_id)
 
@@ -70,9 +70,9 @@ def get_radiomics_df(path, patient_hash, nrrd_file_path, mask_folder_path):
 
         all_features.append(roi_features)
 
-    radiomics_headers.append('Hash ID')
-    radiomics_headers.append('Directory Path')
-    radiomics_headers.append('ROI')
+    radiomics_headers.append("Hash ID")
+    radiomics_headers.append("Directory Path")
+    radiomics_headers.append("ROI")
 
     # Extract column/feature names
     for feature_name in feature_vector.keys():
@@ -81,7 +81,7 @@ def get_radiomics_df(path, patient_hash, nrrd_file_path, mask_folder_path):
     # Convert into dataframe
     radiomics_df = pd.DataFrame(all_features, columns=radiomics_headers)
 
-    radiomics_df.set_index('Hash ID', inplace=True)
+    radiomics_df.set_index("Hash ID", inplace=True)
 
     return radiomics_df
 
@@ -94,7 +94,7 @@ def clean_patient_id(patient_id):
     """
     invalid_characters = r'/\:*?"<>|'
 
-    filename = ''
+    filename = ""
 
     for c in patient_id:
         if c not in invalid_characters:
@@ -116,7 +116,7 @@ def convert_df_to_csv(radiomics_df, csv_path, patient_hash):
         # Create folder
         os.makedirs(csv_path)
 
-    target_path = csv_path + 'Pyradiomics_' + patient_hash + '.csv'
+    target_path = csv_path + "Pyradiomics_" + patient_hash + ".csv"
 
     create_header = not os.path.isfile(target_path)
 

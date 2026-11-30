@@ -1,8 +1,17 @@
 from pydicom import dcmread
 
 from PySide6 import QtCore, QtGui
-from PySide6.QtWidgets import QDialog, QLabel, QWidget, QPushButton, \
-    QHBoxLayout, QVBoxLayout, QCheckBox, QScrollArea, QButtonGroup
+from PySide6.QtWidgets import (
+    QDialog,
+    QLabel,
+    QWidget,
+    QPushButton,
+    QHBoxLayout,
+    QVBoxLayout,
+    QCheckBox,
+    QScrollArea,
+    QButtonGroup,
+)
 
 from src.Model.DICOM.Structure.DICOMSeries import Series
 from src.Controller.PathHandler import resource_path
@@ -10,7 +19,7 @@ from src.View.StyleSheetReader import StyleSheetReader
 
 """
 This Class handles the RTSS Pop Up when users need to select a RTSS from a list
-of RTSSs attached to the selected image set to proceed.       
+of RTSSs attached to the selected image set to proceed.
 """
 
 
@@ -26,16 +35,16 @@ class SelectRTSSPopUp(QDialog):
         self.setMinimumSize(350, 180)
 
         self.icon = QtGui.QIcon()
-        self.icon.addPixmap(
-            QtGui.QPixmap(resource_path("res/images/icon.ico")),
-            QtGui.QIcon.Normal, QtGui.QIcon.Off)
+        self.icon.addPixmap(QtGui.QPixmap(resource_path("res/images/icon.ico")), QtGui.QIcon.Normal, QtGui.QIcon.Off)
         self.setWindowIcon(self.icon)
 
-        self.explanation_text = QLabel("Multiple RTSTRUCTs attached to the "
-                                       "selected image set have been "
-                                       "identified."
-                                       "\nPlease select 1 "
-                                       "RTSTRUCTs to continue!")
+        self.explanation_text = QLabel(
+            "Multiple RTSTRUCTs attached to the "
+            "selected image set have been "
+            "identified."
+            "\nPlease select 1 "
+            "RTSTRUCTs to continue!"
+        )
 
         # Create scrolling area widget to contain the content.
         self.scroll_area = QScrollArea()
@@ -48,8 +57,7 @@ class SelectRTSSPopUp(QDialog):
         self.layout_content = QVBoxLayout(self.scroll_area_content)
         self.layout_content.setContentsMargins(5, 5, 5, 5)
         self.layout_content.setSpacing(0)
-        self.layout_content.setAlignment(QtCore.Qt.AlignTop
-                                         | QtCore.Qt.AlignTop)
+        self.layout_content.setAlignment(QtCore.Qt.AlignTop | QtCore.Qt.AlignTop)
 
         # Add all the attached RTSSs as checkboxes
         self.checkbox_group = QButtonGroup()
@@ -59,12 +67,15 @@ class SelectRTSSPopUp(QDialog):
             checkbox.rtss = existing_rtss[i]
             rtss = dcmread(checkbox.rtss.get_files()[0])
             checkbox.setFocusPolicy(QtCore.Qt.NoFocus)
-            checkbox.setText("Series: %s (%s, %s %s)" % (
-                checkbox.rtss.series_description,
-                checkbox.rtss.get_series_type(),
-                len(rtss.StructureSetROISequence),
-                "ROIs" if len(rtss.StructureSetROISequence) > 1 else "ROI"
-            ))
+            checkbox.setText(
+                "Series: %s (%s, %s %s)"
+                % (
+                    checkbox.rtss.series_description,
+                    checkbox.rtss.get_series_type(),
+                    len(rtss.StructureSetROISequence),
+                    "ROIs" if len(rtss.StructureSetROISequence) > 1 else "ROI",
+                )
+            )
             self.checkbox_group.addButton(checkbox)
             self.layout_content.addWidget(checkbox)
         self.checkbox_group.buttonClicked.connect(self.on_checkbox_clicked)
@@ -113,5 +124,3 @@ class SelectRTSSPopUp(QDialog):
         function to cancel the operation
         """
         self.close()
-
-

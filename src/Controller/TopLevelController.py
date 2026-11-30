@@ -1,12 +1,19 @@
 import contextlib
 from PySide6 import QtWidgets
 
-from src.Controller.GUIController import WelcomeWindow, OpenPatientWindow, \
-    MainWindow, PyradiProgressBar, FirstTimeWelcomeWindow, ImageFusionWindow, \
-    BatchWindow, OpenPTCTPatientWindow
+from src.Controller.GUIController import (
+    WelcomeWindow,
+    OpenPatientWindow,
+    MainWindow,
+    PyradiProgressBar,
+    FirstTimeWelcomeWindow,
+    ImageFusionWindow,
+    BatchWindow,
+    OpenPTCTPatientWindow,
+)
+
 
 class Controller:
-
     # Initialisation function that creates an instance of each window
     def __init__(self, default_directory=None):
         self.first_time_welcome_window = QtWidgets.QMainWindow()
@@ -27,10 +34,8 @@ class Controller:
         Display first time welcome page
         """
         self.first_time_welcome_window = FirstTimeWelcomeWindow()
-        self.first_time_welcome_window.update_directory.connect(
-            self.update_default_directory)
-        self.first_time_welcome_window.go_next_window.connect(
-            self.show_open_patient)
+        self.first_time_welcome_window.update_directory.connect(self.update_default_directory)
+        self.first_time_welcome_window.go_next_window.connect(self.show_open_patient)
         self.first_time_welcome_window.show()
 
     def update_default_directory(self, new_directory):
@@ -45,15 +50,13 @@ class Controller:
             self.open_patient_window.close()
         if self.batch_window.isVisible():
             self.batch_window.close()
-            
+
         # only initialize welcome_window once
         if not isinstance(self.welcome_window, WelcomeWindow):
             self.welcome_window = WelcomeWindow()
-            self.welcome_window.go_next_window.connect(
-                self.show_open_patient)
-            self.welcome_window.go_batch_window.connect(
-                self.show_batch_window)
-            
+            self.welcome_window.go_next_window.connect(self.show_open_patient)
+            self.welcome_window.go_batch_window.connect(self.show_batch_window)
+
         self.welcome_window.show()
 
     def show_open_patient(self):
@@ -70,18 +73,15 @@ class Controller:
 
         # only initialize open_patient_window once
         if not isinstance(self.open_patient_window, OpenPatientWindow):
-            self.open_patient_window = OpenPatientWindow(
-                self.default_directory)
-            self.open_patient_window.go_next_window.connect(
-                self.show_main_window)
-            self.open_patient_window.go_back_window.connect(
-                self.show_welcome)
+            self.open_patient_window = OpenPatientWindow(self.default_directory)
+            self.open_patient_window.go_next_window.connect(self.show_main_window)
+            self.open_patient_window.go_back_window.connect(self.show_welcome)
 
         self.open_patient_window.show()
 
         # Run check_selected_items() upon open patient window is shown
         self.open_patient_window.check_selected_items()
-        
+
     def show_main_window(self, progress_window):
         """
         Displays the main patient window after completing the loading.
@@ -91,25 +91,22 @@ class Controller:
         # Only initialize main window once
         if not isinstance(self.main_window, MainWindow):
             self.main_window = MainWindow()
-            self.main_window.open_patient_window.connect(
-                self.show_open_patient)
+            self.main_window.open_patient_window.connect(self.show_open_patient)
             self.main_window.run_pyradiomics.connect(self.show_pyradi_progress)
-            self.main_window.pt_ct_signal.connect(
-                self.show_pt_ct_select_window)
+            self.main_window.pt_ct_signal.connect(self.show_pt_ct_select_window)
 
             # Connect the signal from GUIController
-            self.main_window.image_fusion_signal.connect(
-                self.show_image_fusion_select_window)
+            self.main_window.image_fusion_signal.connect(self.show_image_fusion_select_window)
         else:
             self.main_window.update_ui()
 
         # Start auto fusion if in auto fusion mode
-        if isinstance(self.image_fusion_window, ImageFusionWindow) and \
-           hasattr(self.image_fusion_window, "auto_radio") and \
-           self.image_fusion_window.auto_radio.isChecked():
-            progress_window.update_progress(
-                ("Registering Images...\nThis may take a few minutes.",
-                90))
+        if (
+            isinstance(self.image_fusion_window, ImageFusionWindow)
+            and hasattr(self.image_fusion_window, "auto_radio")
+            and self.image_fusion_window.auto_radio.isChecked()
+        ):
+            progress_window.update_progress(("Registering Images...\nThis may take a few minutes.", 90))
             self.main_window.update_image_fusion_ui()
 
         if isinstance(self.pt_ct_window, OpenPTCTPatientWindow):
@@ -136,7 +133,6 @@ class Controller:
             else:
                 setattr(self.main_window, "moving_image_sitk", images.get("moving_image"))
 
-
         self.main_window.show()
         self.open_patient_window.close()
         self.image_fusion_window.close()
@@ -153,12 +149,11 @@ class Controller:
             self.main_window.close()
         if self.first_time_welcome_window.isVisible():
             self.first_time_welcome_window.close()
-            
+
         # Only initialize the batch processing window once
         if not isinstance(self.batch_window, BatchWindow):
             self.batch_window = BatchWindow()
-            self.batch_window.go_back_window.connect(
-                self.show_welcome)
+            self.batch_window.go_back_window.connect(self.show_welcome)
 
         # Show the batch processing window
         self.batch_window.show()
@@ -167,10 +162,8 @@ class Controller:
         """
         Display pyradiomics progress bar
         """
-        self.pyradi_progressbar = PyradiProgressBar(
-            path, filepaths, target_path)
-        self.pyradi_progressbar.progress_complete.connect(
-            self.close_pyradi_progress)
+        self.pyradi_progressbar = PyradiProgressBar(path, filepaths, target_path)
+        self.pyradi_progressbar.progress_complete.connect(self.close_pyradi_progress)
         self.pyradi_progressbar.show()
 
     def close_pyradi_progress(self):
@@ -182,13 +175,10 @@ class Controller:
     def show_image_fusion_select_window(self):
         # only initialize image fusion window
         if not isinstance(self.image_fusion_window, ImageFusionWindow):
-            self.image_fusion_window = ImageFusionWindow(
-                self.default_directory)
-            self.image_fusion_window.go_next_window.connect(
-                self.show_main_window)
+            self.image_fusion_window = ImageFusionWindow(self.default_directory)
+            self.image_fusion_window.go_next_window.connect(self.show_main_window)
             # Connect the fusion info signal to a handler that sets images and opens the tab
-            self.image_fusion_window.image_fusion_info_initialized.connect(
-                self.on_image_fusion_info_initialized)
+            self.image_fusion_window.image_fusion_info_initialized.connect(self.on_image_fusion_info_initialized)
         else:
             self.image_fusion_window.update_ui()
 
@@ -210,10 +200,7 @@ class Controller:
                 self.main_window.moving_image_sitk = images.get("moving_image")
 
         # determine if manual or auto fusion
-        manual = bool(
-                hasattr(self.image_fusion_window, "manual_radio")
-                and self.image_fusion_window.manual_radio.isChecked()
-            )
+        manual = bool(hasattr(self.image_fusion_window, "manual_radio") and self.image_fusion_window.manual_radio.isChecked())
 
         # Open the fusion tab
         if hasattr(self.main_window, "create_image_fusion_tab"):
@@ -229,5 +216,5 @@ class Controller:
         if not isinstance(self.pt_ct_window, OpenPTCTPatientWindow):
             self.pt_ct_window = OpenPTCTPatientWindow(self.default_directory)
             self.pt_ct_window.go_next_window.connect(self.show_main_window)
-            
+
         self.pt_ct_window.show()

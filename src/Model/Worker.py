@@ -4,10 +4,12 @@ import traceback
 
 from PySide6.QtCore import QObject, Signal, QRunnable, Slot
 
+
 class SegmentationWorkerSignals(QObject):
     progress_updated = Signal(str)
     finished = Signal()
     error = Signal(str)
+
 
 class WorkerSignals(QObject):
     finished = Signal()
@@ -64,12 +66,10 @@ class Worker(QRunnable):
         #       progress = do_part_of_calc(...)
         #       progress_callback.emit(progress)
 
-        if 'progress_callback' in self.kwargs \
-                and self.kwargs['progress_callback']:
-            self.kwargs['progress_callback'] = self.signals.progress
-        elif 'progress_callback' in self.kwargs \
-                and not self.kwargs['progress_callback']:
-            del self.kwargs['progress_callback']
+        if "progress_callback" in self.kwargs and self.kwargs["progress_callback"]:
+            self.kwargs["progress_callback"] = self.signals.progress
+        elif "progress_callback" in self.kwargs and not self.kwargs["progress_callback"]:
+            del self.kwargs["progress_callback"]
 
     @Slot()
     def run(self):
@@ -81,7 +81,7 @@ class Worker(QRunnable):
             result = self.fn(*self.args, **self.kwargs)
         except:
             # Emit signal error when exception occurs
-            logging.exception(traceback.format_exc())       # Log the traceback
+            logging.exception(traceback.format_exc())  # Log the traceback
             # exc_type: the type of the exception being handled
             # (a subclass of BaseException)
             # value: the exception instance (an instance of the exception type)

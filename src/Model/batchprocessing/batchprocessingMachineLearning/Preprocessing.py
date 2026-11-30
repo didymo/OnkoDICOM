@@ -1,4 +1,5 @@
 import pandas as pd
+
 # Skit Learn Modules
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler  # standartiztion
@@ -25,14 +26,16 @@ class Preprocessing:
     At the end it returns merged data
     """
 
-    def __init__(self,
-                 path_clinical_data=None,
-                 path_pyr_data=None,
-                 path_dvh_data=None,
-                 column_names=None,
-                 type_column=None,
-                 target=None,
-                 rename_values=None):
+    def __init__(
+        self,
+        path_clinical_data=None,
+        path_pyr_data=None,
+        path_dvh_data=None,
+        column_names=None,
+        type_column=None,
+        target=None,
+        rename_values=None,
+    ):
 
         self.path_clinical_data = path_clinical_data
         self.path_pyr_data = path_pyr_data
@@ -69,32 +72,27 @@ class Preprocessing:
         """
         # Check if Path was provided
         if self.column_names is not None:
-            self.column_names.append('HASHidentifier')
+            self.column_names.append("HASHidentifier")
 
             # check if Target not NULL
             if self.target is not None:
                 self.column_names.append(self.target)
 
             if self.path_clinical_data is not None:
-                data_clinical = pd.read_csv(
-                    f'{self.path_clinical_data}',
-                    usecols=self.column_names)
+                data_clinical = pd.read_csv(f"{self.path_clinical_data}", usecols=self.column_names)
         else:
             if self.path_clinical_data is not None:
-                data_clinical = pd.read_csv(f'{self.path_clinical_data}')
+                data_clinical = pd.read_csv(f"{self.path_clinical_data}")
 
         # Check if Path was provided for DVH data
         if self.path_dvh_data is not None:
-            data_dvh = pd.read_csv(
-                f'{self.path_dvh_data}',
-                on_bad_lines='skip').rename(
-                columns={"Patient ID": "HASHidentifier"})
+            data_dvh = pd.read_csv(f"{self.path_dvh_data}", on_bad_lines="skip").rename(
+                columns={"Patient ID": "HASHidentifier"}
+            )
 
         # Check if Path was provided for PyRad data
         if self.path_pyr_data is not None:
-            data_py = pd.read_csv(
-                f'{self.path_pyr_data}'). \
-                rename(columns={"Hash ID": "HASHidentifier"})
+            data_py = pd.read_csv(f"{self.path_pyr_data}").rename(columns={"Hash ID": "HASHidentifier"})
         return data_clinical, data_dvh, data_py
 
     def rename(self, clinical_data):
@@ -106,13 +104,13 @@ class Preprocessing:
         If it is numeric or list is empty it return
         initial pandas DF that was provided.
         """
-        if self.type_column == 'category' and self.rename_values is not None:
+        if self.type_column == "category" and self.rename_values is not None:
             # Convert to categorical with proper mapping
             value_map = {i: val for i, val in enumerate(self.rename_values)}
             clinical_data[self.target] = clinical_data[self.target].map(value_map)
             return clinical_data
         else:
-            logging.debug('Function rename is not allowed for numerical values')
+            logging.debug("Function rename is not allowed for numerical values")
             return clinical_data
 
     def pre_processing_clinical_data(self, clinical_data):
@@ -128,12 +126,12 @@ class Preprocessing:
 
         def check_percentage_missing_values(data):
             """
-        Function checks % of missing values in a column.
-        Those Columns that are less than 5% will be removed from DF
+            Function checks % of missing values in a column.
+            Those Columns that are less than 5% will be removed from DF
             """
             drop_columns = []
             for x in data.columns:
-                percentage = (100 - (data[x].isna().sum() / len(data) * 100))
+                percentage = 100 - (data[x].isna().sum() / len(data) * 100)
                 if percentage < 5:
                     drop_columns.append(x)
 
@@ -144,72 +142,72 @@ class Preprocessing:
             Function Replace nth occurrence
             of a string with another string
             """
-            all_replaced = \
-                some_str.replace(
-                    original,
-                    replacement, n)
+            all_replaced = some_str.replace(original, replacement, n)
             for i in range(n):
-                first_originals_back = \
-                    all_replaced.replace(
-                        replacement,
-                        original, i)
+                first_originals_back = all_replaced.replace(replacement, original, i)
             return first_originals_back
 
         if self.target is not None:
             clinical_data = self.rename(clinical_data)
 
-        list_columns_remove = ['Dist_Mets_1', 'Dist_Mets_2',
-                               'Dist_Mets_3', 'DepthOfInvasion',
-                               'Operation_DtTm',
-                               'OperationName', 'Chemo',
-                               'ChemoDrug', 'Immuno',
-                               'ImmunoDrug', 'Diag_Addendum',
-                               'PNI', 'SUVn', 'Birth_Place',
-                               'Marital', 'Religion',
-                               'Description', 'Diag_Code']
+        list_columns_remove = [
+            "Dist_Mets_1",
+            "Dist_Mets_2",
+            "Dist_Mets_3",
+            "DepthOfInvasion",
+            "Operation_DtTm",
+            "OperationName",
+            "Chemo",
+            "ChemoDrug",
+            "Immuno",
+            "ImmunoDrug",
+            "Diag_Addendum",
+            "PNI",
+            "SUVn",
+            "Birth_Place",
+            "Marital",
+            "Religion",
+            "Description",
+            "Diag_Code",
+        ]
 
-        diff1 = list((Counter(clinical_data.columns) -
-                      Counter(list_columns_remove)).elements())
+        diff1 = list((Counter(clinical_data.columns) - Counter(list_columns_remove)).elements())
 
         # Select columns that will be used in machined learning model
         data_clinical = clinical_data[diff1]
-        data_clinical = data_clinical.drop_duplicates(
-            subset=['HASHidentifier'])
+        data_clinical = data_clinical.drop_duplicates(subset=["HASHidentifier"])
 
         # preprocess
-        if 'Race' in data_clinical.columns:
-            data_clinical['Race'] = data_clinical['Race'].fillna("Not_Stated")
+        if "Race" in data_clinical.columns:
+            data_clinical["Race"] = data_clinical["Race"].fillna("Not_Stated")
 
-        if 'Marital' in data_clinical.columns:
-            data_clinical['Marital'] = \
-                data_clinical['Marital'].replace(
-                    {"NevMarried": "Not_Stated",
-                     "Unknown": "Not_Stated"})
+        if "Marital" in data_clinical.columns:
+            data_clinical["Marital"] = data_clinical["Marital"].replace({"NevMarried": "Not_Stated", "Unknown": "Not_Stated"})
 
-        if 'Religion' in data_clinical.columns:
-            data_clinical['Religion'] = \
-                data_clinical['Religion'].replace(
-                    {"7101": "No Religion, so desc"})
+        if "Religion" in data_clinical.columns:
+            data_clinical["Religion"] = data_clinical["Religion"].replace({"7101": "No Religion, so desc"})
 
-        if 'Site_Name' in data_clinical.columns:
-            data_clinical['Site_Name'] = data_clinical['Site_Name'].apply(
-                lambda x: replace_nth_occurance(x, ".", "_", 2)).apply(
-                lambda x: x.partition(".")[2])
+        if "Site_Name" in data_clinical.columns:
+            data_clinical["Site_Name"] = (
+                data_clinical["Site_Name"]
+                .apply(lambda x: replace_nth_occurance(x, ".", "_", 2))
+                .apply(lambda x: x.partition(".")[2])
+            )
 
-        if 'SUVp' in data_clinical.columns:
-            data_clinical['SUVp'] = data_clinical['SUVp'].replace({" ": None})
+        if "SUVp" in data_clinical.columns:
+            data_clinical["SUVp"] = data_clinical["SUVp"].replace({" ": None})
             # Convert values to their type
-            data_clinical['SUVp'] = data_clinical['SUVp'].astype(float)
-            data_clinical['SUVp'] = data_clinical['SUVp'].fillna(0)
+            data_clinical["SUVp"] = data_clinical["SUVp"].astype(float)
+            data_clinical["SUVp"] = data_clinical["SUVp"].fillna(0)
 
-        if 'Surgery' in data_clinical.columns:
-            data_clinical['Surgery'] = data_clinical['Surgery'].str.strip()
+        if "Surgery" in data_clinical.columns:
+            data_clinical["Surgery"] = data_clinical["Surgery"].str.strip()
 
-        if 'Ext_Rad' in data_clinical.columns:
-            data_clinical['Ext_Rad'] = data_clinical['Ext_Rad'].str.strip()
+        if "Ext_Rad" in data_clinical.columns:
+            data_clinical["Ext_Rad"] = data_clinical["Ext_Rad"].str.strip()
 
-        if 'AgeAtDeath' in data_clinical.columns:
-            data_clinical['AgeAtDeath'] = data_clinical['AgeAtDeath'].fillna(0)
+        if "AgeAtDeath" in data_clinical.columns:
+            data_clinical["AgeAtDeath"] = data_clinical["AgeAtDeath"].fillna(0)
 
         list_drop = check_percentage_missing_values(data_clinical)
         if list_drop:
@@ -225,9 +223,7 @@ class Preprocessing:
         2. Removes duplicates from ID and ROI
         """
         dvh_data = dvh_data.fillna(0)
-        dvh_data = dvh_data.drop_duplicates(
-            subset=['HASHidentifier', 'ROI'],
-            keep='last')
+        dvh_data = dvh_data.drop_duplicates(subset=["HASHidentifier", "ROI"], keep="last")
         return dvh_data
 
     # Preprocessing Pyrad data
@@ -239,50 +235,51 @@ class Preprocessing:
         2.Replace with mean in the columns
         that contain array instead of 1 value.
         """
-        list_columns_remove = ['diagnostics_Versions_PyRadiomics',
-                               'diagnostics_Versions_Numpy',
-                               'diagnostics_Versions_SimpleITK',
-                               'diagnostics_Versions_PyWavelet',
-                               'diagnostics_Versions_Python',
-                               'diagnostics_Configuration_Settings',
-                               'diagnostics_Image-original_Dimensionality',
-                               'diagnostics_Image-original_Size',
-                               'diagnostics_Mask-original_Hash',
-                               'diagnostics_Mask-original_Spacing',
-                               'diagnostics_Mask-original_Size',
-                               'diagnostics_Configuration_EnabledImageTypes',
-                               'diagnostics_Image-original_Hash',
-                               'diagnostics_Image-original_Spacing']
+        list_columns_remove = [
+            "diagnostics_Versions_PyRadiomics",
+            "diagnostics_Versions_Numpy",
+            "diagnostics_Versions_SimpleITK",
+            "diagnostics_Versions_PyWavelet",
+            "diagnostics_Versions_Python",
+            "diagnostics_Configuration_Settings",
+            "diagnostics_Image-original_Dimensionality",
+            "diagnostics_Image-original_Size",
+            "diagnostics_Mask-original_Hash",
+            "diagnostics_Mask-original_Spacing",
+            "diagnostics_Mask-original_Size",
+            "diagnostics_Configuration_EnabledImageTypes",
+            "diagnostics_Image-original_Hash",
+            "diagnostics_Image-original_Spacing",
+        ]
 
-        diff1 = list((Counter(pyrad.columns) -
-                      Counter(list_columns_remove)).elements())
+        diff1 = list((Counter(pyrad.columns) - Counter(list_columns_remove)).elements())
 
         pyrad = pyrad[diff1]
 
-        if 'diagnostics_Mask-original_CenterOfMassIndex' in pyrad.columns:
-            pyrad['diagnostics_Mask-original_CenterOfMassIndex'] = pyrad[
-                'diagnostics_Mask-original_CenterOfMassIndex']\
-                .apply(lambda x: ast.literal_eval(x)) \
+        if "diagnostics_Mask-original_CenterOfMassIndex" in pyrad.columns:
+            pyrad["diagnostics_Mask-original_CenterOfMassIndex"] = (
+                pyrad["diagnostics_Mask-original_CenterOfMassIndex"]
+                .apply(lambda x: ast.literal_eval(x))
                 .apply(lambda x: sum(x) / len(x))
+            )
 
-        if 'diagnostics_Mask-original_BoundingBox' in pyrad.columns:
-            pyrad['diagnostics_Mask-original_BoundingBox'] = pyrad[
-                'diagnostics_Mask-original_BoundingBox'] \
-                .apply(lambda x: ast.literal_eval(x)) \
+        if "diagnostics_Mask-original_BoundingBox" in pyrad.columns:
+            pyrad["diagnostics_Mask-original_BoundingBox"] = (
+                pyrad["diagnostics_Mask-original_BoundingBox"]
+                .apply(lambda x: ast.literal_eval(x))
                 .apply(lambda x: sum(x) / len(x))
+            )
 
-        if 'diagnostics_Mask-original_CenterOfMass' in pyrad.columns:
-            pyrad['diagnostics_Mask-original_CenterOfMass'] = \
-                pyrad['diagnostics_Mask-original_CenterOfMass'] \
-                .apply(lambda x: ast.literal_eval(x)) \
+        if "diagnostics_Mask-original_CenterOfMass" in pyrad.columns:
+            pyrad["diagnostics_Mask-original_CenterOfMass"] = (
+                pyrad["diagnostics_Mask-original_CenterOfMass"]
+                .apply(lambda x: ast.literal_eval(x))
                 .apply(lambda x: sum(x) / len(x))
+            )
 
         return pyrad
 
-    def select_cross_id_in_dvh_and_payradiomics(self,
-                                                clinical_data,
-                                                dvh_data,
-                                                pyrad_data):
+    def select_cross_id_in_dvh_and_payradiomics(self, clinical_data, dvh_data, pyrad_data):
         """
         Function returns clinical data with ids
         that are present in DVH and Pyradomics
@@ -291,34 +288,24 @@ class Preprocessing:
         """
 
         # get all List of unique IDs in Clinical Data
-        clinical_data_id = \
-            clinical_data['HASHidentifier'].unique().tolist()
-        dvh_data_id = \
-            dvh_data['HASHidentifier'].unique().tolist()
-        pyrad_data_id = \
-            pyrad_data['HASHidentifier'].unique().tolist()
+        clinical_data_id = clinical_data["HASHidentifier"].unique().tolist()
+        dvh_data_id = dvh_data["HASHidentifier"].unique().tolist()
+        pyrad_data_id = pyrad_data["HASHidentifier"].unique().tolist()
         # Find Missing IDs
-        diff1 = list((Counter(clinical_data_id) -
-                      Counter(dvh_data_id)).elements())
+        diff1 = list((Counter(clinical_data_id) - Counter(dvh_data_id)).elements())
         if len(diff1) != 0:
             self.missing_id.append(diff1)
 
         # check cross IDs in dvh and pyradiomics
-        diff2 = list(set(dvh_data_id).
-                     intersection(pyrad_data_id))
+        diff2 = list(set(dvh_data_id).intersection(pyrad_data_id))
 
         if len(diff2) <= 2:
             self.permission = False
             self.permission_ids = diff2
-            logging.debug('According to DVH and'
-                          'Pyradiomics Datasets found less than'
-                          '2 cross IDs')
+            logging.debug("According to DVH andPyradiomics Datasets found less than2 cross IDs")
 
-        dvh_data = \
-            dvh_data[dvh_data['HASHidentifier'].isin(diff2)]
-        clinical_data = \
-            clinical_data[clinical_data['HASHidentifier'].isin(
-                dvh_data['HASHidentifier'])]
+        dvh_data = dvh_data[dvh_data["HASHidentifier"].isin(diff2)]
+        clinical_data = clinical_data[clinical_data["HASHidentifier"].isin(dvh_data["HASHidentifier"])]
         return clinical_data
 
     def pre_processing_data(self):
@@ -327,20 +314,12 @@ class Preprocessing:
         and preprocess clinical data,
         DVH and Pyradiomics.
         """
-        clinical_data, dvh_data, pyrad_data = \
-            self.read_csv()
-        clinical_data = \
-            self.select_cross_id_in_dvh_and_payradiomics(
-                clinical_data,
-                dvh_data,
-                pyrad_data)
+        clinical_data, dvh_data, pyrad_data = self.read_csv()
+        clinical_data = self.select_cross_id_in_dvh_and_payradiomics(clinical_data, dvh_data, pyrad_data)
 
-        clinical_data = \
-            self.pre_processing_clinical_data(clinical_data)
-        dvh_data = \
-            self.pre_processing_dvh_data(dvh_data)
-        pyrad_data = \
-            self.pre_processing_pyrad_data(pyrad_data)
+        clinical_data = self.pre_processing_clinical_data(clinical_data)
+        dvh_data = self.pre_processing_dvh_data(dvh_data)
+        pyrad_data = self.pre_processing_pyrad_data(pyrad_data)
 
         return clinical_data, dvh_data, pyrad_data
 
@@ -351,18 +330,10 @@ class Preprocessing:
         into 1 Data Frame
         """
         # get all List of unique IDs in Clinical Data
-        clinical_dvh = \
-            clinical_data.merge(
-                dvh_data,
-                how="left",
-                on="HASHidentifier")
+        clinical_dvh = clinical_data.merge(dvh_data, how="left", on="HASHidentifier")
 
-        clinical_dvh_pyrad = \
-            clinical_dvh.merge(pyrad_data,
-                               how="left",
-                               on="HASHidentifier")
-        clinical_dvh_pyrad = \
-            clinical_dvh_pyrad.drop_duplicates()
+        clinical_dvh_pyrad = clinical_dvh.merge(pyrad_data, how="left", on="HASHidentifier")
+        clinical_dvh_pyrad = clinical_dvh_pyrad.drop_duplicates()
 
         return clinical_dvh_pyrad
 
@@ -415,10 +386,7 @@ class Preprocessing:
             df_minority = data[data[self.target] == result[1]]
 
             # Upsample minority class
-            df_minority_upsampled = resample(df_minority,
-                                             replace=True,
-                                             n_samples=len(df_majority),
-                                             random_state=123)
+            df_minority_upsampled = resample(df_minority, replace=True, n_samples=len(df_majority), random_state=123)
 
             # Combine majority class with upsampled minority class
             df_upsampled = pd.concat([df_majority, df_minority_upsampled])
@@ -438,38 +406,32 @@ class Preprocessing:
         # Used only for Training if it is Testing Then returns Merged DF
         if self.target is not None and len(clinical_data) > 1:
             x_train, x_test = train_test_split(
-                clinical_data,
-                test_size=0.4,
-                random_state=42,
-                stratify=clinical_data[self.target]
+                clinical_data, test_size=0.4, random_state=42, stratify=clinical_data[self.target]
             )
 
             x_train = self.merging_data(x_train, dvh, pyrad_data)
             x_test = self.merging_data(x_test, dvh, pyrad_data)
 
             if self.missing_id != 0:
-                logging.debug('Can not find ids in DVH and Pyradiomics')
+                logging.debug("Can not find ids in DVH and Pyradiomics")
                 logging.debug(self.missing_id)
 
-            x_train = x_train.drop(['HASHidentifier'], axis=1)
-            x_test = x_test.drop(['HASHidentifier'], axis=1)
+            x_train = x_train.drop(["HASHidentifier"], axis=1)
+            x_test = x_test.drop(["HASHidentifier"], axis=1)
 
             result = self.check_percentage_value_counts(x_train[self.target])
 
-            final_cat = x_train.select_dtypes(
-                include=['object']).columns.tolist()
-            final_num = x_train.select_dtypes(
-                exclude=['object']).columns.tolist()
+            final_cat = x_train.select_dtypes(include=["object"]).columns.tolist()
+            final_num = x_train.select_dtypes(exclude=["object"]).columns.tolist()
 
             if self.target in final_num:
                 final_num.remove(self.target)
             else:
                 final_cat.remove(self.target)
             # Scaling
-            full_pipeline = ColumnTransformer([
-                ("num", StandardScaler(), final_num),
-                ("cat", OneHotEncoder(handle_unknown='ignore'), final_cat)
-            ])
+            full_pipeline = ColumnTransformer(
+                [("num", StandardScaler(), final_num), ("cat", OneHotEncoder(handle_unknown="ignore"), final_cat)]
+            )
 
             self.x_train_for_confusion_matrix = x_train.copy()
             self.y_train_for_confusion_matrix = self.x_train_for_confusion_matrix[self.target]
@@ -490,8 +452,8 @@ class Preprocessing:
             return x_train, x_test, y_train, y_test
         else:
             data = self.merging_data(clinical_data, dvh, pyrad_data)
-            ids = data['HASHidentifier']
-            data = data.drop(['HASHidentifier'], axis=1)
+            ids = data["HASHidentifier"]
+            data = data.drop(["HASHidentifier"], axis=1)
             return data, ids
 
     # Should be saved in txt (columnNames),
@@ -506,13 +468,12 @@ class Preprocessing:
         # if columnNames not empty
         if self.column_names is not None:
             self.column_names.remove(self.target)
-            self.column_names.remove('HASHidentifier')
+            self.column_names.remove("HASHidentifier")
 
         # If columnNames is Empty
         else:
             data1, data2, data3 = self.read_csv()
             self.column_names = list(data1.columns)
             self.column_names.remove(self.target)
-            self.column_names.remove('HASHidentifier')
-        return {"columns": self.column_names,
-                "saveModel": self.target}
+            self.column_names.remove("HASHidentifier")
+        return {"columns": self.column_names, "saveModel": self.target}

@@ -45,8 +45,7 @@ class PyRad2CSVOptions(QtWidgets.QWidget):
         self.main_layout.addLayout(self.directory_layout)
         self.setLayout(self.main_layout)
 
-    def set_pyrad_output_location(self, path, enable=True,
-                                  change_if_modified=False):
+    def set_pyrad_output_location(self, path, enable=True, change_if_modified=False):
         """
         Set the location for the resulting PyRad2CSV .csv file.
         :param path: desired path.
@@ -74,10 +73,7 @@ class PyRad2CSVOptions(QtWidgets.QWidget):
         default directory.
         """
         # Open a file dialog and return chosen directory
-        path = QtWidgets.QFileDialog.getExistingDirectory(
-            None,
-            'Choose '
-            'Directory ..', '')
+        path = QtWidgets.QFileDialog.getExistingDirectory(None, "Choose Directory ..", "")
 
         # If chosen directory is nothing (user clicked cancel) set to
         # user home

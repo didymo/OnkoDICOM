@@ -39,6 +39,7 @@ These tests verify that:
 #     PatientDictContainer().clear()
 #
 
+
 def find_dicom_files(folder, exclude_transform=False):
     """Finds all valid DICOM files in a folder, optionally excluding spatial registration (transform) files."""
     dicom_files = []
@@ -51,10 +52,7 @@ def find_dicom_files(folder, exclude_transform=False):
                     # Exclude DICOM Spatial Registration (transform) files by SOP Class UID or Modality
                     sop_class = getattr(ds, "SOPClassUID", "")
                     modality = getattr(ds, "Modality", "").upper()
-                    if (
-                            sop_class == "1.2.840.10008.5.1.4.1.1.66.1"
-                            or modality == "REG"
-                    ):
+                    if sop_class == "1.2.840.10008.5.1.4.1.1.66.1" or modality == "REG":
                         continue
             except (InvalidDicomError, FileNotFoundError, AttributeError):
                 continue
@@ -65,11 +63,12 @@ def find_dicom_files(folder, exclude_transform=False):
 
 class TestManualFusionTab:
     """Sets up OnkoDICOM main window for testing the manual fusion tab."""
+
     __test__ = False
 
     def __init__(self):
         # Find test DICOM files
-        testdata_path = Path.cwd().joinpath('test', 'testdata')
+        testdata_path = Path.cwd().joinpath("test", "testdata")
         selected_files = find_dicom_files(testdata_path, exclude_transform=True)
         file_path = os.path.dirname(os.path.commonprefix(selected_files))
         read_data_dict, file_names_dict = get_datasets(selected_files)
@@ -83,7 +82,7 @@ class TestManualFusionTab:
         PDC_module._patient_dict_container_instance = patient_dict_container
 
         if "rtss" in file_names_dict:
-            dataset_rtss = dcmread(file_names_dict['rtss'])
+            dataset_rtss = dcmread(file_names_dict["rtss"])
             self.rois = ImageLoading.get_roi_info(dataset_rtss)
             dict_raw_contour_data, dict_numpoints = ImageLoading.get_raw_contour_data(dataset_rtss)
             dict_pixluts = ImageLoading.get_pixluts(read_data_dict)
@@ -102,11 +101,13 @@ class TestManualFusionTab:
 def fusion_test_object():
     return TestManualFusionTab()
 
+
 def _assert_views_visible(qtbot, views):
     """Helper to check that all given views are visible."""
     for view in views:
         qtbot.waitExposed(view)
         assert view.isVisible()
+
 
 @pytest.mark.parametrize(
     "attr,view_attr",
@@ -114,7 +115,7 @@ def _assert_views_visible(qtbot, views):
         ("image_fusion_view_axial", "image_fusion_view_axial"),
         ("image_fusion_view_sagittal", "image_fusion_view_sagittal"),
         ("image_fusion_view_coronal", "image_fusion_view_coronal"),
-    ]
+    ],
 )
 def test_fusion_view_exists_and_visible(qtbot, fusion_test_object, attr, view_attr):
     """Test that a specific fusion view exists and is visible/enabled."""
@@ -133,11 +134,13 @@ def test_fusion_options_tab_exists_and_type(fusion_test_object):
     options = main_window.fusion_options_tab
     assert isinstance(options, TranslateRotateMenu)
 
+
 def test_translate_sliders_work(fusion_test_object):
     """Test that translation sliders in the fusion options tab work."""
     options = fusion_test_object.main_window.fusion_options_tab
     _assert_translate_sliders(options)
-    
+
+
 def _assert_translate_sliders(options):
     """Helper to check translation sliders respond to value changes."""
     for slider in options.translate_sliders:
@@ -146,11 +149,13 @@ def _assert_translate_sliders(options):
         assert slider.value() == old_value + 10
         slider.setValue(old_value)
 
+
 def test_rotate_sliders_work(fusion_test_object):
     """Test that rotation sliders in the fusion options tab work."""
     options = fusion_test_object.main_window.fusion_options_tab
     _assert_rotate_sliders(options)
-    
+
+
 def _assert_rotate_sliders(options):
     """Helper to check rotation sliders respond to value changes."""
     for slider in options.rotate_sliders:
@@ -159,6 +164,7 @@ def _assert_rotate_sliders(options):
         assert slider.value() == old_value + 10
         slider.setValue(old_value)
 
+
 def test_color_pair_combo_works(fusion_test_object):
     """Test that the color pair combo box works."""
     options = fusion_test_object.main_window.fusion_options_tab
@@ -166,12 +172,14 @@ def test_color_pair_combo_works(fusion_test_object):
     options.color_pair_combo.setCurrentText("Blue + Yellow")
     assert options.color_pair_combo.currentText() == "Blue + Yellow"
 
+
 def test_opacity_slider_works(fusion_test_object):
     """Test that the opacity slider works."""
     options = fusion_test_object.main_window.fusion_options_tab
     assert hasattr(options, "opacity_slider")
     options.opacity_slider.setValue(80)
     assert options.opacity_slider.value() == 80
+
 
 def test_axial_zoom_in_out(fusion_test_object):
     """Test that zoom in/out works for the axial fusion view."""
@@ -182,11 +190,13 @@ def test_axial_zoom_in_out(fusion_test_object):
     axial.zoom_out()
     assert pytest.approx(axial.zoom, rel=1e-2) == initial_zoom
 
+
 def test_axial_update_metadata_and_view(fusion_test_object):
     """Test that update_metadata and update_view run without error for axial view."""
     axial = fusion_test_object.main_window.image_fusion_view_axial
     axial.update_metadata()
     axial.update_view()
+
 
 def test_fusion_options_tab_in_left_panel(fusion_test_object):
     """Test that the fusion options tab is present in the left panel."""
@@ -194,11 +204,13 @@ def test_fusion_options_tab_in_left_panel(fusion_test_object):
     options = main_window.fusion_options_tab
     assert main_window.left_panel.indexOf(options) != -1
 
+
 def test_four_views_layout_present(fusion_test_object):
     """Test that the four-views layout is present and active."""
     main_window = fusion_test_object.main_window
     assert hasattr(main_window, "image_fusion_four_views")
     assert main_window.image_fusion_view.currentWidget() == main_window.image_fusion_four_views
+
 
 @pytest.mark.parametrize(
     "slider_attr, index",
@@ -209,7 +221,7 @@ def test_four_views_layout_present(fusion_test_object):
         ("rotate_sliders", 0),
         ("rotate_sliders", 1),
         ("rotate_sliders", 2),
-    ]
+    ],
 )
 def test_reset_transform_resets_slider(fusion_test_object, slider_attr, index):
     """Test that clicking 'Reset Transform' resets each translation and rotation slider to zero."""
@@ -223,6 +235,7 @@ def test_reset_transform_resets_slider(fusion_test_object, slider_attr, index):
     assert reset_btn is not None
     reset_btn.click()
     assert slider.value() == 0
+
 
 def test_save_fusion_state_opens_file_dialog(qtbot, fusion_test_object):
     """Test that clicking 'Save Fusion State' opens a file dialog (mocked)."""
@@ -256,12 +269,16 @@ def test_save_fusion_state_opens_file_dialog(qtbot, fusion_test_object):
     # Always clean up the temp file (no conditional)
     os.remove(filename)
 
+
 def _assert_save_fusion_state_opens_file_dialog(options, filename):
     """Helper to check that save fusion state opens the file dialog and clicks the button."""
     # The save is followed by a modal "Saved" box; unmocked, it blocks the test forever.
-    with patch("src.View.ImageFusion.TranslateRotateMenu.QFileDialog.getSaveFileName",
-               return_value=(filename, None)) as mock_dialog, \
-            patch("src.View.ImageFusion.TranslateRotateMenu.QMessageBox.information") as mock_saved:
+    with (
+        patch(
+            "src.View.ImageFusion.TranslateRotateMenu.QFileDialog.getSaveFileName", return_value=(filename, None)
+        ) as mock_dialog,
+        patch("src.View.ImageFusion.TranslateRotateMenu.QMessageBox.information") as mock_saved,
+    ):
         save_btn = next(
             (btn for btn in options.findChildren(QPushButton) if "save" in btn.text().lower()),
             None,
@@ -270,6 +287,7 @@ def _assert_save_fusion_state_opens_file_dialog(options, filename):
         save_btn.click()
         assert mock_dialog.called
         assert mock_saved.called
+
 
 def test_load_fusion_state_opens_file_dialog(qtbot, fusion_test_object):
     """Test that clicking 'Load Fusion State' opens a file dialog (mocked)."""
@@ -280,7 +298,9 @@ def test_load_fusion_state_opens_file_dialog(qtbot, fusion_test_object):
     options = fusion_test_object.main_window.fusion_options_tab
     # Patch: Set a dummy VTK engine callback so the dialog is called
     options.set_get_vtk_engine_callback(lambda: object())
-    with patch("src.View.ImageFusion.TranslateRotateMenu.QFileDialog.getOpenFileName", return_value=("dummy.dcm", None)) as mock_dialog:
+    with patch(
+        "src.View.ImageFusion.TranslateRotateMenu.QFileDialog.getOpenFileName", return_value=("dummy.dcm", None)
+    ) as mock_dialog:
         # Find and click the load button
         load_btn = next(
             (btn for btn in options.findChildren(QPushButton) if "load" in btn.text().lower()),
@@ -289,6 +309,7 @@ def test_load_fusion_state_opens_file_dialog(qtbot, fusion_test_object):
         assert load_btn is not None
         load_btn.click()
         assert mock_dialog.called
+
 
 def test_color_pair_combo_updates_overlay_colors(fusion_test_object):
     """Test that changing the color pair combo box updates the overlay colors in the views."""
@@ -300,12 +321,14 @@ def test_color_pair_combo_updates_overlay_colors(fusion_test_object):
     assert options.moving_color == "Yellow"
     assert options.coloring_enabled is True
 
+
 def test_opacity_slider_updates_overlay_opacity(fusion_test_object):
     """Test that changing the opacity slider updates the overlay opacity."""
     options = fusion_test_object.main_window.fusion_options_tab
     # Set to a new value
     options.opacity_slider.setValue(80)
     assert options.opacity_slider.value() == 80
+
 
 def test_show_transform_matrix_button_opens_dialog(qtbot, fusion_test_object):
     """Test that clicking 'Show Transform Matrix' opens the matrix dialog."""
@@ -340,6 +363,7 @@ def test_show_transform_matrix_button_opens_dialog(qtbot, fusion_test_object):
     assert options._matrix_dialog is not None
     assert options._matrix_dialog.isVisible()
 
+
 def test_save_fusion_state_button_exists(fusion_test_object):
     """Test that the 'Save Fusion State' button exists in the fusion options tab."""
     options = fusion_test_object.main_window.fusion_options_tab
@@ -349,6 +373,7 @@ def test_save_fusion_state_button_exists(fusion_test_object):
     )
     assert save_btn is not None
     assert "save" in save_btn.text().lower()
+
 
 def test_load_fusion_state_button_exists(fusion_test_object):
     """Test that the 'Load Fusion State' button exists in the fusion options tab."""

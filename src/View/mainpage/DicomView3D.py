@@ -5,8 +5,7 @@ from PySide6.QtWidgets import QPushButton
 from vtkmodules.util import numpy_support
 from vtkmodules.util.vtkConstants import VTK_INT
 from vtkmodules.vtkCommonDataModel import vtkImageData, vtkPiecewiseFunction
-from vtkmodules.vtkRenderingCore import vtkColorTransferFunction, \
-    vtkRenderer, vtkVolumeProperty, vtkVolume
+from vtkmodules.vtkRenderingCore import vtkColorTransferFunction, vtkRenderer, vtkVolumeProperty, vtkVolume
 from vtkmodules.vtkRenderingVolume import vtkFixedPointVolumeRayCastMapper
 
 from src.Model.PatientDictContainer import PatientDictContainer
@@ -59,19 +58,17 @@ class DicomView3D(QtWidgets.QWidget):
         convert it to a vtk 3D array
         """
 
-        three_dimension_np_array = np.array(self.patient_dict_container.
-                                            additional_data["pixel_values"])
+        three_dimension_np_array = np.array(self.patient_dict_container.additional_data["pixel_values"])
         three_dimension_np_array = three_dimension_np_array.astype(np.int16)
-        three_dimension_np_array = (three_dimension_np_array -
-                                    (self.patient_dict_container.get("level"))) / \
-            self.patient_dict_container.get("window") * 255
+        three_dimension_np_array = (
+            (three_dimension_np_array - (self.patient_dict_container.get("level")))
+            / self.patient_dict_container.get("window")
+            * 255
+        )
         three_dimension_np_array[three_dimension_np_array < 0] = 0
         three_dimension_np_array[three_dimension_np_array > 255] = 255
         three_dimension_np_array = three_dimension_np_array.astype(np.int8)
-        self.depth_array = numpy_support.numpy_to_vtk(three_dimension_np_array.
-                                                      ravel(order="F"),
-                                                      deep=True,
-                                                      array_type=VTK_INT)
+        self.depth_array = numpy_support.numpy_to_vtk(three_dimension_np_array.ravel(order="F"), deep=True, array_type=VTK_INT)
         self.shape = three_dimension_np_array.shape
 
     def update_volume_by_window_level(self):
@@ -117,7 +114,7 @@ class DicomView3D(QtWidgets.QWidget):
         self.volume.SetScale(
             self.patient_dict_container.get("pixmap_aspect")["axial"],
             self.patient_dict_container.get("pixmap_aspect")["sagittal"],
-            self.patient_dict_container.get("pixmap_aspect")["sagittal"]
+            self.patient_dict_container.get("pixmap_aspect")["sagittal"],
         )
 
         # Add the volume to the renderer
@@ -221,15 +218,15 @@ class DicomView3D(QtWidgets.QWidget):
         """
         super().closeEvent(QCloseEvent)
         # Clean up renderer
-        if hasattr(self, 'renderer') and self.renderer:
+        if hasattr(self, "renderer") and self.renderer:
             self.renderer.RemoveAllViewProps()
             render_window = self.iren.GetRenderWindow()
             render_window.Finalize()
         # Stop interaction
-        if hasattr(self, 'iren') and self.iren:
+        if hasattr(self, "iren") and self.iren:
             self.iren.TerminateApp()
 
         # Close the 3d widget
-        if hasattr(self, 'vtk_widget') and self.vtk_widget:
+        if hasattr(self, "vtk_widget") and self.vtk_widget:
             self.vtk_widget.Finalize()
             self.vtk_widget.close()

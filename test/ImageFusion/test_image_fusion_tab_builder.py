@@ -4,6 +4,7 @@ from unittest.mock import MagicMock
 
 from src.View.ImageFusion.ImageFusionTabBuilder import ImageFusionTabBuilder
 
+
 class DummyMainWindow:
     """
     Dummy main window class for testing ImageFusionTabBuilder.
@@ -12,6 +13,7 @@ class DummyMainWindow:
     expected by the ImageFusionTabBuilder. It is used to verify that the builder interacts
     with the main window as expected during tab construction.
     """
+
     def __init__(self):
         self.structures_tab = MagicMock()
         self.structures_tab.rois = {}
@@ -72,12 +74,14 @@ class DummyMainWindow:
         """Record finalization of the fusion tab."""
         self.setup_calls.append("finalize_fusion_tab")
 
+
 @pytest.fixture
 def dummy_main_window():
     """
     Pytest fixture to provide a fresh DummyMainWindow instance for each test.
     """
     return DummyMainWindow()
+
 
 @pytest.mark.parametrize(
     "manual,expected_methods",

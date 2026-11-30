@@ -129,6 +129,7 @@ class NotInteroperableWithOnkoDICOMError(Exception):
         Exception (_type_): _description_
     """
 
+
 def _is_correct_orientation(slice_data: FileDataset) -> bool:
     """
     Determines if a DICOM slice is oriented in an axial plane.
@@ -157,7 +158,7 @@ def _is_correct_orientation(slice_data: FileDataset) -> bool:
         img_normal = np.cross(row_cosine, col_cosine)
 
         # compare to z axis [0,0,1] or [0,0,-1]
-        comp_result = np.dot(img_normal, [0,0,1])
+        comp_result = np.dot(img_normal, [0, 0, 1])
 
         return abs(comp_result) > 0.90
     except AttributeError as e:
@@ -185,19 +186,16 @@ def get_datasets(filepath_list, file_type=None, parent_window=None):
     slice_count = 0
     sr_count = 0
     for file in natural_sort(filepath_list):
-
         with contextlib.suppress(InvalidDicomError):
             read_file = dcmread(file)
 
         if read_file.SOPClassUID not in allowed_classes:
-            raise NotAllowedClassError(
-                f"File '{file}' has disallowed SOPClassUID '{read_file.SOPClassUID}'"
-            )
+            raise NotAllowedClassError(f"File '{file}' has disallowed SOPClassUID '{read_file.SOPClassUID}'")
 
         allowed_class = allowed_classes[read_file.SOPClassUID]
 
         # Check slice is Axial - might add option for user to delete from directory
-        if allowed_class['sliceable'] and not _is_correct_orientation(read_file):
+        if allowed_class["sliceable"] and not _is_correct_orientation(read_file):
             logger.warning(f"Skipping {file} as it is not an axial slice")
             incorrectly_aligned_slices.append(file)
             continue
@@ -232,9 +230,7 @@ def get_datasets(filepath_list, file_type=None, parent_window=None):
             read_data_dict[slice_name] = read_file
             file_names_dict[slice_name] = file
 
-    sorted_read_data_dict, sorted_file_names_dict = image_stack_sort(
-        read_data_dict, file_names_dict
-    )
+    sorted_read_data_dict, sorted_file_names_dict = image_stack_sort(read_data_dict, file_names_dict)
 
     # Notify user of abnormal slice alignment on initial load
     if incorrectly_aligned_slices and isinstance(parent_window, ImageLoader):
@@ -256,23 +252,15 @@ def missing_interop_elements(read_file) -> list:
     """
     is_missing = []
     for onko_required_attribute in all_iods_required_attributes:
-        if (
-            not hasattr(read_file, onko_required_attribute)
-            or read_file[onko_required_attribute].is_empty
-        ):
+        if not hasattr(read_file, onko_required_attribute) or read_file[onko_required_attribute].is_empty:
             if onko_required_attribute == "StudyID":
                 logging.warning(f"StudyID is missing from {read_file.filename}")
                 read_file["StudyID"] = "MissingStudyID"
                 continue
             is_missing.append(onko_required_attribute)
     if read_file.SOPClassUID in iod_specific_required_attributes:
-        for onko_required_attribute in iod_specific_required_attributes[
-            read_file.SOPClassUID
-        ]:
-            if (
-                not hasattr(read_file, onko_required_attribute)
-                or read_file[onko_required_attribute].is_empty
-            ):
+        for onko_required_attribute in iod_specific_required_attributes[read_file.SOPClassUID]:
+            if not hasattr(read_file, onko_required_attribute) or read_file[onko_required_attribute].is_empty:
                 is_missing.append(onko_required_attribute)
     return is_missing
 
@@ -299,7 +287,7 @@ def img_stack_displacement(orientation, position):
     orient_y = np.array(list(map(float, ds_orient_y)))
     orient_z = np.cross(orient_x, orient_y)
     img_pos_patient = np.array(list(map(float, position)))
-    
+
     # Return the calculated displacement
     return orient_z.dot(img_pos_patient)
 
@@ -355,27 +343,13 @@ def image_stack_sort(read_data_dict, file_names_dict):
     coordinate.
     :return: Tuple of sorted dictionaries
     """
-    new_image_dict = {
-        key: value for (key, value) in read_data_dict.items() if str(key).isnumeric()
-    }
-    new_image_file_names_dict = {
-        key: value for (key, value) in file_names_dict.items() if str(key).isnumeric()
-    }
-    new_non_image_dict = {
-        key: value
-        for (key, value) in read_data_dict.items()
-        if not str(key).isnumeric()
-    }
-    new_non_image_file_names_dict = {
-        key: value
-        for (key, value) in file_names_dict.items()
-        if not str(key).isnumeric()
-    }
+    new_image_dict = {key: value for (key, value) in read_data_dict.items() if str(key).isnumeric()}
+    new_image_file_names_dict = {key: value for (key, value) in file_names_dict.items() if str(key).isnumeric()}
+    new_non_image_dict = {key: value for (key, value) in read_data_dict.items() if not str(key).isnumeric()}
+    new_non_image_file_names_dict = {key: value for (key, value) in file_names_dict.items() if not str(key).isnumeric()}
 
     new_items = new_image_dict.items()
-    sorted_dict_on_displacement = sorted(
-        new_items, key=get_dict_sort_on_displacement, reverse=True
-    )
+    sorted_dict_on_displacement = sorted(new_items, key=get_dict_sort_on_displacement, reverse=True)
 
     new_read_data_dict = {}
     new_file_names_dict = {}
@@ -460,9 +434,7 @@ def get_thickness_dict(dataset_rtss, read_data_dict):
         try:
             if len(contour.ContourSequence) == 1:
                 single_contour_rois[contour.ReferencedROINumber] = (
-                    contour.ContourSequence[0]
-                    .ContourImageSequence[0]
-                    .ReferencedSOPInstanceUID
+                    contour.ContourSequence[0].ContourImageSequence[0].ReferencedSOPInstanceUID
                 )
 
         except AttributeError:
@@ -479,12 +451,8 @@ def get_thickness_dict(dataset_rtss, read_data_dict):
 
         # Get the Image Position (Patient) from the two slices.
         try:
-            position_before = np.array(
-                read_data_dict[slice_key - 1].ImagePositionPatient
-            )
-            position_after = np.array(
-                read_data_dict[slice_key + 1].ImagePositionPatient
-            )
+            position_before = np.array(read_data_dict[slice_key - 1].ImagePositionPatient)
+            position_after = np.array(read_data_dict[slice_key + 1].ImagePositionPatient)
 
             # Calculate displacement between slices
             displacement = position_after - position_before
@@ -496,20 +464,12 @@ def get_thickness_dict(dataset_rtss, read_data_dict):
 
             # If the image slice is at the bottom of set.
             if slice_key == 1:
-                position_current = np.array(
-                    read_data_dict[slice_key].ImagePositionPatient
-                )
-                position_after = np.array(
-                    read_data_dict[slice_key + 1].ImagePositionPatient
-                )
+                position_current = np.array(read_data_dict[slice_key].ImagePositionPatient)
+                position_after = np.array(read_data_dict[slice_key + 1].ImagePositionPatient)
                 displacement = position_after - position_current
             elif slice_key > 0:
-                position_current = np.array(
-                    read_data_dict[slice_key].ImagePositionPatient
-                )
-                position_before = np.array(
-                    read_data_dict[slice_key - 1].ImagePositionPatient
-                )
+                position_current = np.array(read_data_dict[slice_key].ImagePositionPatient)
+                position_before = np.array(read_data_dict[slice_key - 1].ImagePositionPatient)
                 displacement = position_current - position_before
             else:
                 continue
@@ -517,9 +477,7 @@ def get_thickness_dict(dataset_rtss, read_data_dict):
         # Finally, calculate thickness.
         thickness = (
             math.sqrt(
-                displacement[0] * displacement[0]
-                + displacement[1] * displacement[1]
-                + displacement[2] * displacement[2]
+                displacement[0] * displacement[0] + displacement[1] * displacement[1] + displacement[2] * displacement[2]
             )
             / 2
         )
@@ -529,9 +487,7 @@ def get_thickness_dict(dataset_rtss, read_data_dict):
     return dict_thickness
 
 
-def calc_dvhs(
-    dataset_rtss, dataset_rtdose, rois, dict_thickness, interrupt_flag, dose_limit=None
-):
+def calc_dvhs(dataset_rtss, dataset_rtdose, rois, dict_thickness, interrupt_flag, dose_limit=None):
     """
     :param dataset_rtss: RTSTRUCT DICOM dataset object.
     :param dataset_rtdose: RTDOSE DICOM dataset object.
@@ -552,9 +508,7 @@ def calc_dvhs(
         thickness = None
         if roi in dict_thickness:
             thickness = dict_thickness[roi]
-        dict_dvh[roi] = dvhcalc.get_dvh(
-            dataset_rtss, dataset_rtdose, roi, dose_limit, thickness=thickness
-        )
+        dict_dvh[roi] = dvhcalc.get_dvh(dataset_rtss, dataset_rtdose, roi, dose_limit, thickness=thickness)
         if interrupt_flag.is_set():  # Stop calculating at the next DVH.
             return
 
@@ -623,9 +577,7 @@ def converge_to_0_dvh(raw_dvh):
                     tmp_bincenters.append(dvh.bincenters[-1] + i)
 
                 tmp_bincenters = np.array(tmp_bincenters)
-                tmp_bincenters = np.concatenate(
-                    (dvh.bincenters.flatten(), tmp_bincenters)
-                )
+                tmp_bincenters = np.concatenate((dvh.bincenters.flatten(), tmp_bincenters))
                 bincenters = np.array(tmp_bincenters)
                 counts = np.concatenate((dvh.counts.flatten(), np.array(zeros)))
 
@@ -666,9 +618,7 @@ def get_raw_contour_data(dataset_rtss):
             for roi_slice in roi.ContourSequence:
                 if "ContourImageSequence" in roi_slice:
                     for contour_img in roi_slice.ContourImageSequence:
-                        referenced_sop_instance_uid = (
-                            contour_img.ReferencedSOPInstanceUID
-                        )
+                        referenced_sop_instance_uid = contour_img.ReferencedSOPInstanceUID
                     contour_geometric_type = roi_slice.ContourGeometricType
                     number_of_contour_points = roi_slice.NumberOfContourPoints
                     roi_points_count += int(number_of_contour_points)
@@ -809,7 +759,6 @@ def get_image_uid_list(dataset_dict):
     uid_list.extend(
         dataset_dict[key].SOPInstanceUID
         for key in dataset_dict
-        if key not in non_img_list
-        and (isinstance(key, str) and key[:3] != "sr-" or not isinstance(key, str))
+        if key not in non_img_list and (isinstance(key, str) and key[:3] != "sr-" or not isinstance(key, str))
     )
     return uid_list

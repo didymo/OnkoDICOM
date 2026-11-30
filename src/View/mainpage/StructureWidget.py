@@ -34,14 +34,14 @@ class StructureWidget(QtWidgets.QWidget):
         self.checkbox.clicked.connect(self.checkbox_clicked)
         if text in structure_tab.standard_organ_names or text in structure_tab.standard_volume_names:
             self.standard_name = True
-            self.checkbox.setStyleSheet("font: 10pt \"Laksaman\";")
+            self.checkbox.setStyleSheet('font: 10pt "Laksaman";')
         else:
             self.standard_name = False
-            self.checkbox.setStyleSheet("font: 10pt \"Laksaman\"; color: red;")
+            self.checkbox.setStyleSheet('font: 10pt "Laksaman"; color: red;')
         for item in structure_tab.standard_volume_names:  # Any suffix number will still be considered standard.
             if text.startswith(item):
                 self.standard_name = True
-                self.checkbox.setStyleSheet("font: 10pt \"Laksaman\";")
+                self.checkbox.setStyleSheet('font: 10pt "Laksaman";')
         self.checkbox.setText(text)
         self.layout.addWidget(self.checkbox)
 
@@ -87,28 +87,47 @@ class StructureWidget(QtWidgets.QWidget):
         # Part 2: Determine action taken
         action = menu.exec(self.mapToGlobal(event.pos()))
         if action == rename_action:
-            rename_window = RenameROIWindow(self.structure_tab.standard_volume_names,
-                                            self.structure_tab.standard_organ_names,
-                                            self.dataset_rtss,
-                                            self.roi_id, self.text, self.structure_renamed)
+            rename_window = RenameROIWindow(
+                self.structure_tab.standard_volume_names,
+                self.structure_tab.standard_organ_names,
+                self.dataset_rtss,
+                self.roi_id,
+                self.text,
+                self.structure_renamed,
+            )
             rename_window.exec()
 
         if not self.standard_name:
             if action == suggested_action1:
-                rename_window = RenameROIWindow(self.structure_tab.standard_volume_names,
-                                                self.structure_tab.standard_organ_names,
-                                                self.dataset_rtss,
-                                                self.roi_id, self.text, self.structure_renamed, suggestions[0][0])
+                rename_window = RenameROIWindow(
+                    self.structure_tab.standard_volume_names,
+                    self.structure_tab.standard_organ_names,
+                    self.dataset_rtss,
+                    self.roi_id,
+                    self.text,
+                    self.structure_renamed,
+                    suggestions[0][0],
+                )
                 rename_window.exec()
             elif action == suggested_action2:
-                rename_window = RenameROIWindow(self.structure_tab.standard_volume_names,
-                                                self.structure_tab.standard_organ_names,
-                                                self.dataset_rtss,
-                                                self.roi_id, self.text, self.structure_renamed, suggestions[1][0])
+                rename_window = RenameROIWindow(
+                    self.structure_tab.standard_volume_names,
+                    self.structure_tab.standard_organ_names,
+                    self.dataset_rtss,
+                    self.roi_id,
+                    self.text,
+                    self.structure_renamed,
+                    suggestions[1][0],
+                )
                 rename_window.exec()
             elif action == suggested_action3:
-                rename_window = RenameROIWindow(self.structure_tab.standard_volume_names,
-                                                self.structure_tab.standard_organ_names,
-                                                self.dataset_rtss,
-                                                self.roi_id, self.text, self.structure_renamed, suggestions[2][0])
+                rename_window = RenameROIWindow(
+                    self.structure_tab.standard_volume_names,
+                    self.structure_tab.standard_organ_names,
+                    self.dataset_rtss,
+                    self.roi_id,
+                    self.text,
+                    self.structure_renamed,
+                    suggestions[2][0],
+                )
                 rename_window.exec()

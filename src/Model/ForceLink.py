@@ -19,12 +19,7 @@ def force_link(frame_overwrite, file_path, dicom_array_in):
     logging.debug("Force link initiated")
     dicom = []
     files = []
-    series = {
-        "RTSTRUCT": None,
-        "RTPLAN": None,
-        "RTDOSE": None,
-        "SR": None
-    }
+    series = {"RTSTRUCT": None, "RTPLAN": None, "RTDOSE": None, "SR": None}
     StructSOP = ""
     PlanSOP = ""
     DoseSOP = ""
@@ -60,14 +55,9 @@ def force_link(frame_overwrite, file_path, dicom_array_in):
     new_id = ""
     new_study_id = ""
     for dicom_file in dicom:
-        if (
-            (dicom_file.FrameOfReferenceUID == frame_overwrite)
-            and
-            (dicom_file.SOPClassUID == src.dicom_constants.CT_IMAGE
-            or
-            dicom_file.SOPClassUID == src.dicom_constants.MR_IMAGE)
-            ):
-
+        if (dicom_file.FrameOfReferenceUID == frame_overwrite) and (
+            dicom_file.SOPClassUID == src.dicom_constants.CT_IMAGE or dicom_file.SOPClassUID == src.dicom_constants.MR_IMAGE
+        ):
             new_id = dicom_file.FrameOfReferenceUID
             new_study_id = dicom_file.StudyInstanceUID
             break
@@ -95,15 +85,15 @@ def force_link(frame_overwrite, file_path, dicom_array_in):
             if dicom_object.SOPInstanceUID == image_id:
                 temporary_dicom = dicom_object
                 try:
-                    temporary_dicom[(0X0020, 0X0052)].value = new_id
+                    temporary_dicom[(0x0020, 0x0052)].value = new_id
                 except KeyError:
                     element = pydicom.DataElement((0x0020, 0x0052), "UI", new_id)
                     temporary_dicom.add(element)
 
                 try:
-                    temporary_dicom[(0X0020, 0X00D)].value = new_study_id
+                    temporary_dicom[(0x0020, 0x00D)].value = new_study_id
                 except KeyError:
-                    element = pydicom.DataElement((0X0020, 0X00D), "UI", new_study_id)
+                    element = pydicom.DataElement((0x0020, 0x00D), "UI", new_study_id)
                     temporary_dicom.add(element)
 
                 try:
@@ -111,13 +101,12 @@ def force_link(frame_overwrite, file_path, dicom_array_in):
                     logging.debug("Force link, reference to RTSTRUCT overwritten")
                 except KeyError:
                     if temporary_dicom.SOPClassUID != "1.2.840.10008.5.1.4.1.1.481.3":
-                        element1 = pydicom.DataElement((0x0008, 0x1155), "UI" , StructSOP)
+                        element1 = pydicom.DataElement((0x0008, 0x1155), "UI", StructSOP)
                         data = pydicom.Dataset()
                         data.add(element1)
                         data = [data]
                         element2 = pydicom.DataElement((0x300C, 0x0060), "SQ", data)
                         temporary_dicom.add(element2)
-
 
                 try:
                     temporary_dicom[(0x300C, 0x0002)][0][(0x0008, 0x1155)].value = PlanSOP
@@ -136,7 +125,6 @@ def force_link(frame_overwrite, file_path, dicom_array_in):
                     logging.debug("Force link, reference to RTDOSE overwritten")
                 except KeyError:
                     pass
-
 
                 path = files[index]
                 temporary_dicom.save_as(path)

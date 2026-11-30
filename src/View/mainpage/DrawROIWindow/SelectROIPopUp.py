@@ -1,22 +1,21 @@
 import csv
 
 from PySide6 import QtCore, QtGui
-from PySide6.QtWidgets import QDialog, QLabel, QLineEdit, \
-    QWidget, QPushButton, QHBoxLayout, QListWidget, QVBoxLayout
+from PySide6.QtWidgets import QDialog, QLabel, QLineEdit, QWidget, QPushButton, QHBoxLayout, QListWidget, QVBoxLayout
 
 from src.Controller.PathHandler import data_path, resource_path
 from src.View.StyleSheetReader import StyleSheetReader
 
 """
-This Class handles the ROI Pop Up functionalities       
+This Class handles the ROI Pop Up functionalities
 """
+
 
 class SelectROIPopUp(QDialog):
     signal_roi_name = QtCore.Signal(str)
 
     def __init__(self):
         QDialog.__init__(self)
-
 
         self.setStyleSheet(StyleSheetReader().get_stylesheet())
         self.standard_names = []
@@ -26,9 +25,7 @@ class SelectROIPopUp(QDialog):
         self.setMinimumSize(350, 180)
 
         self.icon = QtGui.QIcon()
-        self.icon.addPixmap(
-            QtGui.QPixmap(resource_path("res/images/icon.ico")),
-            QtGui.QIcon.Normal, QtGui.QIcon.Off)
+        self.icon.addPixmap(QtGui.QPixmap(resource_path("res/images/icon.ico")), QtGui.QIcon.Normal, QtGui.QIcon.Off)
         self.setWindowIcon(self.icon)
 
         self.explanation_text = QLabel("Search for ROI:")
@@ -49,8 +46,7 @@ class SelectROIPopUp(QDialog):
         self.button_area.setLayout(self.button_layout)
 
         self.list_label = QLabel()
-        self.list_label.setText(
-            "Select a Standard Region of Interest")
+        self.list_label.setText("Select a Standard Region of Interest")
 
         self.list_of_ROIs = QListWidget()
         for standard_name in self.standard_names:
@@ -71,7 +67,7 @@ class SelectROIPopUp(QDialog):
         Create two lists containing standard organ
         and standard volume names as set by the Add-On options.
         """
-        with open(data_path('organName.csv'), 'r') as f:
+        with open(data_path("organName.csv"), "r") as f:
             standard_organ_names = []
 
             csv_input = csv.reader(f)
@@ -79,7 +75,7 @@ class SelectROIPopUp(QDialog):
             for row in csv_input:
                 standard_organ_names.append(row[0])
 
-        with open(data_path('volumeName.csv'), 'r') as f:
+        with open(data_path("volumeName.csv"), "r") as f:
             standard_volume_names = []
 
             csv_input = csv.reader(f)

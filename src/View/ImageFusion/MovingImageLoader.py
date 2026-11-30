@@ -32,24 +32,17 @@ class MovingImageLoader(ImageLoader):
     def get_common_path_and_datasets(self):
         # Use commonpath for correct path handling (not commonprefix)
         path = os.path.commonpath(self.selected_files)
-        read_data_dict, file_names_dict = ImageLoading.get_datasets(
-            self.selected_files
-        )
+        read_data_dict, file_names_dict = ImageLoading.get_datasets(self.selected_files)
         return path, read_data_dict, file_names_dict
 
     def init_container(self, path, read_data_dict, file_names_dict):
         moving_dict_container = MovingDictContainer()
         moving_dict_container.clear()
-        moving_dict_container.set_initial_values(
-            path,
-            read_data_dict,
-            file_names_dict,
-            existing_rtss_files=self.existing_rtss
-        )
+        moving_dict_container.set_initial_values(path, read_data_dict, file_names_dict, existing_rtss_files=self.existing_rtss)
         return moving_dict_container
 
     def handle_rtss(self, file_names_dict, read_data_dict, moving_dict_container):
-        dataset_rtss = dcmread(file_names_dict['rtss'])
+        dataset_rtss = dcmread(file_names_dict["rtss"])
 
         rois = ImageLoading.get_roi_info(dataset_rtss)
         dict_raw_contour_data, dict_numpoints = ImageLoading.get_raw_contour_data(dataset_rtss)
@@ -63,16 +56,14 @@ class MovingImageLoader(ImageLoader):
 
         return dataset_rtss, rois, dict_thickness
 
-    def handle_dvh(self, dataset_rtss, rois, dict_thickness,
-                   file_names_dict, moving_dict_container, interrupt_flag):
-        dataset_rtdose = dcmread(file_names_dict['rtdose'])
+    def handle_dvh(self, dataset_rtss, rois, dict_thickness, file_names_dict, moving_dict_container, interrupt_flag):
+        dataset_rtdose = dcmread(file_names_dict["rtdose"])
 
-        fork_safe_platforms = ['Linux']
+        fork_safe_platforms = ["Linux"]
         if platform.system() in fork_safe_platforms:
             raw_dvh = ImageLoading.multi_calc_dvh(dataset_rtss, dataset_rtdose, rois, dict_thickness)
         else:
-            raw_dvh = ImageLoading.calc_dvhs(dataset_rtss, dataset_rtdose, rois,
-                                             dict_thickness, interrupt_flag)
+            raw_dvh = ImageLoading.calc_dvhs(dataset_rtss, dataset_rtdose, rois, dict_thickness, interrupt_flag)
 
         dvh_x_y = ImageLoading.converge_to_0_dvh(raw_dvh)
 
@@ -90,21 +81,21 @@ class MovingImageLoader(ImageLoader):
 
     def load_temp_rtss(self, path):
         moving_dict_container = MovingDictContainer()
-        rtss_path = Path(path).joinpath('rtss.dcm')
+        rtss_path = Path(path).joinpath("rtss.dcm")
         uid_list = ImageLoading.get_image_uid_list(moving_dict_container.dataset)
         rtss = create_initial_rtss_from_ct(moving_dict_container.dataset[0], rtss_path, uid_list)
 
         truncate_ds_fields(rtss)
         rtss.save_as(str(rtss_path), write_like_original=False)
-        
+
         rois = ImageLoading.get_roi_info(rtss)
         moving_dict_container.set("rois", rois)
 
         dict_pixluts = ImageLoading.get_pixluts(moving_dict_container.dataset)
         moving_dict_container.set("pixluts", dict_pixluts)
 
-        moving_dict_container.filepaths['rtss'] = rtss_path
-        moving_dict_container.dataset['rtss'] = rtss
+        moving_dict_container.filepaths["rtss"] = rtss_path
+        moving_dict_container.dataset["rtss"] = rtss
 
         moving_dict_container.set("file_rtss", rtss_path)
         moving_dict_container.set("dataset_rtss", rtss)
@@ -141,22 +132,20 @@ class MovingImageLoader(ImageLoader):
             return False
 
         # check for RTSS and RTDOSE, ask to calculate DVH if both present
-        if 'rtss' in file_names_dict and 'rtdose' in file_names_dict:
+        if "rtss" in file_names_dict and "rtdose" in file_names_dict:
             self.parent_window.signal_advise_calc_dvh.connect(self.update_calc_dvh)
             self.signal_request_calc_dvh.emit()
             while not self.advised_calc_dvh:
                 pass
 
-        if 'rtss' in file_names_dict:
+        if "rtss" in file_names_dict:
             if manual:
                 progress_callback(("Getting ROI + Contour data...", 25))
             elif hasattr(progress_callback, "emit"):
                 progress_callback.emit(("Getting ROI + Contour data...", 10))
 
             try:
-                dataset_rtss, rois, dict_thickness = self.handle_rtss(
-                    file_names_dict, read_data_dict, moving_dict_container
-                )
+                dataset_rtss, rois, dict_thickness = self.handle_rtss(file_names_dict, read_data_dict, moving_dict_container)
             except Exception as e:
                 return self._extracted_from_load_17(
                     "TRACE: Exception in handle_rtss:",
@@ -168,14 +157,14 @@ class MovingImageLoader(ImageLoader):
                 logging.error("TRACE: MovingImageLoader.load - interrupted after handle_rtss")
                 return False
 
-            if 'rtdose' in file_names_dict and self.calc_dvh:
+            if "rtdose" in file_names_dict and self.calc_dvh:
                 if manual:
                     progress_callback(("Calculating DVHs...", 40))
                 elif hasattr(progress_callback, "emit"):
                     progress_callback.emit(("Calculating DVHs...", 60))
-                ok = self.handle_dvh(dataset_rtss, rois, dict_thickness,
-                                     file_names_dict, moving_dict_container,
-                                     interrupt_flag)
+                ok = self.handle_dvh(
+                    dataset_rtss, rois, dict_thickness, file_names_dict, moving_dict_container, interrupt_flag
+                )
                 if not ok or interrupt_flag.is_set():
                     return False
             create_moving_model()
@@ -215,4 +204,3 @@ class MovingImageLoader(ImageLoader):
     def load_manual_mode(self, interrupt_flag, progress_callback):
         # We will just use the same loading functions as above but with different progress updates
         return self.load(interrupt_flag, progress_callback, manual=True)
-    

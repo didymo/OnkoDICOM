@@ -10,10 +10,12 @@ from src.View.mainpage.DrawROIWindow.ScrollLoader import ScrollWheel
 from src.View.mainpage.DrawROIWindow.CopyRoi import CopyROI
 from src.View.mainpage.DrawROIWindow.MultiLayerConturePopup import multiPopUp
 
-#Sourcery.ai Is this true
-class RoiInitialiser():
+
+# Sourcery.ai Is this true
+class RoiInitialiser:
     """Class to hold the draw ROI features"""
-    def set_up(self, rois, dataset_rtss,signal_roi_drawn,close_window_signal):
+
+    def set_up(self, rois, dataset_rtss, signal_roi_drawn, close_window_signal):
         self.signal_roi_drawn = signal_roi_drawn
         self.close_window_signal = close_window_signal
         self.dataset_rtss = dataset_rtss
@@ -29,11 +31,11 @@ class RoiInitialiser():
         Handles the event of the zoom in button
         Parms : None
         Return : None
-        
+
         """
         self.zoom_variable *= 1.05
         self.apply_zoom()
-    
+
     def onZoomOutClicked(self):
         """
         Handles the event of the zoom out button
@@ -52,7 +54,7 @@ class RoiInitialiser():
         self.view.setTransform(QtGui.QTransform().scale(self.zoom_variable, self.zoom_variable))
         z = self.zoom_variable * 100
         self.label_zoom.setText(f"Zoom: {z:.2f}%")
-    
+
     def transect_handler(self):
         """
         Handles the transect button
@@ -61,6 +63,7 @@ class RoiInitialiser():
         """
         self.canvas_labal.setCursor(Qt.ArrowCursor)
         self.canvas_labal.set_tool(4)
+
     def close_window(self):
         """
         Closes the window
@@ -93,7 +96,7 @@ class RoiInitialiser():
         # Initalises the calsses
         self.scroller = ScrollWheel(self.display_pixmaps)
         self.scroller.valueChanged.connect(self.change_image)
-        
+
         # 1) Scene on the view
         self.scene = QtWidgets.QGraphicsScene(self)
         self.label_image_id = QtWidgets.QLabel()
@@ -103,7 +106,6 @@ class RoiInitialiser():
         self.label_zoom = QtWidgets.QLabel()
         self.label_patient_pos = QtWidgets.QLabel()
         self.current_roi = QtWidgets.QLabel()
-        
 
         # 2) Base image item
         self.image = self.display_pixmaps[self.scroller.value()]
@@ -112,8 +114,8 @@ class RoiInitialiser():
 
         self.image_item.setZValue(0)
         self.scene.addItem(self.image_item)
-        self.scene.setSceneRect(QtCore.QRectF(QtCore.QPointF(0,0), self.image.size()))
-        self.canvas_labal = CanvasLabel(self.pen,self.scroller,self.dataset_rtss)
+        self.scene.setSceneRect(QtCore.QRectF(QtCore.QPointF(0, 0), self.image.size()))
+        self.canvas_labal = CanvasLabel(self.pen, self.scroller, self.dataset_rtss)
         self.scene.addItem(self.canvas_labal)
         self.scene.setSceneRect(self.image_item.boundingRect())
 
@@ -150,24 +152,24 @@ class RoiInitialiser():
         grid.setContentsMargins(8, 8, 8, 8)
         grid.setHorizontalSpacing(0)
         grid.setVerticalSpacing(0)
-       # build the four corners as stacks
-        top_left     = self.make_stack(self.label_image_id, self.label_image_pos, align=Qt.AlignLeft  | Qt.AlignTop)
-        top_right    = self.make_stack(self.label_wl ,align=Qt.AlignRight | Qt.AlignTop)
-        middle       = self.make_stack(self.current_roi, align=Qt.AlignCenter|Qt.AlignTop)
-        bottom_left  = self.make_stack(self.label_image_size, self.label_zoom,    align=Qt.AlignLeft  | Qt.AlignBottom)
+        # build the four corners as stacks
+        top_left = self.make_stack(self.label_image_id, self.label_image_pos, align=Qt.AlignLeft | Qt.AlignTop)
+        top_right = self.make_stack(self.label_wl, align=Qt.AlignRight | Qt.AlignTop)
+        middle = self.make_stack(self.current_roi, align=Qt.AlignCenter | Qt.AlignTop)
+        bottom_left = self.make_stack(self.label_image_size, self.label_zoom, align=Qt.AlignLeft | Qt.AlignBottom)
         bottom_right = self.make_stack(self.label_patient_pos, align=Qt.AlignRight | Qt.AlignBottom)
         # if you had bottom-right items, create another stack; here we have only two per side
 
         # place stacks into a 3x3 grid (corners only)
-        grid.addWidget(top_left,     0, 0, Qt.AlignLeft  | Qt.AlignTop)
-        grid.addWidget(top_right,    0, 2, Qt.AlignRight | Qt.AlignTop)
-        grid.addWidget(middle , 0 , 1 , Qt.AlignCenter|Qt.AlignTop)
-        grid.addWidget(bottom_left,  2, 0, Qt.AlignLeft  | Qt.AlignBottom)
-        grid.addWidget(bottom_right,  2, 2, Qt.AlignRight  | Qt.AlignBottom)
+        grid.addWidget(top_left, 0, 0, Qt.AlignLeft | Qt.AlignTop)
+        grid.addWidget(top_right, 0, 2, Qt.AlignRight | Qt.AlignTop)
+        grid.addWidget(middle, 0, 1, Qt.AlignCenter | Qt.AlignTop)
+        grid.addWidget(bottom_left, 2, 0, Qt.AlignLeft | Qt.AlignBottom)
+        grid.addWidget(bottom_right, 2, 2, Qt.AlignRight | Qt.AlignBottom)
 
         # make the CENTER row/column absorb space to push corners apart
         grid.setRowStretch(0, 0)
-        grid.setRowStretch(1, 1)   # middle row expands
+        grid.setRowStretch(1, 1)  # middle row expands
         grid.setRowStretch(2, 0)
 
         grid.setColumnStretch(0, 0)
@@ -180,7 +182,6 @@ class RoiInitialiser():
         # Keep HUD sized when the view resizes
         self.view.viewport().installEventFilter(self)
         self.update_metadata()
-        
 
         self.left_label = LeftPannel(self, self.pen, self.canvas_labal)
         # Add the left panel(button box) to the layout
@@ -202,19 +203,18 @@ class RoiInitialiser():
         self._toolbar.update_cursor_size.connect(self.left_label.update_cursor)
         self.left_label.roi_name_emit.connect(self.canvas_labal.set_roi_name)
 
-    def make_stack(self,*widgets, align=Qt.AlignLeft | Qt.AlignTop):
+    def make_stack(self, *widgets, align=Qt.AlignLeft | Qt.AlignTop):
         w = QtWidgets.QWidget(self._hud)
         w.setAttribute(QtCore.Qt.WA_TransparentForMouseEvents, True)
         lay = QtWidgets.QVBoxLayout(w)
         lay.setContentsMargins(0, 0, 0, 0)  # no extra padding around the stack
-        lay.setSpacing(4)                   # small gap BETWEEN labels (tweak to taste)
+        lay.setSpacing(4)  # small gap BETWEEN labels (tweak to taste)
         for lbl in widgets:
             lbl.setSizePolicy(QtWidgets.QSizePolicy.Minimum, QtWidgets.QSizePolicy.Minimum)
             # optional: compact pill style
             lbl.setStyleSheet("color: white; background: rgba(0,0,0,90); padding: 2px 6px; border-radius: 4px;")
             lay.addWidget(lbl, 0, align)
         return w
-
 
     def build_toolbar(self) -> QtWidgets.QToolBar:
         """
@@ -234,7 +234,7 @@ class RoiInitialiser():
         i = len(pixmaps)
         for j in range(i):
             self.display_pixmaps.append(pixmaps[j])
-            
+
     def change_image(self, v):
         """
         Changes the image (patient image) according to the value
@@ -255,35 +255,30 @@ class RoiInitialiser():
 
         # Set margin for axial view
 
-
         # Information to display
-        self.current_slice_number = dataset['InstanceNumber'].value
+        self.current_slice_number = dataset["InstanceNumber"].value
         total_slices = len(self.p.get("pixmaps_axial"))
-        row_img = dataset['Rows'].value
-        col_img = dataset['Columns'].value
+        row_img = dataset["Rows"].value
+        col_img = dataset["Columns"].value
         window = self.p.get("window")
         level = self.p.get("level")
-        slice_pos = dataset['ImagePositionPatient'].value[2]
+        slice_pos = dataset["ImagePositionPatient"].value[2]
 
-        if hasattr(dataset, 'PatientPosition'):
-            patient_pos = dataset['PatientPosition'].value
-            self.label_patient_pos.setText(
-                "Patient Position: %s" % (str(patient_pos)))
+        if hasattr(dataset, "PatientPosition"):
+            patient_pos = dataset["PatientPosition"].value
+            self.label_patient_pos.setText("Patient Position: %s" % (str(patient_pos)))
 
         # Update labels
-        self.label_image_id.setText(
-            "Image: %s / %s" % (str(self.current_slice_number), str(total_slices)))
+        self.label_image_id.setText("Image: %s / %s" % (str(self.current_slice_number), str(total_slices)))
         self.label_image_pos.setText("Position: %s mm" % (str(slice_pos)))
         self.label_wl.setText("W/L: %s/%s" % (str(window), str(level)))
-        self.label_image_size.setText(
-            "Image Size: %sx%spx" % (str(row_img), str(col_img)))
+        self.label_image_size.setText("Image Size: %sx%spx" % (str(row_img), str(col_img)))
         z = self.zoom_variable * 100
         self.label_zoom.setText(f"Zoom: {z:.2f}%")
         if self.canvas_labal.roi_name is None:
-             self.current_roi.setText("No ROI Selected")
+            self.current_roi.setText("No ROI Selected")
         else:
-             self.current_roi.setText(self.canvas_labal.roi_name)
-       
+            self.current_roi.setText(self.canvas_labal.roi_name)
 
     def copy_roi(self):
         """
@@ -302,10 +297,13 @@ class RoiInitialiser():
         Parm : None
         Return : None
         """
-        self.multi_window = multiPopUp(self.scroller.maximum(), self.scroller.value(),
-                                          self._toolbar.opasity_value_num,
-                                           self._toolbar.pixel_range_max,
-                                           self._toolbar.pixel_range_min)
+        self.multi_window = multiPopUp(
+            self.scroller.maximum(),
+            self.scroller.value(),
+            self._toolbar.opasity_value_num,
+            self._toolbar.pixel_range_max,
+            self._toolbar.pixel_range_min,
+        )
         self.multi_window.contour_number.connect(self.canvas_labal.multi_layer_commit)
         self.multi_window.max_range_signal.connect(self._toolbar.update_pixel_max)
         self.multi_window.min_range_signal.connect(self._toolbar.update_pixel_min)
@@ -318,19 +316,17 @@ class RoiInitialiser():
         Parm : None
         Return : None
         """
-        QtWidgets.QMessageBox.information(self, "No ROI instance selected",
-                    "Please ensure you have selected your ROI instance before saving.")
-        
-    @Slot(pydicom.Dataset,str)
-    def saved_roi_drawing(self,v,name):
+        QtWidgets.QMessageBox.information(
+            self, "No ROI instance selected", "Please ensure you have selected your ROI instance before saving."
+        )
+
+    @Slot(pydicom.Dataset, str)
+    def saved_roi_drawing(self, v, name):
         """
         Emits the saved roi drawing
-        Parm 
+        Parm
         pydicom.Dataset : v
         str : name
         Return : None
         """
-        self.signal_roi_drawn.emit((v,{"draw": name}))
-        
-
-        
+        self.signal_roi_drawn.emit((v, {"draw": name}))

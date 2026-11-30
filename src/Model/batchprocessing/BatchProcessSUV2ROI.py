@@ -10,22 +10,16 @@ class BatchProcessSUV2ROI(BatchProcess):
     This class handles batch processing for the ISO2ROI process.
     Inherits from the BatchProcess class.
     """
+
     # Allowed classes for SUV2ROI
     allowed_classes = {
         # PET Image
-        "1.2.840.10008.5.1.4.1.1.128": {
-            "name": "pet",
-            "sliceable": True
-        },
+        "1.2.840.10008.5.1.4.1.1.128": {"name": "pet", "sliceable": True},
         # RT Structure Set
-        "1.2.840.10008.5.1.4.1.1.481.3": {
-            "name": "rtss",
-            "sliceable": False
-        }
+        "1.2.840.10008.5.1.4.1.1.481.3": {"name": "rtss", "sliceable": False},
     }
 
-    def __init__(self, progress_callback, interrupt_flag, patient_files,
-                 patient_weight):
+    def __init__(self, progress_callback, interrupt_flag, patient_files, patient_weight):
         """
         Class initialiser function.
         :param progress_callback: A signal that receives the current
@@ -36,13 +30,11 @@ class BatchProcessSUV2ROI(BatchProcess):
         :param patient_weight: Weight of the patient in grams.
         """
         # Call the parent class
-        super(BatchProcessSUV2ROI, self).__init__(progress_callback,
-                                                  interrupt_flag,
-                                                  patient_files)
+        super(BatchProcessSUV2ROI, self).__init__(progress_callback, interrupt_flag, patient_files)
 
         # Set class variables
         self.patient_dict_container = PatientDictContainer()
-        self.required_classes = ['pet']
+        self.required_classes = ["pet"]
         self.ready = self.load_images(patient_files, self.required_classes)
         self.patient_weight = patient_weight
 
@@ -75,8 +67,7 @@ class BatchProcessSUV2ROI(BatchProcess):
 
         # Check if the dataset is complete
         self.progress_callback.emit(("Checking dataset...", 40))
-        dataset_complete = ImageLoading.is_dataset_dicom_rt(
-            self.patient_dict_container.dataset)
+        dataset_complete = ImageLoading.is_dataset_dicom_rt(self.patient_dict_container.dataset)
 
         # Create SUV2ROI object
         suv2roi = SUV2ROI()

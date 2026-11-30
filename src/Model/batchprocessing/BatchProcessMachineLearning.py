@@ -1,9 +1,7 @@
 from src.Model.batchprocessing.BatchProcess import BatchProcess
 from src.Model.PatientDictContainer import PatientDictContainer
-from src.Model.batchprocessing.batchprocessingMachineLearning.\
-    Preprocessing import Preprocessing
-from src.Model.batchprocessing.batchprocessingMachineLearning.\
-    MachineLearningTrainingStage import MlModeling
+from src.Model.batchprocessing.batchprocessingMachineLearning.Preprocessing import Preprocessing
+from src.Model.batchprocessing.batchprocessingMachineLearning.MachineLearningTrainingStage import MlModeling
 import logging
 
 
@@ -13,8 +11,7 @@ class BatchProcessMachineLearning(BatchProcess):
     process. Inherits from the BatchProcessing class.
     """
 
-    def __init__(self, progress_callback, interrupt_flag,
-                 options, clinical_data_path, dvh_data_path, pyrad_data_path):
+    def __init__(self, progress_callback, interrupt_flag, options, clinical_data_path, dvh_data_path, pyrad_data_path):
         """
         Class initialiser function.
         :param progress_callback: A signal that receives the current
@@ -27,9 +24,7 @@ class BatchProcessMachineLearning(BatchProcess):
         :param pyrad_data_path: pyradiomics path to file.
         """
         # Call the parent class
-        super(BatchProcessMachineLearning, self).__init__(progress_callback,
-                                                          interrupt_flag,
-                                                          options)
+        super(BatchProcessMachineLearning, self).__init__(progress_callback, interrupt_flag, options)
 
         # Set class variables
         self.patient_dict_container = PatientDictContainer()
@@ -70,11 +65,13 @@ class BatchProcessMachineLearning(BatchProcess):
         self.progress_callback.emit(("Writing results...", 80))
 
         if self.run_model_accept is not None:
-            self.summary = "Failed Machine learning Process.\n" \
-                           "Your Dataset is too small.\n" \
-                           "According to DVH and Pyradiomics Datasets" \
-                           "found less than 2 cross IDs:\n" \
-                           f"{self.preprocessing.permission_ids}"
+            self.summary = (
+                "Failed Machine learning Process.\n"
+                "Your Dataset is too small.\n"
+                "According to DVH and Pyradiomics Datasets"
+                "found less than 2 cross IDs:\n"
+                f"{self.preprocessing.permission_ids}"
+            )
         else:
             self.summary = "Complete Machine learning Process"
 
@@ -103,24 +100,19 @@ class BatchProcessMachineLearning(BatchProcess):
             path_clinical_data=self.clinical_data_path,
             path_pyr_data=self.pyrad_data_path,
             path_dvh_data=self.dvh_data_path,
-            column_names=self.machine_learning_options['features'],
-            type_column=self.machine_learning_options['type'],
-            target=self.machine_learning_options['target'],
-            rename_values=self.machine_learning_options['renameValues']
+            column_names=self.machine_learning_options["features"],
+            type_column=self.machine_learning_options["type"],
+            target=self.machine_learning_options["target"],
+            rename_values=self.machine_learning_options["renameValues"],
         )
         if self.preprocessing.check_preprocessing_data():
-            self.X_train, self.X_test, self.y_train, self.y_test =\
-                self.preprocessing.prepare_for_ml()
-            self.params =\
-                self.preprocessing.get_params_clinical_data()
-            self.scaling =\
-                self.preprocessing.scaling
-            self.machine_learning_options['features'] =\
-                self.preprocessing.column_names
+            self.X_train, self.X_test, self.y_train, self.y_test = self.preprocessing.prepare_for_ml()
+            self.params = self.preprocessing.get_params_clinical_data()
+            self.scaling = self.preprocessing.scaling
+            self.machine_learning_options["features"] = self.preprocessing.column_names
             self.X_train_for_confusion_matrix = self.preprocessing.x_train_for_confusion_matrix
             self.y_train_for_confusion_matrix = self.preprocessing.y_train_for_confusion_matrix
-        self.run_model_accept =\
-            self.preprocessing.permission
+        self.run_model_accept = self.preprocessing.permission
 
     def run_model(self):
         """
@@ -138,8 +130,9 @@ class BatchProcessMachineLearning(BatchProcess):
                 self.y_test,
                 self.preprocessing.target,
                 self.preprocessing.type_column,
-                tuning=self.machine_learning_options['tune'],
-                permission=self.run_model_accept)
+                tuning=self.machine_learning_options["tune"],
+                permission=self.run_model_accept,
+            )
 
             self.run_ml.run_model()
             self.ml_model = self.run_ml
@@ -147,4 +140,4 @@ class BatchProcessMachineLearning(BatchProcess):
             self.machine_learning_options.update(self.run_ml.accuracy)
 
         else:
-            logging.debug('Failed Run Ml Model')
+            logging.debug("Failed Run Ml Model")

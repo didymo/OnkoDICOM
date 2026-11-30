@@ -11,13 +11,11 @@ class BatchProcessFMAID2ROIName(BatchProcess):
     This class handles batch processing for the FMA ID to ROI name process.
     Inherits from the BatchProcess class.
     """
+
     # Allowed classes for ROI Name Cleaning
     allowed_classes = {
         # RT Structure Set
-        "1.2.840.10008.5.1.4.1.1.481.3": {
-            "name": "rtss",
-            "sliceable": False
-        }
+        "1.2.840.10008.5.1.4.1.1.481.3": {"name": "rtss", "sliceable": False}
     }
 
     def __init__(self, progress_callback, interrupt_flag, patient_files):
@@ -30,12 +28,10 @@ class BatchProcessFMAID2ROIName(BatchProcess):
         :param patient_files: List of patient files.
         """
         # Call the parent class
-        super(BatchProcessFMAID2ROIName, self).__init__(progress_callback,
-                                                        interrupt_flag,
-                                                        patient_files)
+        super(BatchProcessFMAID2ROIName, self).__init__(progress_callback, interrupt_flag, patient_files)
 
         # Set class variables
-        self.required_classes = ['rtss']
+        self.required_classes = ["rtss"]
         self.organ_names = {}
         self.fma_ids = []
         self.ready = self.load_images(patient_files, self.required_classes)
@@ -61,18 +57,18 @@ class BatchProcessFMAID2ROIName(BatchProcess):
             self.summary = "ROI_NO_FMA"
             return False
 
-        # Convert FMA ID to ROI name 
-        rtss = self.patient_dict_container.dataset['rtss']
+        # Convert FMA ID to ROI name
+        rtss = self.patient_dict_container.dataset["rtss"]
         total = 0
         progress = 40
-        step = 50/len(roi_names)
+        step = 50 / len(roi_names)
         for fmaid in roi_names:
             self.progress_callback.emit(("Renaming FMAs...", progress))
             progress += step
             rtss = self.rename(rtss, fmaid, self.organ_names[fmaid])
             total += 1
 
-        rtss.save_as(self.patient_dict_container.filepaths['rtss'])
+        rtss.save_as(self.patient_dict_container.filepaths["rtss"])
 
         # Set the summary to be the number of ROIs modified and return
         self.summary = "FMA_ID_" + str(total)
@@ -86,14 +82,14 @@ class BatchProcessFMAID2ROIName(BatchProcess):
         # Get organ names and FMA IDs if they have not been populated
         if not self.fma_ids:
             # Get standard organ names
-            with open(data_path('organName.csv'), 'r') as f:
+            with open(data_path("organName.csv"), "r") as f:
                 csv_input = csv.reader(f)
                 header = next(f)  # Ignore the "header" of the column
                 for row in csv_input:
                     self.fma_ids.append(row[1])
                     self.organ_names[row[1]] = row[0]
 
-        rtss = self.patient_dict_container.dataset['rtss']
+        rtss = self.patient_dict_container.dataset["rtss"]
         rois = []
         # Loop through each ROI in the RT Struct
         for i in range(len(rtss.StructureSetROISequence)):

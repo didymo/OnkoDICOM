@@ -14,10 +14,10 @@ def _fake_windll(calls):
     Without declared argtypes, ctypes passes a str as a wide string and
     refuses anything else (a Path included) with ctypes.ArgumentError.
     """
+
     def set_file_attributes_w(path, attributes):
         if not isinstance(path, str):
-            raise ctypes.ArgumentError(
-                "argument 1: TypeError: Don't know how to convert parameter 1")
+            raise ctypes.ArgumentError("argument 1: TypeError: Don't know how to convert parameter 1")
         calls.append((path, attributes))
         return 1
 
@@ -30,18 +30,14 @@ def test_first_run_on_windows_creates_and_hides_dir(tmp_path, monkeypatch):
     directory is created and marked hidden instead of raising."""
     calls = []
     # Restore the session's hidden-dir env var when the test ends.
-    monkeypatch.setenv('USER_ONKODICOM_HIDDEN',
-                       os.environ.get('USER_ONKODICOM_HIDDEN', ''))
-    monkeypatch.setattr(configuration_module.Path, 'home',
-                        classmethod(lambda cls: tmp_path))
-    monkeypatch.setattr(configuration_module.platform, 'system',
-                        lambda: 'Windows')
-    monkeypatch.setattr(configuration_module.ctypes, 'windll',
-                        _fake_windll(calls), raising=False)
+    monkeypatch.setenv("USER_ONKODICOM_HIDDEN", os.environ.get("USER_ONKODICOM_HIDDEN", ""))
+    monkeypatch.setattr(configuration_module.Path, "home", classmethod(lambda cls: tmp_path))
+    monkeypatch.setattr(configuration_module.platform, "system", lambda: "Windows")
+    monkeypatch.setattr(configuration_module.ctypes, "windll", _fake_windll(calls), raising=False)
 
-    set_up_hidden_dir('.OnkoDICOM')
+    set_up_hidden_dir(".OnkoDICOM")
 
-    hidden = tmp_path / '.OnkoDICOM'
+    hidden = tmp_path / ".OnkoDICOM"
     assert hidden.is_dir()
-    assert os.environ['USER_ONKODICOM_HIDDEN'] == str(hidden)
+    assert os.environ["USER_ONKODICOM_HIDDEN"] == str(hidden)
     assert calls == [(str(hidden), FILE_ATTRIBUTE_HIDDEN)]

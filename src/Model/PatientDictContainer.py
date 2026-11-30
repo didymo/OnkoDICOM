@@ -12,6 +12,7 @@ Keyword arguments for DICOM-RT:
     num_points
     pixluts
 """
+
 from src.Model.Singleton import Singleton
 
 
@@ -53,7 +54,7 @@ class PatientDictContainer(metaclass=Singleton):
         :param kwargs: Any additional values that are required
             (e.g. rois, raw_dvh, raw_contour, etc)
         """
-        
+
         self.path = path
         self.dataset = dataset
         self.filepaths = filepaths
@@ -73,9 +74,7 @@ class PatientDictContainer(metaclass=Singleton):
         """
         :return: True if class is empty
         """
-        if self.path is not None or self.dataset is not None \
-                or self.filepaths is not None \
-                or self.additional_data is not None:
+        if self.path is not None or self.dataset is not None or self.filepaths is not None or self.additional_data is not None:
             return False
 
         return True

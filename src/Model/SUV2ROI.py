@@ -10,6 +10,7 @@ class SUV2ROI:
     """
     This class is for converting SUV levels to ROIs.
     """
+
     def __init__(self):
         self.patient_weight = None
         self.weight_over_dose = None
@@ -69,7 +70,7 @@ class SUV2ROI:
 
         for ds in dataset:
             if dataset[ds].SOPClassUID == "1.2.840.10008.5.1.4.1.1.128":
-                if 'CorrectedImage' in dataset[ds]:
+                if "CorrectedImage" in dataset[ds]:
                     if "ATTN" in dataset[ds].CorrectedImage:
                         dicom_files["PT CTAC"].append(dataset[ds])
                     else:
@@ -122,8 +123,7 @@ class SUV2ROI:
 
         # Return if CorrectedImage does not contain DECY, and
         # decay correction is not START
-        if (["DECY"] not in dataset.CorrectedImage) and \
-                (dataset.DecayCorrection != "START"):
+        if (["DECY"] not in dataset.CorrectedImage) and (dataset.DecayCorrection != "START"):
             self.failure_reason = "DECY"
             return None
 
@@ -133,15 +133,12 @@ class SUV2ROI:
             return None
 
         # Get radiopharmaceutical information
-        radiopharmaceutical_info = \
-            dataset.RadiopharmaceuticalInformationSequence[0]
+        radiopharmaceutical_info = dataset.RadiopharmaceuticalInformationSequence[0]
 
         # Calculate patient weight divided by total dose once
         if self.weight_over_dose is None:
-            radionuclide_total_dose = \
-                radiopharmaceutical_info['RadionuclideTotalDose'].value
-            self.weight_over_dose = \
-                self.patient_weight / radionuclide_total_dose
+            radionuclide_total_dose = radiopharmaceutical_info["RadionuclideTotalDose"].value
+            self.weight_over_dose = self.patient_weight / radionuclide_total_dose
 
         # Get rescale slope and intercept
         rescale_slope = dataset.RescaleSlope
@@ -151,8 +148,7 @@ class SUV2ROI:
         pixel_array = dataset.pixel_array
 
         # Convert Bq/ml to SUV
-        suv = (pixel_array * rescale_slope + rescale_intercept) \
-            * self.weight_over_dose
+        suv = (pixel_array * rescale_slope + rescale_intercept) * self.weight_over_dose
 
         # Return SUV data
         return suv
@@ -224,7 +220,7 @@ class SUV2ROI:
         # Loop through each SUV level
         item_count = len(contours)
         current_progress = 60
-        progress_increment = round((95 - 60)/item_count)
+        progress_increment = round((95 - 60) / item_count)
         for item in contours:
             # Delete ROI if it already exists to recreate it
             if item in existing_rois:
@@ -261,8 +257,7 @@ class SUV2ROI:
                     # Loop through every point in the contour
                     for point in contours[item][i][1][j]:
                         # Convert pixel coordinates to RCS points
-                        rcs_pixels = ROI.pixel_to_rcs(pixlut, round(point[1]),
-                                                      round(point[0]))
+                        rcs_pixels = ROI.pixel_to_rcs(pixlut, round(point[1]), round(point[0]))
                         # Append RCS points to the single array
                         single_array[j].append(rcs_pixels[0])
                         single_array[j].append(rcs_pixels[1])
@@ -270,11 +265,8 @@ class SUV2ROI:
 
                 # Create the ROI(s)
                 for array in single_array:
-                    rtss = ROI.create_roi(dataset_rtss, item,
-                                          [{'coords': array, 'ds': dataset}],
-                                          "")
+                    rtss = ROI.create_roi(dataset_rtss, item, [{"coords": array, "ds": dataset}], "")
 
                     # Save the updated rtss
                     patient_dict_container.set("dataset_rtss", rtss)
-                    patient_dict_container.set("rois",
-                                               ImageLoading.get_roi_info(rtss))
+                    patient_dict_container.set("rois", ImageLoading.get_roi_info(rtss))

@@ -9,8 +9,8 @@ from src.Model.Configuration import Configuration
 
 @pytest.fixture(scope="session", autouse=True)
 def init_first_time_window_config(request):
-    configuration = Configuration('TestFirstTimeWelcomeWindow.db')
-    db_file_path = Path(os.environ['USER_ONKODICOM_HIDDEN']).joinpath('TestFirstTimeWelcomeWindow.db')
+    configuration = Configuration("TestFirstTimeWelcomeWindow.db")
+    db_file_path = Path(os.environ["USER_ONKODICOM_HIDDEN"]).joinpath("TestFirstTimeWelcomeWindow.db")
     configuration.set_db_file_path(db_file_path)
 
     def tear_down():
@@ -24,12 +24,21 @@ def test_first_time_welcome_window(qtbot, tmpdir, init_first_time_window_config)
     first_time_welcome_window = FirstTimeWelcomeWindow()
     first_time_welcome_window.show()
     qtbot.addWidget(first_time_welcome_window)
-    db_file_path = Path(os.environ['USER_ONKODICOM_HIDDEN']).joinpath('TestFirstTimeWelcomeWindow.db')
+    db_file_path = Path(os.environ["USER_ONKODICOM_HIDDEN"]).joinpath("TestFirstTimeWelcomeWindow.db")
 
     assert first_time_welcome_window.first_time_welcome_message_label.text() == "Welcome to OnkoDICOM!"
-    assert first_time_welcome_window.first_time_welcome_message_slogan.text() == "OnkoDICOM - the solution for producing data for analysis from your oncology plans and scans."
-    assert first_time_welcome_window.first_time_welcome_default_dir_prompt.text() == "Choose the path of the default directory containing all DICOM files:"
-    assert first_time_welcome_window.first_time_welcome_input_box.placeholderText() == "Enter DICOM Files Path (For example, C:\\path\\to\\your\\DICOM\\Files)"
+    assert (
+        first_time_welcome_window.first_time_welcome_message_slogan.text()
+        == "OnkoDICOM - the solution for producing data for analysis from your oncology plans and scans."
+    )
+    assert (
+        first_time_welcome_window.first_time_welcome_default_dir_prompt.text()
+        == "Choose the path of the default directory containing all DICOM files:"
+    )
+    assert (
+        first_time_welcome_window.first_time_welcome_input_box.placeholderText()
+        == "Enter DICOM Files Path (For example, C:\\path\\to\\your\\DICOM\\Files)"
+    )
     assert first_time_welcome_window.first_time_welcome_choose_button.text() == "Choose"
     assert first_time_welcome_window.save_dir_button.text() == "Confirm"
     assert first_time_welcome_window.skip_button.text() == "Skip"
@@ -48,15 +57,14 @@ def test_first_time_welcome_window(qtbot, tmpdir, init_first_time_window_config)
     qtbot.mouseClick(first_time_welcome_window.save_dir_button, QtCore.Qt.LeftButton)
 
     # Create temp csv
-    csv_path = Path.cwd().joinpath('test', 'testdata', 'temp.csv')
+    csv_path = Path.cwd().joinpath("test", "testdata", "temp.csv")
     with open(csv_path, "w") as file:
         file.write("test")
         file.close()
 
     # Test with directory box filled
     qtbot.keyClicks(first_time_welcome_window.first_time_welcome_input_box, str(tmpdir))
-    qtbot.keyClicks(first_time_welcome_window.clinical_data_csv_input_box,
-                    str(csv_path))
+    qtbot.keyClicks(first_time_welcome_window.clinical_data_csv_input_box, str(csv_path))
     with qtbot.waitSignal(first_time_welcome_window.go_next_window, raising=True):
         qtbot.mouseClick(first_time_welcome_window.save_dir_button, QtCore.Qt.LeftButton)
 
