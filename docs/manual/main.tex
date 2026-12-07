@@ -1,0 +1,166 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  My documentation report
+%  Objetive: Explain what I did and how, so someone can continue with the investigation
+%
+% Important note:
+% Chapter heading images should have a 2:1 width:height ratio,
+% e.g. 920px width and 460px height.
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%----------------------------------------------------------------------------------------
+%	PACKAGES AND OTHER DOCUMENT CONFIGURATIONS
+%----------------------------------------------------------------------------------------
+
+\documentclass[11pt,fleqn]{book} % Default font size and left-justified equations
+
+\usepackage[top=3cm,bottom=3cm,left=3.2cm,right=3.2cm,headsep=10pt,letterpaper]{geometry} % Page margins
+
+\usepackage{xcolor,lipsum} % Required for specifying colors by name
+% RBG 78, 42, 123 is OnkDICOM dark purple
+\definecolor{ocre}{RGB}{78, 42, 123}
+%\definecolor{lightgray}{RGB}{229,229,229} 
+\definecolor{lightgray}{rgb}{0.83, 0.83, 0.83}
+% Font Settings
+\usepackage{avant} % Use the Avantgarde font for headings
+%\usepackage{times} % Use the Times font for headings
+\usepackage{mathptmx} % Use the Adobe Times Roman as the default text font together with math symbols from the Sym­bol, Chancery and Com­puter Modern fonts
+
+\usepackage{microtype} % Slightly tweak font spacing for aesthetics
+\usepackage[utf8]{inputenc} % Required for including letters with accents
+\usepackage[T1]{fontenc} % Use 8-bit encoding that has 256 glyphs
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage[export]{adjustbox}
+\usepackage{wrapfig}
+\usepackage{hyperref}
+\usepackage{color}
+
+
+
+% MATHS PACKAGE
+\usepackage{amsmath,tikz}
+\usetikzlibrary{matrix}
+\newcommand*{\horzbar}{\rule[0.05ex]{2.5ex}{0.5pt}}
+\usepackage{calc}
+
+% VERBATIM PACKAGE
+%\usepackage{verbatim}
+
+% Bibliography
+\usepackage[style=alphabetic,sorting=nyt,sortcites=true,autopunct=true,babel=hyphen,hyperref=true,abbreviate=false,backref=true,backend=biber]{biblatex}
+\addbibresource{bibliography.bib} % BibTeX bibliography file
+\defbibheading{bibempty}{}
+
+\input{structure} % Insert the commands.tex file which contains the majority of the structure behind the template
+
+\begin{document}
+
+\let\cleardoublepage\clearpage
+
+%----------------------------------------------------------------------------------------
+%	TITLE PAGE
+%----------------------------------------------------------------------------------------
+
+\begingroup
+\thispagestyle{empty}
+\AddToShipoutPicture*{\put(0,0){\includegraphics[scale=1.03]{Pictures/CoverPage.png}}} % Image background
+\centering
+\vspace*{7cm}
+\par\normalfont\fontsize{45}{45}\sffamily\selectfont
+\textbf{OnkoDICOM\\ 2025} \\
+\vspace*{2.5cm}
+\par\normalfont\fontsize{25}{25}\sffamily\selectfont
+\textbf{User Manual}\\
+\vspace*{2.5cm}
+An Open Source Program \\ to support Radiation Oncology \\ Radiomics \& Imaging Research \\
+{\LARGE }\par % Book title
+%\vspace*{1cm}
+%{\Huge Alexis Andrew Miller}\par % Author name
+\endgroup
+
+%----------------------------------------------------------------------------------------
+%	COPYRIGHT PAGE
+%----------------------------------------------------------------------------------------
+
+\newpage
+~\vfill
+\thispagestyle{empty}
+
+%\noindent Copyright \copyright\ 2014 Andrea Hidalgo\\ % Copyright notice
+
+\noindent \textsc{\copyright OnkoDICOM.2025}\\
+
+\noindent A collaborative project between Prof. Andrew Miller (Illawarra Cancer Care Centre), Mr Ashley Maher (DidymoDesigns LLC), Dr Stuart Swerdloff (SJS Targeted Solutions Limited) and Computer Science students of the University of Wollongong Australia.\\ % License information
+
+\noindent Home page: \href{https://onkodicom.com.au/}{https://onkodicom.com.au/} \\
+\noindent Project page: \href{https://github.com/didymo/OnkoDICOM}{https://github.com/didymo/OnkoDICOM} \\
+
+\noindent \textit{Published \today} % Printing/edition date
+
+%----------------------------------------------------------------------------------------
+%	TABLE OF CONTENTS
+%----------------------------------------------------------------------------------------
+
+\chapterimage{OnkoDICOM.page.png} % heading image
+
+\pagestyle{empty} % No headers
+
+\renewcommand\contentsname{Table of Contents}
+%\renewcommand{\bibname}{Bibliography}
+\tableofcontents% Print the table of contents itself
+
+%\cleardoublepage % Forces the first chapter to start on an odd page so it's on the right
+
+\pagestyle{fancy} % Print headers again
+
+%----------------------------------------------------------------------------------------
+%	CHAPTERS
+%----------------------------------------------------------------------------------------
+%\chapterimage[width=210mm]{OnkoDICOM.page.png} % Chapter heading image
+%Supporters of the OnkoDICOM Project
+\newpage
+\noindent
+\includegraphics[width=15.3cm, height=21cm]{Lines.png} \newpage 
+\noindent
+\includegraphics[width=15.3cm, height=21cm]{Lines.png} \newpage 
+
+%\chapterimage[width=210mm]{OnkoDICOM.page.png} % Chapter heading image
+
+\include{Chapters/01.Introduction}
+\include{Chapters/02.OnkoDICOM}
+\include{Chapters/03.SuggestedUse}
+\include{Chapters/04.IndividualOnkoDICOM_part1}
+\include{Chapters/05.IndividualOnkoDICOM_part2a}
+\include{Chapters/05.IndividualOnkoDICOM_part2b}
+\include{Chapters/05.IndividualOnkoDICOM_part2c}
+\include{Chapters/06.IndividualOnkoDICOM_part3}
+\include{Chapters/07.IndividualOnkoDICOM_part4}
+\include{Chapters/09.MultipleOnkoDICOM}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newpage
+
+\section{Notes}
+\includegraphics[width=16cm, height=21cm]{Lines.png} \newpage
+\includegraphics[width=16cm, height=21cm]{Lines.png} \newpage 
+\includegraphics[width=16cm, height=21cm]{Lines.png} \newpage 
+\includegraphics[width=16cm, height=21cm]{Lines.png} \newpage 
+\includegraphics[width=16cm, height=21cm]{Lines.png} \newpage 
+
+% ----------------------------------------------------------------------------------------
+% 	BIBLIOGRAPHY
+% ----------------------------------------------------------------------------------------
+
+%\begin{thebibliography}{9}
+%    \bibitem{1}
+%        Alain F.Zuur, Elena N.Ieno, 
+%        \emph{Mixed Effects and Extensions in Ecology with R}.
+%        Springer, 129-142, 2009.     
+%    \bibitem{2}
+%        Laird, N.M and Ware,J.H,
+%        \emph{Random effects models for longitudinal data}.
+%        Biometrics, Vol. 38, No. 4, 963-974, 1982.
+%\end{thebibliography}
+
+
+\end{document}

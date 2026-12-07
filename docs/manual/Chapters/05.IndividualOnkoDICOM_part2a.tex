@@ -1,0 +1,44 @@
+\section{Main Screen - Left Hand Vertical Window}
+
+\subsection{Structures Tab}
+
+The left vertical window contains three buttons at the bottom that allow the user to alter ROIs. After manipulating ROIs, the new ROIs need to be saved into the RTSTRUCT file using the last icon on the right.\\
+
+\includegraphics[height=8cm,frame]{Pictures/OnkoDICOM.MainWindow.ROI.png}\\
+
+\noindent The left hand vertical window lists the ROIs found in the RTSTRUCT file. Any non-standard name will be coloured red. \\ \newline
+If the user desires to use a standard name beginning with `LN\underline{ }' for all contours of lymph node regions, the prefix can be added to \textbf{Add-On Options | Standard Volume Names}.
+
+\newpage
+
+Within this window, the ROI name can be altered to a Standard Name with a right click. A [Central image], after which one of the options can be selected or the Rename option can be selected to choose another name by typing or from the list provided.\\
+
+\includegraphics[height=8cm,frame]{Pictures/OnkoDICOM.MainWindow.ROI.png} \hspace{0.5cm}
+\includegraphics[height=8cm,frame]{Pictures/OnkoDICOM.MainWindow.ROI.01.png}  \hspace{0.5cm}
+\includegraphics[height=8cm,frame]{Pictures/OnkoDICOM.MainWindow.ROI.02.png}\\
+
+At the bottom of the window are three buttons, to Manipulate, Delete or Create ROIs. These functions are described later.
+
+\subsection{Manipulate ROI}
+    This function uses existing ROIs to create new ROIs by manipulating 2 ROIs:
+    \begin{itemize}
+        \item union (e.g., Lung\underline{ }R + Lung\underline{ }L = Lungs)
+        \item intersection (e.g., region of PTV overlapping with OAR = OTV)
+        \item exclusion\ldots
+    \end{itemize}
+    or by using a single ROI:
+    \begin{itemize}
+        \item expansion
+        \item contraction
+        \item inner rind (based on the ROI line)
+        \item outer rind (based on the ROI line)
+    \end{itemize}
+    
+\subsection{Delete ROI}
+    The Delete ROI button opens a new screen with all of the existing ROIs on the left in a green column. Any selected ROI can be moved to the red column on the right and then deleted, after an additional confirmation.\\
+    
+    \includegraphics[height=8cm,frame]{Pictures/OnkoDICOM.MainWindow.ROI.Delete.png} \\
+    
+    \includegraphics[height=8cm,frame]{Pictures/OnkoDICOM.MainWindow.ROI.Delete.2.png}
+
+
