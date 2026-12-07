@@ -98,69 +98,52 @@ class MachineLearningOptions(QtWidgets.QWidget):
         # Get the stylesheet
         stylesheet: StyleSheetReader = StyleSheetReader()
 
-        label_clinical_data = QtWidgets.QLabel("Please choose the CSV file"
-                                               " location for Clinical Data:")
+        label_clinical_data = QtWidgets.QLabel("Please choose the CSV file location for Clinical Data:")
         label_clinical_data.setStyleSheet(stylesheet.get_stylesheet())
 
-        label_dvg = QtWidgets.QLabel("Please choose the CSV"
-                                     " file location for DVH Data:")
+        label_dvg = QtWidgets.QLabel("Please choose the CSV file location for DVH Data:")
         label_dvg.setStyleSheet(stylesheet.get_stylesheet())
 
-        label_pyrad = QtWidgets.QLabel("Please choose the CSV"
-                                       " file location for Pyradiomics Data:")
+        label_pyrad = QtWidgets.QLabel("Please choose the CSV file location for Pyradiomics Data:")
         label_pyrad.setStyleSheet(stylesheet.get_stylesheet())
 
-        self.directory_layout = \
-            QtWidgets.QFormLayout()
+        self.directory_layout = QtWidgets.QFormLayout()
 
         # Directory text box for clinical Data
-        self.directory_input_clinicalData = \
-            QtWidgets.QLineEdit("No file selected")
-        self.directory_input_clinicalData. \
-            setStyleSheet(stylesheet.get_stylesheet())
+        self.directory_input_clinicalData = QtWidgets.QLineEdit("No file selected")
+        self.directory_input_clinicalData.setStyleSheet(stylesheet.get_stylesheet())
         self.directory_input_clinicalData.setEnabled(False)
 
         # Button For clinical Data to set location
         self.change_button_clinicalData = QtWidgets.QPushButton("Change")
         self.change_button_clinicalData.setMaximumWidth(100)
-        self.change_button_clinicalData.clicked. \
-            connect(self.show_file_browser_clinical_data)
+        self.change_button_clinicalData.clicked.connect(self.show_file_browser_clinical_data)
         self.change_button_clinicalData.setObjectName("NormalButton")
         self.change_button_clinicalData.setStyleSheet(stylesheet.get_stylesheet())
 
         # Directory text box for DVH Data
-        self.directory_input_dvhData = \
-            QtWidgets.QLineEdit("No file selected")
+        self.directory_input_dvhData = QtWidgets.QLineEdit("No file selected")
         self.directory_input_dvhData.setStyleSheet(stylesheet.get_stylesheet())
         self.directory_input_dvhData.setEnabled(False)
 
         # Button For DVH Data to set location
-        self.change_button_dvhData = \
-            QtWidgets.QPushButton("Change")
-        self.change_button_dvhData.\
-            setMaximumWidth(100)
-        self.change_button_dvhData.clicked.\
-            connect(self.show_file_browser_dvh_data)
+        self.change_button_dvhData = QtWidgets.QPushButton("Change")
+        self.change_button_dvhData.setMaximumWidth(100)
+        self.change_button_dvhData.clicked.connect(self.show_file_browser_dvh_data)
         self.change_button_dvhData.setObjectName("NormalButton")
         self.change_button_dvhData.setStyleSheet(stylesheet.get_stylesheet())
 
         # Directory text box for Pyradiomics Data
-        self.directory_input_pyrad = \
-            QtWidgets.QLineEdit("No file selected")
+        self.directory_input_pyrad = QtWidgets.QLineEdit("No file selected")
         self.directory_input_pyrad.setStyleSheet(stylesheet.get_stylesheet())
         self.directory_input_pyrad.setEnabled(False)
 
         # Button For Pyradiomics Data to set location
-        self.change_button_pyradiomicsData = \
-            QtWidgets.QPushButton("Change")
-        self.change_button_pyradiomicsData.\
-            setMaximumWidth(100)
-        self.change_button_pyradiomicsData.\
-            clicked.connect(self.show_file_browser_payrad)
-        self.change_button_pyradiomicsData.\
-            setObjectName("NormalButton")
-        self.change_button_pyradiomicsData.\
-            setStyleSheet(stylesheet.get_stylesheet())
+        self.change_button_pyradiomicsData = QtWidgets.QPushButton("Change")
+        self.change_button_pyradiomicsData.setMaximumWidth(100)
+        self.change_button_pyradiomicsData.clicked.connect(self.show_file_browser_payrad)
+        self.change_button_pyradiomicsData.setObjectName("NormalButton")
+        self.change_button_pyradiomicsData.setStyleSheet(stylesheet.get_stylesheet())
 
         # Set Clinical Data
         self.directory_layout.addWidget(label_clinical_data)
@@ -193,30 +176,28 @@ class MachineLearningOptions(QtWidgets.QWidget):
         self.filter_table.setHorizontalHeaderLabels(title_listof_headers)
 
         # Set 1st Column
-        function_names = ["Features", "Target",
-                          "Choose Type of the"
-                          " Target Column",
-                          "Rename Values "
-                          "in Target",
-                          "ML with Tuning"]
+        function_names = [
+            "Features",
+            "Target",
+            "Choose Type of the Target Column",
+            "Rename Values in Target",
+            "ML with Tuning",
+        ]
         # set 3rd Column
-        comments = ["Please select columns "
-                    "to pass to the ML model."
-                    "If you won't select any columns "
-                    "then it takes all columns and passes to ML",
-                    "Please select a column "
-                    "for the target to ML model",
-                    "Please select a column type "
-                    "for the ML model based on that column"
-                    " will be chosen ML",
-                    "Only if the Category type"
-                    " is binary [0,1]!",
-                    "Usually, Running improves the model,"
-                    " but it takes between 20 - 40 min"
-                    " to Tune the Model."
-                    "It does not guarantee better "
-                    "performance compared to default ML"
-                    ]
+        comments = [
+            "Please select columns "
+            "to pass to the ML model."
+            "If you won't select any columns "
+            "then it takes all columns and passes to ML",
+            "Please select a column for the target to ML model",
+            "Please select a column type for the ML model based on that column will be chosen ML",
+            "Only if the Category type is binary [0,1]!",
+            "Usually, Running improves the model,"
+            " but it takes between 20 - 40 min"
+            " to Tune the Model."
+            "It does not guarantee better "
+            "performance compared to default ML",
+        ]
 
         for i in range(len(function_names)):
             function_name = QtWidgets.QTableWidgetItem(function_names[i])
@@ -228,9 +209,7 @@ class MachineLearningOptions(QtWidgets.QWidget):
 
         # add features
         self.combox_feature = CheckableCombox()
-        comment = QtWidgets.QTableWidgetItem("No Clinical-data-SR"
-                                             "files located in current"
-                                             "selected directory")
+        comment = QtWidgets.QTableWidgetItem("No Clinical-data-SRfiles located in currentselected directory")
         self.filter_table.setItem(0, 1, comment)
 
         # add target
@@ -238,9 +217,7 @@ class MachineLearningOptions(QtWidgets.QWidget):
         self.combox_target.setStyleSheet(stylesheet.get_stylesheet())
         self.combox_target.setEditable(True)
         self.combox_target.lineEdit().setReadOnly(True)
-        comment = QtWidgets.QTableWidgetItem("No Clinical-data-SR"
-                                             "files located in current"
-                                             "selected directory")
+        comment = QtWidgets.QTableWidgetItem("No Clinical-data-SRfiles located in currentselected directory")
         self.filter_table.setItem(1, 1, comment)
 
         # add Type
@@ -266,7 +243,7 @@ class MachineLearningOptions(QtWidgets.QWidget):
 
     def store_data(self, data_dic):
         """
-                Gets User Selected Columns
+        Gets User Selected Columns
         """
         # removes the Patient Identifier (assumed to be first column
         # in the dataset)
@@ -301,7 +278,7 @@ class MachineLearningOptions(QtWidgets.QWidget):
         arr = arr[arr != " "]
 
         # Check if binary
-        if np.isin(arr, [0, 1]).all() or np.isin(arr, ['0', '1']).all():
+        if np.isin(arr, [0, 1]).all() or np.isin(arr, ["0", "1"]).all():
             self.binaryData = True
             return True
         else:
@@ -319,8 +296,7 @@ class MachineLearningOptions(QtWidgets.QWidget):
         else:
             return f"Selected column is not Binary {target_name}"
 
-    def select_rename_value_cell(self,
-                                 row, column):
+    def select_rename_value_cell(self, row, column):
         """
         Allows user to rename values of the target
         :param row: row index that was clicked
@@ -331,15 +307,12 @@ class MachineLearningOptions(QtWidgets.QWidget):
         if header == "Selected Value":
             if row == 3:
                 if self.combox_target.currentText() != "":
-                    rename = self.rename_values(
-                        self.combox_target.currentText())
+                    rename = self.rename_values(self.combox_target.currentText())
                     comment = QtWidgets.QTableWidgetItem(rename)
                     self.filter_table.setItem(3, 1, comment)
 
     # Function for Clinical Data
-    def set_csv_output_location_clinical_data(self,
-                                              path, enable=True,
-                                              change_if_modified=False):
+    def set_csv_output_location_clinical_data(self, path, enable=True, change_if_modified=False):
         """
         Set the location for the ClinicalData .csv file.
         :param path: desired path.
@@ -366,31 +339,23 @@ class MachineLearningOptions(QtWidgets.QWidget):
         default directory.
         """
         # Open a file dialog and return chosen directory
-        path = QtWidgets.QFileDialog.getOpenFileName(
-            None, "Open Clinical Data File", "",
-            "CSV data files (*.csv *.CSV)")[0]
+        path = QtWidgets.QFileDialog.getOpenFileName(None, "Open Clinical Data File", "", "CSV data files (*.csv *.CSV)")[0]
 
         # If chosen directory is nothing (user clicked cancel) set to
         # user home
-        if path == "" and \
-                self.directory_input_clinicalData.text() \
-                == 'No file selected':
+        if path == "" and self.directory_input_clinicalData.text() == "No file selected":
             path = expanduser("~")
-        elif (path == ""
-              and
-              (self.directory_input_clinicalData.text() != 'No file'
-                                                           ' selected'
-               or self.directory_input_clinicalData.text() != expanduser(
-                          "~"))):
+        elif path == "" and (
+            self.directory_input_clinicalData.text() != "No file selected"
+            or self.directory_input_clinicalData.text() != expanduser("~")
+        ):
             path = self.directory_input_clinicalData.text()
 
         # Update file path
-        self.set_csv_output_location_clinical_data(path,
-                                                   change_if_modified=True)
+        self.set_csv_output_location_clinical_data(path, change_if_modified=True)
 
     # Function for DVH Data
-    def set_csv_output_location_dvh_data(self, path, enable=True,
-                                         change_if_modified=False):
+    def set_csv_output_location_dvh_data(self, path, enable=True, change_if_modified=False):
         """
         Set the location for the dvh .csv file.
         :param path: desired path.
@@ -417,28 +382,22 @@ class MachineLearningOptions(QtWidgets.QWidget):
         default directory.
         """
         # Open a file dialog and return chosen directory
-        path = QtWidgets.QFileDialog.getOpenFileName(
-            None, "Open Clinical Data File", "",
-            "CSV data files (*.csv *.CSV)")[0]
+        path = QtWidgets.QFileDialog.getOpenFileName(None, "Open Clinical Data File", "", "CSV data files (*.csv *.CSV)")[0]
 
         # If chosen directory is nothing (user clicked cancel) set to
         # user home
-        if path == "" and self.directory_input_dvhData.text() == 'No file' \
-                                                                 ' selected':
+        if path == "" and self.directory_input_dvhData.text() == "No file selected":
             path = expanduser("~")
-        elif (path == ""
-              and
-              (self.directory_input_dvhData.text() != 'No file '
-                                                      'selected'
-               or self.directory_input_dvhData.text() != expanduser("~"))):
+        elif path == "" and (
+            self.directory_input_dvhData.text() != "No file selected" or self.directory_input_dvhData.text() != expanduser("~")
+        ):
             path = self.directory_input_dvhData.text()
 
         # Update file path
         self.set_csv_output_location_dvh_data(path, change_if_modified=True)
 
     # Function for Pyrad Data
-    def set_csv_output_location_pyrad(self, path, enable=True,
-                                      change_if_modified=False):
+    def set_csv_output_location_pyrad(self, path, enable=True, change_if_modified=False):
         """
         Set the location for the pyradiomics .csv file.
         :param path: desired path.
@@ -465,19 +424,15 @@ class MachineLearningOptions(QtWidgets.QWidget):
         default directory.
         """
         # Open a file dialog and return chosen directory
-        path = QtWidgets.QFileDialog.getOpenFileName(
-            None, "Open Clinical Data File", "",
-            "CSV data files (*.csv *.CSV)")[0]
+        path = QtWidgets.QFileDialog.getOpenFileName(None, "Open Clinical Data File", "", "CSV data files (*.csv *.CSV)")[0]
 
         # If chosen directory is nothing (user clicked cancel) set to
         # user home
-        if path == "" and self.directory_input_pyrad.text() == 'No file ' \
-                                                               'selected':
+        if path == "" and self.directory_input_pyrad.text() == "No file selected":
             path = expanduser("~")
-        elif (path == ""
-              and
-              (self.directory_input_pyrad.text() != 'No file selected'
-               or self.directory_input_pyrad.text() != expanduser("~"))):
+        elif path == "" and (
+            self.directory_input_pyrad.text() != "No file selected" or self.directory_input_pyrad.text() != expanduser("~")
+        ):
             path = self.directory_input_pyrad.text()
 
         # Update file path
@@ -488,14 +443,10 @@ class MachineLearningOptions(QtWidgets.QWidget):
         get selected columns
         """
         features = self.combox_feature.currentText()
-        features = features.replace('[', '').\
-            replace(']', '').\
-            replace("'", "").\
-            replace('\n', "").\
-            replace(" ", "")
-        features = features.split(',')
+        features = features.replace("[", "").replace("]", "").replace("'", "").replace("\n", "").replace(" ", "")
+        features = features.split(",")
         # if user do not select any features then it reads all features
-        if 'NotSelected' in features:
+        if "NotSelected" in features:
             return None
 
         return features
@@ -518,8 +469,8 @@ class MachineLearningOptions(QtWidgets.QWidget):
         """
         if self.binaryData:
             rename = self.filter_table.item(3, 1).text()
-            rename = rename.replace('[', '').replace(']', '').replace("'", "")
-            rename = rename.split(',')
+            rename = rename.replace("[", "").replace("]", "").replace("'", "")
+            rename = rename.split(",")
             return rename
         return None
 
@@ -527,7 +478,7 @@ class MachineLearningOptions(QtWidgets.QWidget):
         """
         get selected value
         """
-        if self.combox_tune.currentText() == 'no':
+        if self.combox_tune.currentText() == "no":
             return False
         else:
             return True

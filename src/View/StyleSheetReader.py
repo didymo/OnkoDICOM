@@ -8,12 +8,14 @@ from src.Model.Singleton import Singleton
 
 logger = logging.getLogger(__name__)
 
+
 def get_stylesheet() -> str:
     """
     Static method to get the style sheet data. Using StyleSheetReader class
     :rtype: str
     """
     return StyleSheetReader().get_stylesheet()
+
 
 class StyleSheetReader(metaclass=Singleton):
     """

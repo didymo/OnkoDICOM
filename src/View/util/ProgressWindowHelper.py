@@ -1,11 +1,9 @@
 from PySide6 import QtCore
 
-from src.View.mainpage.DrawROIWindow.SaveROIProgressWindow import \
-    SaveROIProgressWindow
+from src.View.mainpage.DrawROIWindow.SaveROIProgressWindow import SaveROIProgressWindow
 
 
-def connectSaveROIProgress(window, roi_list, rtss, new_roi_name,
-                           roi_saved_signal):
+def connectSaveROIProgress(window, roi_list, rtss, new_roi_name, roi_saved_signal):
     """
     A popup window that modifies the RTSTRUCT and tells the user
     that processing is happening.

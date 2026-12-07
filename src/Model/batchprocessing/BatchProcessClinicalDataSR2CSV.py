@@ -10,17 +10,14 @@ class BatchProcessClinicalDataSR2CSV(BatchProcess):
     This class handles batch processing for the Clinical Data 2 CSV
     process. Inherits from the BatchProcessing class.
     """
+
     # Allowed classes for ClinicalDataSR2CSV
     allowed_classes = {
         # Comprehensive SR
-        "1.2.840.10008.5.1.4.1.1.88.33": {
-            "name": "sr",
-            "sliceable": False
-        }
+        "1.2.840.10008.5.1.4.1.1.88.33": {"name": "sr", "sliceable": False}
     }
 
-    def __init__(self, progress_callback, interrupt_flag, patient_files,
-                 output_path):
+    def __init__(self, progress_callback, interrupt_flag, patient_files, output_path):
         """
         Class initialiser function.
         :param progress_callback: A signal that receives the current
@@ -31,13 +28,11 @@ class BatchProcessClinicalDataSR2CSV(BatchProcess):
         :param output_path: Path of the output CSV file.
         """
         # Call the parent class
-        super(BatchProcessClinicalDataSR2CSV, self).__init__(progress_callback,
-                                                             interrupt_flag,
-                                                             patient_files)
+        super(BatchProcessClinicalDataSR2CSV, self).__init__(progress_callback, interrupt_flag, patient_files)
 
         # Set class variables
         self.patient_dict_container = PatientDictContainer()
-        self.required_classes = ['sr']
+        self.required_classes = ["sr"]
         self.ready = self.load_images(patient_files, self.required_classes)
         self.output_path = output_path
 
@@ -99,7 +94,7 @@ class BatchProcessClinicalDataSR2CSV(BatchProcess):
 
         for ds in datasets:
             # Check for SR files
-            if datasets[ds].SOPClassUID == '1.2.840.10008.5.1.4.1.1.88.33':
+            if datasets[ds].SOPClassUID == "1.2.840.10008.5.1.4.1.1.88.33":
                 # Check to see if it is a clinical data SR
                 if datasets[ds].SeriesDescription == "CLINICAL-DATA":
                     return datasets[ds]
@@ -119,7 +114,7 @@ class BatchProcessClinicalDataSR2CSV(BatchProcess):
 
         data_list = data.split("\n")
         for row in range(len(data_list)):
-            if data_list[row] == '':
+            if data_list[row] == "":
                 continue
             # Assumes neither data nor attributes have colons
             row_data = data_list[row].split(":")
@@ -157,7 +152,7 @@ class BatchProcessClinicalDataSR2CSV(BatchProcess):
             write_header = True
 
         # Write to CSV
-        with open(path, 'a', newline="") as stream:
+        with open(path, "a", newline="") as stream:
             writer = csv.writer(stream)
             if write_header:
                 writer.writerow(attribs)

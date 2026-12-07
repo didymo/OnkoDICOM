@@ -4,7 +4,12 @@ import contextlib
 from src.Controller.PathHandler import resource_path
 
 
-def read_csv_to_pandas(csv: str | pathlib.Path, row_filter_column:str=None, row_filter_words: dict | list[str]=None, column_list: list[str]=None) -> pandas.DataFrame:
+def read_csv_to_pandas(
+    csv: str | pathlib.Path,
+    row_filter_column: str = None,
+    row_filter_words: dict | list[str] = None,
+    column_list: list[str] = None,
+) -> pandas.DataFrame:
     """
     Imports Segments list then filters it to the specified columns then return them as a dataFrame
 
@@ -18,6 +23,7 @@ def read_csv_to_pandas(csv: str | pathlib.Path, row_filter_column:str=None, row_
     data: pandas.DataFrame = _strip_whitespace(data)
     data: pandas.DataFrame = _dict_row_filter(data, row_filter_column, row_filter_words)
     return _column_filter(data, column_list)
+
 
 def _dict_row_filter(data: pandas.DataFrame, csv_column: str = None, filter_values: dict | list[...] = None):
     """
@@ -39,6 +45,7 @@ def _dict_row_filter(data: pandas.DataFrame, csv_column: str = None, filter_valu
             return data[data[csv_column].isin(filter_list)]
     return data
 
+
 def _column_filter(data: pandas.DataFrame, column_list: list[str]) -> pandas.DataFrame:
     """
     Method To filter Columns
@@ -53,6 +60,7 @@ def _column_filter(data: pandas.DataFrame, column_list: list[str]) -> pandas.Dat
                 output[column]: pandas.Series = data[column]
     return data if output.empty else output
 
+
 def _strip_whitespace(data: pandas.DataFrame) -> pandas.DataFrame:
     """
     FOr removing white space from every cell with a string
@@ -63,6 +71,7 @@ def _strip_whitespace(data: pandas.DataFrame) -> pandas.DataFrame:
         if pandas.api.types.is_string_dtype(data[column]):
             data[column]: pandas.Series = data[column].str.strip()
     return data
+
 
 def _read_csv_data_to_pandas(csv: str | pathlib.Path) -> pandas.DataFrame:
     """

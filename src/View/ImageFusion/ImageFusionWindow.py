@@ -3,9 +3,18 @@ import threading, queue, traceback
 from PySide6 import QtGui, QtWidgets
 from PySide6.QtCore import QThreadPool, Qt
 from PySide6.QtGui import QIcon, QPixmap
-from PySide6.QtWidgets import QWidget, QTreeWidget, QTreeWidgetItem, \
-    QMessageBox, QHBoxLayout, QVBoxLayout, \
-    QLabel, QLineEdit, QSizePolicy, QPushButton
+from PySide6.QtWidgets import (
+    QWidget,
+    QTreeWidget,
+    QTreeWidgetItem,
+    QMessageBox,
+    QHBoxLayout,
+    QVBoxLayout,
+    QLabel,
+    QLineEdit,
+    QSizePolicy,
+    QPushButton,
+)
 
 from pydicom import dcmread
 
@@ -14,8 +23,7 @@ from src.Model import ImageLoading
 from src.Model.DICOM import DICOMDirectorySearch
 from src.Model.Worker import Worker
 from src.View.ImageFusion.FusionResultWrapper import FusionResultWrapper
-from src.View.ImageFusion.ImageFusionProgressWindow \
-    import ImageFusionProgressWindow
+from src.View.ImageFusion.ImageFusionProgressWindow import ImageFusionProgressWindow
 from src.View.StyleSheetReader import StyleSheetReader
 from src.View.resources_open_patient_rc import *
 from src.View.ImageFusion.ManualFusionLoader import ManualFusionLoader
@@ -24,144 +32,115 @@ from src.Controller.PathHandler import resource_path
 import platform
 from PySide6.QtWidgets import QHBoxLayout, QButtonGroup, QRadioButton
 
+
 class UIImageFusionWindow(object):
     image_fusion_info_initialized = QtCore.Signal(object)
 
     def setup_ui(self, open_image_fusion_select_instance):
         """Sets up a UI"""
         window_icon = QIcon()
-        window_icon.addPixmap(QPixmap(resource_path("res/images/icon.ico")),
-                              QIcon.Normal, QIcon.Off)
-        open_image_fusion_select_instance.setObjectName(
-            "OpenPatientWindowInstance")
+        window_icon.addPixmap(QPixmap(resource_path("res/images/icon.ico")), QIcon.Normal, QIcon.Off)
+        open_image_fusion_select_instance.setObjectName("OpenPatientWindowInstance")
         open_image_fusion_select_instance.setWindowIcon(window_icon)
         open_image_fusion_select_instance.resize(840, 530)
 
         # Create a vertical box for containing the other elements and layouts
         self.open_patient_window_instance_vertical_box = QVBoxLayout()
-        self.open_patient_window_instance_vertical_box.setObjectName(
-            "OpenPatientWindowInstanceVerticalBox")
-        
+        self.open_patient_window_instance_vertical_box.setObjectName("OpenPatientWindowInstanceVerticalBox")
+
         # Create a label to prompt the user to enter the path to the
         # directory that contains the DICOM files
         self.open_patient_directory_prompt = QLabel()
-        self.open_patient_directory_prompt.setObjectName(
-            "OpenPatientDirectoryPrompt")
+        self.open_patient_directory_prompt.setObjectName("OpenPatientDirectoryPrompt")
         self.open_patient_directory_prompt.setAlignment(Qt.AlignLeft)
-        self.open_patient_window_instance_vertical_box.addWidget(
-            self.open_patient_directory_prompt)
+        self.open_patient_window_instance_vertical_box.addWidget(self.open_patient_directory_prompt)
 
-        # Create a horizontal box to hold the input box for the directory 
+        # Create a horizontal box to hold the input box for the directory
         # and the choose button
         self.open_patient_directory_input_horizontal_box = QHBoxLayout()
-        self.open_patient_directory_input_horizontal_box.setObjectName(
-            "OpenPatientDirectoryInputHorizontalBox")
-        # Create a textbox to contain the path to the directory that contains 
+        self.open_patient_directory_input_horizontal_box.setObjectName("OpenPatientDirectoryInputHorizontalBox")
+        # Create a textbox to contain the path to the directory that contains
         # the DICOM files
-        self.open_patient_directory_input_box = \
-            UIImageFusionWindowDragAndDropEvent(self)
+        self.open_patient_directory_input_box = UIImageFusionWindowDragAndDropEvent(self)
 
-        self.open_patient_directory_input_box.setObjectName(
-            "OpenPatientDirectoryInputBox")
+        self.open_patient_directory_input_box.setObjectName("OpenPatientDirectoryInputBox")
         self.open_patient_directory_input_box.setSizePolicy(
-            QSizePolicy(QSizePolicy.MinimumExpanding,
-                        QSizePolicy.MinimumExpanding))
-        self.open_patient_directory_input_box.returnPressed.connect(
-            self.scan_directory_for_patient)
-        self.open_patient_directory_input_horizontal_box.addWidget(
-            self.open_patient_directory_input_box)
+            QSizePolicy(QSizePolicy.MinimumExpanding, QSizePolicy.MinimumExpanding)
+        )
+        self.open_patient_directory_input_box.returnPressed.connect(self.scan_directory_for_patient)
+        self.open_patient_directory_input_horizontal_box.addWidget(self.open_patient_directory_input_box)
 
         # Create a choose button to open the file dialog
         self.open_patient_directory_choose_button = QPushButton()
-        self.open_patient_directory_choose_button.setObjectName(
-            "OpenPatientDirectoryChooseButton")
+        self.open_patient_directory_choose_button.setObjectName("OpenPatientDirectoryChooseButton")
         self.open_patient_directory_choose_button.setSizePolicy(
-            QSizePolicy(QSizePolicy.MinimumExpanding,
-                        QSizePolicy.MinimumExpanding))
+            QSizePolicy(QSizePolicy.MinimumExpanding, QSizePolicy.MinimumExpanding)
+        )
         self.open_patient_directory_choose_button.resize(
-            self.open_patient_directory_choose_button.sizeHint().width(),
-            self.open_patient_directory_input_box.height())
-        self.open_patient_directory_choose_button.setCursor(
-            QtGui.QCursor(QtCore.Qt.PointingHandCursor))
-        self.open_patient_directory_input_horizontal_box.addWidget(
-            self.open_patient_directory_choose_button)
-        self.open_patient_directory_choose_button.clicked.connect(
-            self.choose_button_clicked)
+            self.open_patient_directory_choose_button.sizeHint().width(), self.open_patient_directory_input_box.height()
+        )
+        self.open_patient_directory_choose_button.setCursor(QtGui.QCursor(QtCore.Qt.PointingHandCursor))
+        self.open_patient_directory_input_horizontal_box.addWidget(self.open_patient_directory_choose_button)
+        self.open_patient_directory_choose_button.clicked.connect(self.choose_button_clicked)
 
         # Create a widget to hold the input fields
         self.open_patient_directory_input_widget = QWidget()
         self.open_patient_directory_input_horizontal_box.setStretch(0, 4)
-        self.open_patient_directory_input_widget.setLayout(
-            self.open_patient_directory_input_horizontal_box)
-        self.open_patient_window_instance_vertical_box.addWidget(
-            self.open_patient_directory_input_widget)
+        self.open_patient_directory_input_widget.setLayout(self.open_patient_directory_input_horizontal_box)
+        self.open_patient_window_instance_vertical_box.addWidget(self.open_patient_directory_input_widget)
 
-        # Create a horizontal box to hold the stop button and direction to 
+        # Create a horizontal box to hold the stop button and direction to
         # the user on where to select the patient
         self.open_patient_appear_prompt_and_stop_horizontal_box = QHBoxLayout()
-        self.open_patient_appear_prompt_and_stop_horizontal_box.setObjectName(
-            "OpenPatientAppearPromptAndStopHorizontalBox")
+        self.open_patient_appear_prompt_and_stop_horizontal_box.setObjectName("OpenPatientAppearPromptAndStopHorizontalBox")
         # Create a label to show direction on where the files will appear
         self.open_patient_directory_appear_prompt = QLabel()
-        self.open_patient_directory_appear_prompt.setObjectName(
-            "OpenPatientDirectoryAppearPrompt")
+        self.open_patient_directory_appear_prompt.setObjectName("OpenPatientDirectoryAppearPrompt")
         self.open_patient_directory_appear_prompt.setAlignment(Qt.AlignLeft)
-        self.open_patient_appear_prompt_and_stop_horizontal_box.addWidget(
-            self.open_patient_directory_appear_prompt)
+        self.open_patient_appear_prompt_and_stop_horizontal_box.addWidget(self.open_patient_directory_appear_prompt)
         self.open_patient_appear_prompt_and_stop_horizontal_box.addStretch(1)
         # Create a button to stop searching
         self.open_patient_window_stop_button = QPushButton()
-        self.open_patient_window_stop_button.setObjectName(
-            "OpenPatientWindowStopButton")
+        self.open_patient_window_stop_button.setObjectName("OpenPatientWindowStopButton")
         self.open_patient_window_stop_button.setSizePolicy(
-            QSizePolicy(QSizePolicy.MinimumExpanding,
-                        QSizePolicy.MinimumExpanding))
+            QSizePolicy(QSizePolicy.MinimumExpanding, QSizePolicy.MinimumExpanding)
+        )
         self.open_patient_window_stop_button.resize(
-            self.open_patient_window_stop_button.sizeHint().width(),
-            self.open_patient_window_stop_button.sizeHint().height())
-        self.open_patient_window_stop_button.setCursor(
-            QtGui.QCursor(QtCore.Qt.PointingHandCursor))
-        self.open_patient_window_stop_button.clicked.connect(
-            self.stop_button_clicked)
-        self.open_patient_window_stop_button.setProperty(
-            "QPushButtonClass", "fail-button")
+            self.open_patient_window_stop_button.sizeHint().width(), self.open_patient_window_stop_button.sizeHint().height()
+        )
+        self.open_patient_window_stop_button.setCursor(QtGui.QCursor(QtCore.Qt.PointingHandCursor))
+        self.open_patient_window_stop_button.clicked.connect(self.stop_button_clicked)
+        self.open_patient_window_stop_button.setProperty("QPushButtonClass", "fail-button")
         self.open_patient_window_stop_button.setVisible(False)
-        self.open_patient_appear_prompt_and_stop_horizontal_box.addWidget(
-            self.open_patient_window_stop_button)
+        self.open_patient_appear_prompt_and_stop_horizontal_box.addWidget(self.open_patient_window_stop_button)
         # Create a widget to hold the layout
         self.open_patient_appear_prompt_and_stop_widget = QWidget()
-        self.open_patient_appear_prompt_and_stop_widget.setLayout(
-            self.open_patient_appear_prompt_and_stop_horizontal_box)
-        self.open_patient_window_instance_vertical_box.addWidget(
-            self.open_patient_appear_prompt_and_stop_widget)
+        self.open_patient_appear_prompt_and_stop_widget.setLayout(self.open_patient_appear_prompt_and_stop_horizontal_box)
+        self.open_patient_window_instance_vertical_box.addWidget(self.open_patient_appear_prompt_and_stop_widget)
 
-        # Create a tree view list to list out all patients in the directory 
+        # Create a tree view list to list out all patients in the directory
         # selected above
         self.open_patient_window_patients_tree = QTreeWidget()
-        self.open_patient_window_patients_tree.setObjectName(
-            "OpenPatientWindowPatientsTree")
+        self.open_patient_window_patients_tree.setObjectName("OpenPatientWindowPatientsTree")
         self.open_patient_window_patients_tree.setSizePolicy(
-            QSizePolicy(QSizePolicy.MinimumExpanding,
-                        QSizePolicy.MinimumExpanding))
+            QSizePolicy(QSizePolicy.MinimumExpanding, QSizePolicy.MinimumExpanding)
+        )
         self.open_patient_window_patients_tree.resize(
             self.open_patient_window_patients_tree.sizeHint().width(),
-            self.open_patient_window_patients_tree.sizeHint().height())
+            self.open_patient_window_patients_tree.sizeHint().height(),
+        )
         self.open_patient_window_patients_tree.setHeaderHidden(False)
         self.open_patient_window_patients_tree.setHeaderLabels([""])
-        self.open_patient_window_patients_tree.itemChanged.connect(
-            self.tree_item_clicked)
-        self.open_patient_window_instance_vertical_box.addWidget(
-            self.open_patient_window_patients_tree)
+        self.open_patient_window_patients_tree.itemChanged.connect(self.tree_item_clicked)
+        self.open_patient_window_instance_vertical_box.addWidget(self.open_patient_window_patients_tree)
         self.last_patient = None
 
         # Create a label to show what would happen if they select the patient
         self.open_patient_directory_result_label = QtWidgets.QLabel()
-        self.open_patient_directory_result_label.setObjectName(
-            "OpenPatientDirectoryResultLabel")
+        self.open_patient_directory_result_label.setObjectName("OpenPatientDirectoryResultLabel")
         self.open_patient_directory_result_label.setAlignment(Qt.AlignLeft)
 
-        self.open_patient_window_instance_vertical_box.addWidget(
-            self.open_patient_directory_result_label)
+        self.open_patient_window_instance_vertical_box.addWidget(self.open_patient_directory_result_label)
 
         # Fusion Mode Switch Selector (radio buttons) - place after the result label
         fusion_mode_container = QtWidgets.QWidget()
@@ -194,69 +173,56 @@ class UIImageFusionWindow(object):
         self.auto_radio.toggled.connect(self._on_fusion_mode_changed)
 
         # Create a horizontal box to hold the Cancel and Open button
-        self.open_patient_window_patient_open_actions_horizontal_box = \
-            QHBoxLayout()
-        self.open_patient_window_patient_open_actions_horizontal_box. \
-            setObjectName("OpenPatientWindowPatientOpenActionsHorizontalBox")
-        self.open_patient_window_patient_open_actions_horizontal_box. \
-            addStretch(1)
+        self.open_patient_window_patient_open_actions_horizontal_box = QHBoxLayout()
+        self.open_patient_window_patient_open_actions_horizontal_box.setObjectName(
+            "OpenPatientWindowPatientOpenActionsHorizontalBox"
+        )
+        self.open_patient_window_patient_open_actions_horizontal_box.addStretch(1)
         # Add a button to go back/close from the application
         self.open_patient_window_close_button = QPushButton()
-        self.open_patient_window_close_button.setObjectName(
-            "OpenPatientWindowcloseButton")
+        self.open_patient_window_close_button.setObjectName("OpenPatientWindowcloseButton")
         self.open_patient_window_close_button.setSizePolicy(
-            QSizePolicy(QSizePolicy.MinimumExpanding,
-                        QSizePolicy.MinimumExpanding))
+            QSizePolicy(QSizePolicy.MinimumExpanding, QSizePolicy.MinimumExpanding)
+        )
         self.open_patient_window_close_button.resize(
-            self.open_patient_window_stop_button.sizeHint().width(),
-            self.open_patient_window_stop_button.sizeHint().height())
-        self.open_patient_window_close_button.setCursor(
-            QtGui.QCursor(QtCore.Qt.PointingHandCursor))
-        self.open_patient_window_close_button.clicked.connect(
-            self.close_button_clicked)
-        self.open_patient_window_close_button.setProperty(
-            "QPushButtonClass", "fail-button")
-        self.open_patient_window_patient_open_actions_horizontal_box. \
-            addWidget(self.open_patient_window_close_button)
+            self.open_patient_window_stop_button.sizeHint().width(), self.open_patient_window_stop_button.sizeHint().height()
+        )
+        self.open_patient_window_close_button.setCursor(QtGui.QCursor(QtCore.Qt.PointingHandCursor))
+        self.open_patient_window_close_button.clicked.connect(self.close_button_clicked)
+        self.open_patient_window_close_button.setProperty("QPushButtonClass", "fail-button")
+        self.open_patient_window_patient_open_actions_horizontal_box.addWidget(self.open_patient_window_close_button)
 
         # Add a button to confirm opening of the patient
         self.open_patient_window_confirm_button = QPushButton()
-        self.open_patient_window_confirm_button.setObjectName(
-            "OpenPatientWindowConfirmButton")
+        self.open_patient_window_confirm_button.setObjectName("OpenPatientWindowConfirmButton")
         self.open_patient_window_confirm_button.setSizePolicy(
-            QSizePolicy(QSizePolicy.MinimumExpanding,
-                        QSizePolicy.MinimumExpanding))
+            QSizePolicy(QSizePolicy.MinimumExpanding, QSizePolicy.MinimumExpanding)
+        )
         self.open_patient_window_confirm_button.resize(
             self.open_patient_window_confirm_button.sizeHint().width(),
-            self.open_patient_window_confirm_button.sizeHint().height())
+            self.open_patient_window_confirm_button.sizeHint().height(),
+        )
 
-        self.open_patient_window_confirm_button.setCursor(
-            QtGui.QCursor(QtCore.Qt.PointingHandCursor))
+        self.open_patient_window_confirm_button.setCursor(QtGui.QCursor(QtCore.Qt.PointingHandCursor))
         self.open_patient_window_confirm_button.setDisabled(True)
-        self.open_patient_window_confirm_button.clicked.connect(
-            self.confirm_button_clicked)
-        self.open_patient_window_confirm_button.setProperty(
-            "QPushButtonClass", "success-button")
-        self.open_patient_window_patient_open_actions_horizontal_box. \
-            addWidget(
-            self.open_patient_window_confirm_button)
+        self.open_patient_window_confirm_button.clicked.connect(self.confirm_button_clicked)
+        self.open_patient_window_confirm_button.setProperty("QPushButtonClass", "success-button")
+        self.open_patient_window_patient_open_actions_horizontal_box.addWidget(self.open_patient_window_confirm_button)
 
         # Create a widget to house all of the actions button for open patient
         #  window
         self.open_patient_window_patient_open_actions_widget = QWidget()
         self.open_patient_window_patient_open_actions_widget.setLayout(
-            self.open_patient_window_patient_open_actions_horizontal_box)
-        self.open_patient_window_instance_vertical_box.addWidget(
-            self.open_patient_window_patient_open_actions_widget)
+            self.open_patient_window_patient_open_actions_horizontal_box
+        )
+        self.open_patient_window_instance_vertical_box.addWidget(self.open_patient_window_patient_open_actions_widget)
 
-        # Set the vertical box fourth element, the tree view, to stretch 
+        # Set the vertical box fourth element, the tree view, to stretch
         # out as far as possible
         self.open_patient_window_instance_vertical_box.setStretch(3, 4)
         self.open_patient_window_instance_central_widget = QWidget()
-        self.open_patient_window_instance_central_widget.setObjectName(
-            "OpenPatientWindowInstanceCentralWidget")
-        self.open_patient_window_instance_central_widget.setLayout(
-            self.open_patient_window_instance_vertical_box)
+        self.open_patient_window_instance_central_widget.setObjectName("OpenPatientWindowInstanceCentralWidget")
+        self.open_patient_window_instance_central_widget.setLayout(self.open_patient_window_instance_vertical_box)
 
         # Create threadpool for multithreading
         self.threadpool = QThreadPool()
@@ -268,59 +234,47 @@ class UIImageFusionWindow(object):
         # Bind all texts into the buttons and labels
         self.retranslate_ui(open_image_fusion_select_instance)
         # Set the central widget, ready for display
-        open_image_fusion_select_instance.setCentralWidget(
-            self.open_patient_window_instance_central_widget)
+        open_image_fusion_select_instance.setCentralWidget(self.open_patient_window_instance_central_widget)
 
-        # Set the current stylesheet to the instance and connect it back 
+        # Set the current stylesheet to the instance and connect it back
         # to the caller through slot
         open_image_fusion_select_instance.setStyleSheet(StyleSheetReader().get_stylesheet())
 
-        QtCore.QMetaObject.connectSlotsByName(
-            open_image_fusion_select_instance)
+        QtCore.QMetaObject.connectSlotsByName(open_image_fusion_select_instance)
 
     def retranslate_ui(self, open_image_fusion_select_instance):
         """Translates UI"""
         _translate = QtCore.QCoreApplication.translate
-        open_image_fusion_select_instance.setWindowTitle(
-            _translate("OpenPatientWindowInstance",
-                       "OnkoDICOM - Select Patient"))
-        self.open_patient_directory_prompt.setText(_translate(
-            "OpenPatientWindowInstance",
-            "Choose an image to merge with:"))
+        open_image_fusion_select_instance.setWindowTitle(_translate("OpenPatientWindowInstance", "OnkoDICOM - Select Patient"))
+        self.open_patient_directory_prompt.setText(_translate("OpenPatientWindowInstance", "Choose an image to merge with:"))
         self.open_patient_directory_input_box.setPlaceholderText(
-            _translate("OpenPatientWindowInstance",
-                       "Enter DICOM Files Path (For example, "
-                       "C:\\path\\to\\your\\DICOM\\Files)"))
-        self.open_patient_directory_choose_button.setText(_translate(
-            "OpenPatientWindowInstance",
-            "Choose"))
-        self.open_patient_directory_appear_prompt.setText(_translate(
-            "OpenPatientWindowInstance",
-            "Please select below the image set you wish to overlay:"))
-        self.open_patient_directory_result_label. \
-            setText("The selected imageset(s) above will be "
-                    "co-registered with the current imageset.")
-        self.open_patient_window_stop_button.setText(_translate(
-            "OpenPatientWindowInstance", "Stop Search"))
-        self.open_patient_window_close_button.setText(_translate(
-            "OpenPatientWindowInstance", "Close"))
-        self.open_patient_window_confirm_button.setText(_translate(
-            "OpenPatientWindowInstance", "Confirm"))
+            _translate("OpenPatientWindowInstance", "Enter DICOM Files Path (For example, C:\\path\\to\\your\\DICOM\\Files)")
+        )
+        self.open_patient_directory_choose_button.setText(_translate("OpenPatientWindowInstance", "Choose"))
+        self.open_patient_directory_appear_prompt.setText(
+            _translate("OpenPatientWindowInstance", "Please select below the image set you wish to overlay:")
+        )
+        self.open_patient_directory_result_label.setText(
+            "The selected imageset(s) above will be co-registered with the current imageset."
+        )
+        self.open_patient_window_stop_button.setText(_translate("OpenPatientWindowInstance", "Stop Search"))
+        self.open_patient_window_close_button.setText(_translate("OpenPatientWindowInstance", "Close"))
+        self.open_patient_window_confirm_button.setText(_translate("OpenPatientWindowInstance", "Confirm"))
 
     def update_patient(self):
         self.clear_checked_leaves()
         self.patient_dict_container = PatientDictContainer()
         self.patient = self.patient_dict_container.get("basic_info")
-        self.patient_id = self.patient['id']
+        self.patient_id = self.patient["id"]
 
         dataset = self.patient_dict_container.dataset[0]
-        self.patient_current_image_series_uid = \
-            dataset.get("SeriesInstanceUID")
+        self.patient_current_image_series_uid = dataset.get("SeriesInstanceUID")
 
     def clear_checked_leaves(self):
         """
         Resets all leaves to their unchecked state
         """
+
         def recurse(parent_item: QTreeWidgetItem):
             for i in range(parent_item.childCount()):
                 child = parent_item.child(i)
@@ -352,8 +306,7 @@ class UIImageFusionWindow(object):
             self.open_patient_window_patients_tree.clear()
 
             # Next, update the tree widget
-            self.open_patient_window_patients_tree.addTopLevelItem(
-                QTreeWidgetItem(["Loading selected directory..."]))
+            self.open_patient_window_patients_tree.addTopLevelItem(QTreeWidgetItem(["Loading selected directory..."]))
 
             # The choose button is disabled until the thread finishes executing
             self.open_patient_directory_choose_button.setEnabled(False)
@@ -366,9 +319,9 @@ class UIImageFusionWindow(object):
             self.interrupt_flag.clear()
 
             # Then, create a new thread that will load the selected folder
-            worker = Worker(DICOMDirectorySearch.get_dicom_structure,
-                            self.filepath,
-                            self.interrupt_flag, progress_callback=True)
+            worker = Worker(
+                DICOMDirectorySearch.get_dicom_structure, self.filepath, self.interrupt_flag, progress_callback=True
+            )
             worker.signals.result.connect(self.on_search_complete)
             worker.signals.progress.connect(self.search_progress)
 
@@ -381,8 +334,7 @@ class UIImageFusionWindow(object):
         Gets filepath from the user and loads all files and subdirectories.
         """
         # Get folder path from pop up dialog box
-        self.filepath = QtWidgets.QFileDialog.getExistingDirectory(
-            None, 'Select patient folder...', '')
+        self.filepath = QtWidgets.QFileDialog.getExistingDirectory(None, "Select patient folder...", "")
         self.open_patient_directory_input_box.setText(self.filepath)
         self.scan_directory_for_patient()
 
@@ -395,8 +347,8 @@ class UIImageFusionWindow(object):
         """
         self.open_patient_window_patients_tree.clear()
         self.open_patient_window_patients_tree.addTopLevelItem(
-            QTreeWidgetItem(["Loading selected directory... "
-                             "(%s files searched)" % progress_update]))
+            QTreeWidgetItem(["Loading selected directory... (%s files searched)" % progress_update])
+        )
 
     def on_search_complete(self, dicom_structure):
         """
@@ -413,8 +365,7 @@ class UIImageFusionWindow(object):
             return
 
         for patient_item in dicom_structure.get_tree_items_list():
-            self.open_patient_window_patients_tree.addTopLevelItem(
-                patient_item)
+            self.open_patient_window_patients_tree.addTopLevelItem(patient_item)
             patient_item.setExpanded(True)  # Display all studies
             # Display all image sets
             for i in range(patient_item.childCount()):
@@ -422,8 +373,7 @@ class UIImageFusionWindow(object):
                 study.setExpanded(True)
 
         if len(dicom_structure.patients) == 0:
-            QMessageBox.about(self, "No files found",
-                              "Selected directory contains no DICOM files.")
+            QMessageBox.about(self, "No files found", "Selected directory contains no DICOM files.")
 
     def tree_item_clicked(self, item, _):
         """
@@ -443,26 +393,20 @@ class UIImageFusionWindow(object):
         # Expand or collapse the tree branch if item is an image series
         # Only collapse if the selected image series is expanded but unchecked
         # Otherwise, expand its tree branch to show RT files
-        is_expanded = False \
-            if (item.isExpanded() is True and
-                item.checkState(0) == Qt.CheckState.Unchecked) else True
+        is_expanded = False if (item.isExpanded() is True and item.checkState(0) == Qt.CheckState.Unchecked) else True
         self.display_a_tree_branch(item, is_expanded)
 
         selected_patient = item
         # If the item is not top-level, bubble up to see which top-level item
         # this item belongs to
-        if self.open_patient_window_patients_tree.invisibleRootItem(). \
-                indexOfChild(item) == -1:
-            while self.open_patient_window_patients_tree.invisibleRootItem(). \
-                    indexOfChild(selected_patient) == -1:
+        if self.open_patient_window_patients_tree.invisibleRootItem().indexOfChild(item) == -1:
+            while self.open_patient_window_patients_tree.invisibleRootItem().indexOfChild(selected_patient) == -1:
                 selected_patient = selected_patient.parent()
 
         # Uncheck previous patient if a different patient is selected
-        if item.checkState(0) == Qt.CheckState.Checked and self.last_patient \
-                != selected_patient:
+        if item.checkState(0) == Qt.CheckState.Checked and self.last_patient != selected_patient:
             if self.last_patient is not None:
-                last_patient_checked_items = self.get_checked_nodes(
-                    self.last_patient)
+                last_patient_checked_items = self.get_checked_nodes(self.last_patient)
                 for checked_item in last_patient_checked_items:
                     checked_item.setCheckState(0, Qt.Unchecked)
             self.last_patient = selected_patient
@@ -498,17 +442,14 @@ class UIImageFusionWindow(object):
         """
         # Get the types of all selected leaves & Get the names of all selected
         # studies
-        checked_nodes = self.get_checked_nodes(
-            self.open_patient_window_patients_tree.invisibleRootItem())
-        selected_series_types = [checked_node.dicom_object.get_series_type()
-                                 for checked_node in checked_nodes]
-        selected_series_id = [checked_node.dicom_object.series_uid
-                              for checked_node in checked_nodes]
+        checked_nodes = self.get_checked_nodes(self.open_patient_window_patients_tree.invisibleRootItem())
+        selected_series_types = [checked_node.dicom_object.get_series_type() for checked_node in checked_nodes]
+        selected_series_id = [checked_node.dicom_object.series_uid for checked_node in checked_nodes]
 
         # Total number of selected image series
-        total_selected_image_series = selected_series_types.count('CT') + \
-                                      selected_series_types.count('MR') + \
-                                      selected_series_types.count('PT')
+        total_selected_image_series = (
+            selected_series_types.count("CT") + selected_series_types.count("MR") + selected_series_types.count("PT")
+        )
 
         # Check the existence of IMAGE, RTSTRUCT, RTPLAN and RTDOSE files
         proceed = True
@@ -519,8 +460,7 @@ class UIImageFusionWindow(object):
         elif total_selected_image_series > 1:
             header = "Cannot proceed with more than 1 selected image."
             proceed = False
-        elif selected_patient.dicom_object.patient_id.strip() != \
-                self.patient_id:
+        elif selected_patient.dicom_object.patient_id.strip() != self.patient_id:
             header = "Cannot proceed with different patient."
             proceed = False
         elif self.patient_current_image_series_uid in selected_series_id:
@@ -530,11 +470,15 @@ class UIImageFusionWindow(object):
             # Check that selected items properly reference each other
             header = "Selected series do not reference each other."
             proceed = False
-        elif self.auto_radio.isChecked() and 'RTSTRUCT' not in selected_series_types and \
-                self.check_existing_rtss(checked_nodes) and 'REG' not in selected_series_types:
+        elif (
+            self.auto_radio.isChecked()
+            and "RTSTRUCT" not in selected_series_types
+            and self.check_existing_rtss(checked_nodes)
+            and "REG" not in selected_series_types
+        ):
             header = "The associated RTSTRUCT must be selected."
             proceed = False
-        elif 'RTDOSE' in selected_series_types:
+        elif "RTDOSE" in selected_series_types:
             header = "Cannot fuse with a RTDOSE file."
             proceed = False
         else:
@@ -546,19 +490,12 @@ class UIImageFusionWindow(object):
 
     def check_selected_items_referencing(self, items):
         """
-                Check if selected tree items properly reference each other.
-                :param items: List of selected DICOMWidgetItems.
-                :return: True if the selected items belong to the same tree branch.
-                """
+        Check if selected tree items properly reference each other.
+        :param items: List of selected DICOMWidgetItems.
+        :return: True if the selected items belong to the same tree branch.
+        """
         # Dictionary of series of different file types
-        series = {
-            "IMAGE": None,
-            "RTSTRUCT": None,
-            "RTPLAN": None,
-            "RTDOSE": None,
-            "SR": None,
-            "REG": None
-        }
+        series = {"IMAGE": None, "RTSTRUCT": None, "RTPLAN": None, "RTDOSE": None, "SR": None, "REG": None}
 
         for item in items:
             series_type = item.dicom_object.get_series_type()
@@ -572,9 +509,7 @@ class UIImageFusionWindow(object):
             parents = {
                 series[key].parent()
                 for key in ["RTSTRUCT", "REG"]
-                if series[key] is not None
-                and hasattr(series[key], "parent")
-                and series[key].parent() is not None
+                if series[key] is not None and hasattr(series[key], "parent") and series[key].parent() is not None
             }
             if series["IMAGE"]:
                 parents.add(series["IMAGE"])
@@ -583,19 +518,16 @@ class UIImageFusionWindow(object):
                 return True
                 # Fallback: allow if all selected items are under the same image series
             return all(
-                (series[key] is None or (
-                        hasattr(series[key], "parent") and series[key].parent() == series["IMAGE"]))
+                (series[key] is None or (hasattr(series[key], "parent") and series[key].parent() == series["IMAGE"]))
                 for key in ["RTSTRUCT", "REG"]
             )
 
         # Original logic for auto fusion and other cases
         if series["IMAGE"]:
-            if series["RTSTRUCT"] and series["RTSTRUCT"].parent() != \
-                                series["IMAGE"]:
+            if series["RTSTRUCT"] and series["RTSTRUCT"].parent() != series["IMAGE"]:
                 return False
 
-            if series["RTPLAN"] and \
-                                series["RTPLAN"].parent().parent() != series["IMAGE"]:
+            if series["RTPLAN"] and series["RTPLAN"].parent().parent() != series["IMAGE"]:
                 return False
 
             if series["SR"] and series["SR"].parent() != series["IMAGE"]:
@@ -609,7 +541,7 @@ class UIImageFusionWindow(object):
         :return: bool, whether there is a rtss associated with the selected
         image series
         """
-        image_series = ['CT', 'MR', 'PT']
+        image_series = ["CT", "MR", "PT"]
         for item in items:
             if item.dicom_object.get_series_type() in image_series:
                 for i in range(item.childCount()):
@@ -628,8 +560,7 @@ class UIImageFusionWindow(object):
         def recurse(parent_item: QTreeWidgetItem):
             for i in range(parent_item.childCount()):
                 child = parent_item.child(i)
-                if (child.flags() & Qt.ItemIsUserCheckable) and \
-                        child.checkState(0) == Qt.Checked:
+                if (child.flags() & Qt.ItemIsUserCheckable) and child.checkState(0) == Qt.Checked:
                     checked_items.append(child)
                 grand_children = child.childCount()
                 if grand_children > 0:
@@ -644,13 +575,11 @@ class UIImageFusionWindow(object):
         For manual fusion, skips autofusion and emits the loaded images via the progress window.
         """
         selected_files = []
-        for item in self.get_checked_nodes(
-                self.open_patient_window_patients_tree.invisibleRootItem()):
+        for item in self.get_checked_nodes(self.open_patient_window_patients_tree.invisibleRootItem()):
             selected_files += item.dicom_object.get_files()
 
         if not selected_files:
-            QMessageBox.warning(None, "No files selected",
-                                "Please select at least one image series to fuse.")
+            QMessageBox.warning(None, "No files selected", "Please select at least one image series to fuse.")
             return
 
         self.progress_window = ImageFusionProgressWindow(self)
@@ -668,9 +597,8 @@ class UIImageFusionWindow(object):
                     patient_name = getattr(ds_fixed, "PatientName", None)
                     patient_id = getattr(ds_fixed, "PatientID", None)
 
-            loader = ManualFusionLoader(selected_files, self.progress_window, patient_name=patient_name,
-                                        patient_id=patient_id)
-            
+            loader = ManualFusionLoader(selected_files, self.progress_window, patient_name=patient_name, patient_id=patient_id)
+
             progress_queue = queue.Queue()
             self.progress_window.set_progress_queue(progress_queue)
 
@@ -686,8 +614,7 @@ class UIImageFusionWindow(object):
             thread.start()
 
             signal_source = loader
-            start_method = lambda: None # dummy method 
-
+            start_method = lambda: None  # dummy method
 
         elif self.auto_radio.isChecked():
             loader = None  # No separate loader needed
@@ -695,21 +622,20 @@ class UIImageFusionWindow(object):
             signal_source = self.progress_window
 
         else:
-            QMessageBox.warning(self.progress_window, "Fusion Mode",
-                                "Please select a fusion mode.")
+            QMessageBox.warning(self.progress_window, "Fusion Mode", "Please select a fusion mode.")
             return
 
         signal_source.signal_loaded.connect(lambda results: self.on_loaded(results))
         signal_source.signal_error.connect(self.on_loading_error)
 
-    # Start loading
+        # Start loading
         start_method()
 
     def on_loaded(self, results):
         """
-                       Executes when the progress bar finishes loaded the selected files.
-                       Emits a wrapper object that provides update_progress for compatibility with the main window.
-                       """
+        Executes when the progress bar finishes loaded the selected files.
+        Emits a wrapper object that provides update_progress for compatibility with the main window.
+        """
 
         # Handle both manual and auto fusion result types
         if isinstance(results, tuple):
@@ -740,26 +666,27 @@ class UIImageFusionWindow(object):
         elif results is False:
             QMessageBox.warning(self.progress_window, "Fusion Error", "Auto fusion failed to load images.")
         else:
-            QMessageBox.warning(self.progress_window,
-                                "Fusion Error",
-                                f"Unexpected result type returned from fusion loader: {type(results)}")
-
+            QMessageBox.warning(
+                self.progress_window, "Fusion Error", f"Unexpected result type returned from fusion loader: {type(results)}"
+            )
 
     def on_loading_error(self, exception):
         """
         Error handling for progress window.
         """
         if type(exception[1]) == ImageLoading.NotRTSetError:
-            QMessageBox.about(self.progress_window,
-                              "Unable to open selection",
-                              "Selected files cannot be opened as they are not"
-                              " a DICOM-RT set.")
+            QMessageBox.about(
+                self.progress_window,
+                "Unable to open selection",
+                "Selected files cannot be opened as they are not a DICOM-RT set.",
+            )
             self.progress_window.close()
         elif type(exception[1]) == ImageLoading.NotAllowedClassError:
-            QMessageBox.about(self.progress_window,
-                              "Unable to open selection",
-                              "Selected files cannot be opened as they contain"
-                              " unsupported DICOM classes.")
+            QMessageBox.about(
+                self.progress_window,
+                "Unable to open selection",
+                "Selected files cannot be opened as they contain unsupported DICOM classes.",
+            )
             self.progress_window.close()
 
     def _on_fusion_mode_changed(self):
@@ -795,17 +722,17 @@ class UIImageFusionWindowDragAndDropEvent(QLineEdit):
     def dragEnterEvent(self, event):
         data = event.mimeData()
         urls = data.urls()
-        if urls and urls[0].scheme() == 'file':
+        if urls and urls[0].scheme() == "file":
             event.acceptProposedAction()
 
     def dropEvent(self, event):
         data = event.mimeData()
         urls = data.urls()
-        if urls and urls[0].scheme() == 'file':
+        if urls and urls[0].scheme() == "file":
             # Removes the doubled intro slash
             dicom_file_path = str(urls[0].path())[1:]
             # add / for not Windows machines
-            if platform.system() != 'Windows':
+            if platform.system() != "Windows":
                 dicom_file_path = "/" + dicom_file_path
             # Pastes the directory into the text field
             self.setText(dicom_file_path)

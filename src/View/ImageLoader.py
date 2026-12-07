@@ -42,12 +42,13 @@ class ImageLoader(QtCore.QObject):
     def wait_for_acknowledgment(self) -> None:
         """
         Pauses the loading process and waits for user acknowledgment of incorrect slice orientation.
-        This method creates a QEventLoop to block further execution until the user acknowledges 
-        any issues with slice orientation. It connects to a signal from the parent window that 
+        This method creates a QEventLoop to block further execution until the user acknowledges
+        any issues with slice orientation. It connects to a signal from the parent window that
         will quit the event loop when triggered.
         """
 
         from PySide6.QtCore import QEventLoop
+
         loop = QEventLoop()
 
         def on_acknowledge():
@@ -68,9 +69,7 @@ class ImageLoader(QtCore.QObject):
         try:
             # Gets the common root folder.
             path = os.path.dirname(os.path.commonprefix(self.selected_files))
-            read_data_dict, file_names_dict = ImageLoading.get_datasets(
-                self.selected_files, parent_window=self
-            )
+            read_data_dict, file_names_dict = ImageLoading.get_datasets(self.selected_files, parent_window=self)
             # Enter ack loop if incorrect slice detected
             if self.is_incorrect_slice:
                 # If incorrect slice found, will loop to await user acknowledgment
@@ -114,14 +113,10 @@ class ImageLoader(QtCore.QObject):
                 return False
 
             progress_callback.emit(("Getting contour data...", 30))
-            dict_raw_contour_data, dict_numpoints = ImageLoading.get_raw_contour_data(
-                dataset_rtss
-            )
+            dict_raw_contour_data, dict_numpoints = ImageLoading.get_raw_contour_data(dataset_rtss)
 
             # Determine which ROIs are one slice thick
-            dict_thickness = ImageLoading.get_thickness_dict(
-                dataset_rtss, read_data_dict
-            )
+            dict_thickness = ImageLoading.get_thickness_dict(dataset_rtss, read_data_dict)
 
             if interrupt_flag.is_set():  # Stop loading.
                 return False
@@ -176,13 +171,9 @@ class ImageLoader(QtCore.QObject):
                     fork_safe_platforms = ["Linux"]
                     if platform.system() in fork_safe_platforms:
                         progress_callback.emit(("Calculating DVHs...", 60))
-                        raw_dvh = ImageLoading.multi_calc_dvh(
-                            dataset_rtss, dataset_rtdose, rois, dict_thickness
-                        )
+                        raw_dvh = ImageLoading.multi_calc_dvh(dataset_rtss, dataset_rtdose, rois, dict_thickness)
                     else:
-                        progress_callback.emit(
-                            ("Calculating DVHs... (This may take a while)", 60)
-                        )
+                        progress_callback.emit(("Calculating DVHs... (This may take a while)", 60))
                         raw_dvh = ImageLoading.calc_dvhs(
                             dataset_rtss,
                             dataset_rtdose,
@@ -231,16 +222,12 @@ class ImageLoader(QtCore.QObject):
 
         if patient_dict_container.dataset[0].Modality == "CR":
             # XR files
-            rtss = create_initial_rtss_from_cr(
-                patient_dict_container.dataset[0], rtss_path, uid_list
-            )
+            rtss = create_initial_rtss_from_cr(patient_dict_container.dataset[0], rtss_path, uid_list)
             # Code for saving the file automatically
             # rtss_path = patient_dict_container.filepaths[0] + "_XR-RTSTRUCT"
             # rtss.save_as(rtss_path)
         else:
-            rtss = create_initial_rtss_from_ct(
-                patient_dict_container.dataset[0], rtss_path, uid_list
-            )
+            rtss = create_initial_rtss_from_ct(patient_dict_container.dataset[0], rtss_path, uid_list)
 
         if interrupt_flag.is_set():  # Stop loading.
             print("stopped")
@@ -285,9 +272,7 @@ class ImageLoader(QtCore.QObject):
 
         uid_list = ImageLoading.get_image_uid_list(patient_dict_container.dataset)
 
-        rtdose = create_initial_rtdose_from_ct(
-            patient_dict_container.dataset[0], rtdose_path, uid_list
-        )
+        rtdose = create_initial_rtdose_from_ct(patient_dict_container.dataset[0], rtdose_path, uid_list)
 
         if interrupt_flag.is_set():  # Stop loading.
             print("stopped")

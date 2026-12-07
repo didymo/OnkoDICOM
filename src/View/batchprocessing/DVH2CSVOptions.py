@@ -21,8 +21,7 @@ class DVH2CSVOptions(QtWidgets.QWidget):
         # Get the stylesheet
         stylesheet: StyleSheetReader = StyleSheetReader()
 
-        label = QtWidgets.QLabel(
-            "Please choose the location for the resulting CSV file:")
+        label = QtWidgets.QLabel("Please choose the location for the resulting CSV file:")
         label.setStyleSheet(stylesheet.get_stylesheet())
 
         self.directory_layout = QtWidgets.QFormLayout()
@@ -46,8 +45,7 @@ class DVH2CSVOptions(QtWidgets.QWidget):
         self.main_layout.addLayout(self.directory_layout)
         self.setLayout(self.main_layout)
 
-    def set_dvh_output_location(self, path, enable=True,
-                                change_if_modified=False):
+    def set_dvh_output_location(self, path, enable=True, change_if_modified=False):
         """
         Set the location for the DVH2CSV resulting .csv file.
         ----------
@@ -75,10 +73,7 @@ class DVH2CSVOptions(QtWidgets.QWidget):
         default directory.
         """
         # Open a file dialog and return chosen directory
-        path = QtWidgets.QFileDialog.getExistingDirectory(
-            None,
-            'Choose '
-            'Directory ..', '')
+        path = QtWidgets.QFileDialog.getExistingDirectory(None, "Choose Directory ..", "")
 
         # If chosen directory is nothing (user clicked cancel) set to
         # user home

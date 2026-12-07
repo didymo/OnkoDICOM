@@ -17,6 +17,7 @@ from pydicom.uid import generate_uid, ImplicitVRLittleEndian
 from src.Model.PatientDictContainer import PatientDictContainer
 from src import _version
 
+
 def get_roi_info(ds_rtss):
     """
     Get a dictionary of basic information of all ROIs within the dataset of
@@ -36,9 +37,9 @@ def get_roi_info(ds_rtss):
     dict_roi = {}
     for sequence in ds_rtss.StructureSetROISequence:
         dict_temp = {}
-        dict_temp['uid'] = sequence.ReferencedFrameOfReferenceUID
-        dict_temp['name'] = sequence.ROIName
-        dict_temp['algorithm'] = sequence.ROIGenerationAlgorithm
+        dict_temp["uid"] = sequence.ReferencedFrameOfReferenceUID
+        dict_temp["name"] = sequence.ROIName
+        dict_temp["algorithm"] = sequence.ROIGenerationAlgorithm
         dict_roi[sequence.ROINumber] = dict_temp
     return dict_roi
 
@@ -86,8 +87,7 @@ def calc_dvhs(rtss, rtdose, dict_roi, dose_limit=None):
 
     # Allocate tasks and add them into processes list
     for i in range(len(roi_list)):
-        p = multiprocessing.Process(
-            target=multi_get_dvhs, args=(rtss, rtdose, roi_list[i], queue))
+        p = multiprocessing.Process(target=multi_get_dvhs, args=(rtss, rtdose, roi_list[i], queue))
         processes.append(p)
         p.start()
 
@@ -126,11 +126,10 @@ def converge_to_zero_dvh(dict_dvh):
         if dvh.counts[-1] != 0:
             tmp_bincenters = []
             for i in range(3):
-                tmp_bincenters.append(dvh.bincenters[-1]+i)
+                tmp_bincenters.append(dvh.bincenters[-1] + i)
 
             tmp_bincenters = np.array(tmp_bincenters)
-            tmp_bincenters = np.concatenate(
-                (dvh.bincenters.flatten(), tmp_bincenters))
+            tmp_bincenters = np.concatenate((dvh.bincenters.flatten(), tmp_bincenters))
             bincenters = np.array(tmp_bincenters)
             counts = np.concatenate((dvh.counts.flatten(), np.array(zeros)))
 
@@ -139,8 +138,8 @@ def converge_to_zero_dvh(dict_dvh):
             bincenters = dvh.bincenters
             counts = dvh.counts
 
-        res[roi]['bincenters'] = bincenters
-        res[roi]['counts'] = counts
+        res[roi]["bincenters"] = bincenters
+        res[roi]["counts"] = counts
 
     return res
 
@@ -206,7 +205,7 @@ def dvh_csv_doses(dose):
     values = []
     for percent in DVH_CSV_PERCENTS:
         reached = np.nonzero(dose >= percent - DVH_CSV_TOLERANCE)[0]
-        values.append(str(int(reached[-1])) if reached.size else '')
+        values.append(str(int(reached[-1])) if reached.size else "")
     return values
 
 
@@ -218,15 +217,15 @@ def dvh2pandas(dict_dvh, patient_id):
     :return: pddf, dvh data converted to pandas Dataframe
     """
     csv_header = []
-    csv_header.append('Patient ID')
-    csv_header.append('ROI')
-    csv_header.append('Volume (mL)')
+    csv_header.append("Patient ID")
+    csv_header.append("ROI")
+    csv_header.append("Volume (mL)")
 
     dvh_csv_list = []
 
     # DVH.CSV EXPORT
-    
-    #Row in centiGray cGy
+
+    # Row in centiGray cGy
     for i in dict_dvh:
         dvh_roi_list = []
         dvh = dict_dvh[i]
@@ -235,19 +234,19 @@ def dvh2pandas(dict_dvh, patient_id):
         dvh_roi_list.append(patient_id)
         dvh_roi_list.append(name)
         dvh_roi_list.append(volume)
-        
+
         dvh_roi_list.extend(dvh_csv_doses(dvh_csv_curve(dvh)))
         dvh_csv_list.append(dvh_roi_list)
-            
-    #Column in percentage %
+
+    # Column in percentage %
     for i in np.arange(100, -0.5, -0.5):
-        csv_header.append(str(i) + '%')
+        csv_header.append(str(i) + "%")
 
     # Convert the list into pandas dataframe, with 2 digit rounding.
     pddf = pd.DataFrame(dvh_csv_list, columns=csv_header).round(2)
     # Fill empty blocks with 0.0
     pddf.fillna(0.0, inplace=True)
-    pddf.set_index('Patient ID', inplace=True)
+    pddf.set_index("Patient ID", inplace=True)
 
     # Return pandas dataframe
     return pddf
@@ -262,7 +261,7 @@ def dvh2csv(dict_dvh, path, csv_name, patient_id):
     :param patient_id: Patient Identifier
     """
     # Full path of the target csv file
-    tar_path = path + csv_name + '.csv'
+    tar_path = path + csv_name + ".csv"
 
     # Convert dvh data to pandas dataframe
     pddf_csv = dvh2pandas(dict_dvh, patient_id)
@@ -290,8 +289,7 @@ def dvh2rtdose(dict_dvh):
         new_ds.add_new(Tag("DoseUnits"), "CS", dict_dvh[ds].dose_units.upper())
         new_ds.add_new(Tag("DoseType"), "CS", "PHYSICAL")
         new_ds.add_new(Tag("DVHDoseScaling"), "DS", "1.0")
-        new_ds.add_new(Tag("DVHVolumeUnits"), "CS",
-                       dict_dvh[ds].volume_units.upper())
+        new_ds.add_new(Tag("DVHVolumeUnits"), "CS", dict_dvh[ds].volume_units.upper())
         new_ds.add_new(Tag("DVHNumberOfBins"), "IS", len(dict_dvh[ds].bins))
 
         # Calculate and add DVH data
@@ -303,21 +301,19 @@ def dvh2rtdose(dict_dvh):
 
         # Reference ROI sequence dataset/sequence
         referenced_roi_sequence = Dataset()
-        referenced_roi_sequence.add_new(Tag("DVHROIContributionType"), "CS",
-                                        "INCLUDED")
+        referenced_roi_sequence.add_new(Tag("DVHROIContributionType"), "CS", "INCLUDED")
         referenced_roi_sequence.add_new(Tag("ReferencedROINumber"), "IS", ds)
-        new_ds.add_new(Tag("DVHReferencedROISequence"), "SQ",
-                       Sequence([referenced_roi_sequence]))
+        new_ds.add_new(Tag("DVHReferencedROISequence"), "SQ", Sequence([referenced_roi_sequence]))
 
         # Add new DVH dataset to DVH sequences
         dvh_sequence.append(new_ds)
 
     # Save new RT DOSE
     patient_dict_container = PatientDictContainer()
-    patient_dict_container.dataset['rtdose'].DVHSequence = dvh_sequence
+    patient_dict_container.dataset["rtdose"].DVHSequence = dvh_sequence
 
-    path = patient_dict_container.filepaths['rtdose']
-    patient_dict_container.dataset['rtdose'].save_as(path)
+    path = patient_dict_container.filepaths["rtdose"]
+    patient_dict_container.dataset["rtdose"].save_as(path)
 
 
 def rtdose2dvh():
@@ -326,20 +322,20 @@ def rtdose2dvh():
     """
     # Get RT Dose
     patient_dict_container = PatientDictContainer()
-    rtss = patient_dict_container.dataset['rtss']
-    rt_dose = patient_dict_container.dataset['rtdose']
+    rtss = patient_dict_container.dataset["rtss"]
+    rt_dose = patient_dict_container.dataset["rtdose"]
     dvh_seq = {"diff": False}
 
     # Get ROI numbers
     rois = []
-    for roi in rtss['StructureSetROISequence']:
+    for roi in rtss["StructureSetROISequence"]:
         rois.append(roi.ROINumber)
     rois.sort()
 
     # Try DVH referenced ROI numbers
     dvhs = []
     try:
-        for dvh in rt_dose['DVHSequence']:
+        for dvh in rt_dose["DVHSequence"]:
             dvhs.append(dvh.DVHReferencedROISequence[0].ReferencedROINumber)
         dvhs.sort()
     # RTDOSE has no DVHSequence attribute. Return.
@@ -365,12 +361,12 @@ def rtdose2dvh():
     return dvh_seq
 
 
-def create_initial_rtdose_from_ct(img_ds: pydicom.dataset.Dataset,
-                                filepath: Path,
-                                uid_list: list) -> pydicom.dataset.FileDataset:
+def create_initial_rtdose_from_ct(
+    img_ds: pydicom.dataset.Dataset, filepath: Path, uid_list: list
+) -> pydicom.dataset.FileDataset:
     """
     Pre-populate an RT Dose  based on the volumetric image datasets.
-    
+
     Parameters
     ----------
     img_ds : pydicom.dataset.Dataset
@@ -398,60 +394,59 @@ def create_initial_rtdose_from_ct(img_ds: pydicom.dataset.Dataset,
     dicom_time = now.strftime("%H%M")
     read_data_dict = PatientDictContainer().dataset
 
-    new_image_dict = {key: value for (key, value)
-                      in read_data_dict.items()
-                      if str(key).isnumeric()}
-    
+    new_image_dict = {key: value for (key, value) in read_data_dict.items() if str(key).isnumeric()}
+
     displacement_dict = dict()
 
-    for i in range(1,len(new_image_dict)-1):
-        delta= np.array(list(map(float,new_image_dict[i].ImagePositionPatient))) - np.array(list(map(float,new_image_dict[i-1].ImagePositionPatient)))
+    for i in range(1, len(new_image_dict) - 1):
+        delta = np.array(list(map(float, new_image_dict[i].ImagePositionPatient))) - np.array(
+            list(map(float, new_image_dict[i - 1].ImagePositionPatient))
+        )
         displacement_dict[i] = math.sqrt(delta.dot(delta))
 
     # File Meta module
     file_meta = FileMetaDataset()
     file_meta.FileMetaInformationGroupLength = 238
-    file_meta.FileMetaInformationVersion = b'\x00\x01'
-    file_meta.MediaStorageSOPClassUID = '1.2.840.10008.5.1.4.1.1.481.2'
+    file_meta.FileMetaInformationVersion = b"\x00\x01"
+    file_meta.MediaStorageSOPClassUID = "1.2.840.10008.5.1.4.1.1.481.2"
     file_meta.MediaStorageSOPInstanceUID = generate_uid()
     file_meta.TransferSyntaxUID = ImplicitVRLittleEndian
     validate_file_meta(file_meta)
 
-    rt_dose = pydicom.dataset.FileDataset(filepath, {}, preamble=b"\0" * 128,
-                                        file_meta=file_meta)
+    rt_dose = pydicom.dataset.FileDataset(filepath, {}, preamble=b"\0" * 128, file_meta=file_meta)
 
-    top_level_tags_to_copy: list = [Tag("PatientName"),
-                                    Tag("PatientID"),
-                                    Tag("PatientBirthDate"),
-                                    Tag("PatientSex"),
-                                    Tag("StudyDate"),
-                                    Tag("StudyTime"),
-                                    Tag("AccessionNumber"),
-                                    Tag("ReferringPhysicianName"),
-                                    Tag("StudyDescription"),
-                                    Tag("StudyInstanceUID"),
-                                    Tag("StudyID"),
-                                    Tag("RequestingService"),
-                                    Tag("PatientAge"),
-                                    Tag("PatientSize"),
-                                    Tag("PatientWeight"),
-                                    Tag("MedicalAlerts"),
-                                    Tag("Allergies"),
-                                    Tag("PregnancyStatus"),
-                                    Tag("FrameOfReferenceUID"),
-                                    Tag("PositionReferenceIndicator"),
-                                    Tag("InstitutionName"),
-                                    Tag("InstitutionAddress"),
-                                    Tag("OperatorsName")
-                                    ]
+    top_level_tags_to_copy: list = [
+        Tag("PatientName"),
+        Tag("PatientID"),
+        Tag("PatientBirthDate"),
+        Tag("PatientSex"),
+        Tag("StudyDate"),
+        Tag("StudyTime"),
+        Tag("AccessionNumber"),
+        Tag("ReferringPhysicianName"),
+        Tag("StudyDescription"),
+        Tag("StudyInstanceUID"),
+        Tag("StudyID"),
+        Tag("RequestingService"),
+        Tag("PatientAge"),
+        Tag("PatientSize"),
+        Tag("PatientWeight"),
+        Tag("MedicalAlerts"),
+        Tag("Allergies"),
+        Tag("PregnancyStatus"),
+        Tag("FrameOfReferenceUID"),
+        Tag("PositionReferenceIndicator"),
+        Tag("InstitutionName"),
+        Tag("InstitutionAddress"),
+        Tag("OperatorsName"),
+    ]
 
     for tag in top_level_tags_to_copy:
         if tag in img_ds:
             rt_dose[tag] = deepcopy(img_ds[tag])
 
     if rt_dose.StudyInstanceUID == "":
-        raise ValueError(
-            "The given dataset is missing a required tag 'StudyInstanceUID'")
+        raise ValueError("The given dataset is missing a required tag 'StudyInstanceUID'")
 
     # RT Series Module
     rt_dose.SeriesDate = dicom_date
@@ -488,11 +483,11 @@ def create_initial_rtdose_from_ct(img_ds: pydicom.dataset.Dataset,
     grid_frame_offset_list = [0.0]
     grid_frame_offset_list.extend(displacement_dict.values())
     rt_dose.GridFrameOffsetVector = grid_frame_offset_list  # need to calculate this based on the volumetric image data stack
-    rt_dose.DoseGridScaling = str(1.0/256.0)  # The units are gray, and we have 16 bits.  Use the top 8 bits for up to 256 Gy
+    rt_dose.DoseGridScaling = str(1.0 / 256.0)  # The units are gray, and we have 16 bits.  Use the top 8 bits for up to 256 Gy
     # and leave the bottom 8 bits for fractional representation down to ~ 0.25 cGy.
 
     # MultiFrame Module
-    rt_dose.NumberOfFrames = len(new_image_dict) # use same number as volumetric image slices
+    rt_dose.NumberOfFrames = len(new_image_dict)  # use same number as volumetric image slices
     rt_dose.FrameIncrementPointer = 0x3004000C
 
     # Image Plane Module
@@ -502,34 +497,32 @@ def create_initial_rtdose_from_ct(img_ds: pydicom.dataset.Dataset,
 
     # The first pass was to use the same pixel spacing and grid size as the image data
     # But that is a ridiculously fine grid (overly computation intensive and not how things are done in a TPS)
-    # finding appropriate pixel spacing and grid size 
-    
-    pixel_spacing = np.array(list(map(float,img_ds.PixelSpacing)))
-    image_pixel_width = pixel_spacing[0] *1.0
-    min_grid_spacing = 2.0 # mm
+    # finding appropriate pixel spacing and grid size
+
+    pixel_spacing = np.array(list(map(float, img_ds.PixelSpacing)))
+    image_pixel_width = pixel_spacing[0] * 1.0
+    min_grid_spacing = 2.0  # mm
     # max_grid_spacing = 4.0 # mm
     grid_spacing = image_pixel_width
     binary_scaling_factor = 1
     while grid_spacing < min_grid_spacing:
         grid_spacing *= 2
-        binary_scaling_factor *=2
-    
+        binary_scaling_factor *= 2
+
     # divide the thickness by the grid spacing from above to get cubic voxels.
     # That will work even if the slice spacing isn't even.
     # worst case we have to dose grid going just a bit outside the image volume
     # but... this is an empty/zero filled dose grid anyway.
-    image_volume_thickness = sum(grid_frame_offset_list) 
-    number_frames_with_grid_spacing = round( (image_volume_thickness / grid_spacing) +0.5)
+    image_volume_thickness = sum(grid_frame_offset_list)
+    number_frames_with_grid_spacing = round((image_volume_thickness / grid_spacing) + 0.5)
 
-    
     rt_dose.NumberOfFrames = int(number_frames_with_grid_spacing)
-    rt_dose.GridFrameOffsetVector = [ grid_spacing * x for x in range(rt_dose.NumberOfFrames) ]
+    rt_dose.GridFrameOffsetVector = [grid_spacing * x for x in range(rt_dose.NumberOfFrames)]
     rt_dose.PixelSpacing = [grid_spacing, grid_spacing]
 
     # Image Pixel Module (not including elements already specified above for RT Dose module)
     rt_dose.Rows = int(img_ds.Rows / binary_scaling_factor)
     rt_dose.Columns = int(img_ds.Columns / binary_scaling_factor)
-
 
     rt_dose.PixelData = bytes(2 * rt_dose.Rows * rt_dose.Columns * rt_dose.NumberOfFrames)
 

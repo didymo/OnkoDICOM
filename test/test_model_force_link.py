@@ -3,6 +3,7 @@ Test file for forcelink function.
 
 Author: AlexanderPadayachee
 """
+
 import os
 import pytest
 from src.Model.ForceLink import *
@@ -22,6 +23,7 @@ class dicomTestObject:
     def get_instance_uid(self):
         return self.series_uid_in
 
+
 @pytest.fixture(scope="module")
 def test_object(series_uid_in, frame_uid_in, type_in):
     test = dicomTestObject(series_uid_in, frame_uid_in, type_in)
@@ -29,7 +31,7 @@ def test_object(series_uid_in, frame_uid_in, type_in):
 
 
 def test_force_link():
-    """Testing for a successful case requires a directory with """
+    """Testing for a successful case requires a directory with"""
     directory = os.path.join("folderName", "fileName")
     id_test = "0.0.0.0.0"
     dicom_objects = []
@@ -44,6 +46,3 @@ def test_force_link():
     assert force_link(id_test, directory, dicom_objects[0]) == -1
     assert force_link(id_test, 1, dicom_objects) == -1
     assert force_link(id_test, 1, dicom_objects) == -1
-
-
-

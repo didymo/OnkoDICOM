@@ -73,7 +73,6 @@ Changes by Chen Jintao, Aug. 2021
 
 # coding=utf-8
 
-
 # Check whether a specific PyQt implementation was chosen
 try:
     import vtkmodules.qt
@@ -121,6 +120,7 @@ if PyQtImpl is None:
                 except ImportError:
                     try:
                         import PySide
+
                         PyQtImpl = "PySide"
                     except ImportError:
                         raise ImportError("Cannot load either PyQt or PySide")
@@ -160,7 +160,7 @@ else:
 
 
 class QVTKRenderWindowInteractor(QVTKRWIBaseClass):
-    """ A QVTKRenderWindowInteractor for Python and Qt.  Uses a
+    """A QVTKRenderWindowInteractor for Python and Qt.  Uses a
     vtkGenericRenderWindowInteractor to handle the interactions.  Use
     GetRenderWindow() to get the vtkRenderWindow.  Create with the
     keyword stereo=1 in order to generate a stereo-capable window.
@@ -243,19 +243,19 @@ class QVTKRenderWindowInteractor(QVTKRWIBaseClass):
         # stereo, rw
 
         try:
-            stereo = bool(kw['stereo'])
+            stereo = bool(kw["stereo"])
         except KeyError:
             stereo = False
 
         try:
-            rw = kw['rw']
+            rw = kw["rw"]
         except KeyError:
             rw = None
 
         # create base qt-level widget
         if QVTKRWIBase == "QWidget":
             if "wflags" in kw:
-                wflags = kw['wflags']
+                wflags = kw["wflags"]
             else:
                 wflags = Qt.WindowFlags()
             QWidget.__init__(self, parent, wflags | Qt.MSWindowsOwnDC)
@@ -270,7 +270,7 @@ class QVTKRenderWindowInteractor(QVTKRWIBaseClass):
         WId = self.winId()
 
         # Python2
-        if type(WId).__name__ == 'PyCObject':
+        if type(WId).__name__ == "PyCObject":
             from ctypes import pythonapi, c_void_p, py_object
 
             pythonapi.PyCObject_AsVoidPtr.restype = c_void_p
@@ -279,7 +279,7 @@ class QVTKRenderWindowInteractor(QVTKRWIBaseClass):
             WId = pythonapi.PyCObject_AsVoidPtr(WId)
 
         # Python3
-        elif type(WId).__name__ == 'PyCapsule':
+        elif type(WId).__name__ == "PyCapsule":
             from ctypes import pythonapi, c_void_p, py_object, c_char_p
 
             pythonapi.PyCapsule_GetName.restype = c_char_p
@@ -299,7 +299,7 @@ class QVTKRenderWindowInteractor(QVTKRWIBaseClass):
             self._RenderWindow.SetStereoTypeToCrystalEyes()
 
         try:
-            self._Iren = kw['iren']
+            self._Iren = kw["iren"]
         except KeyError:
             self._Iren = vtkGenericRenderWindowInteractor()
             self._Iren.SetRenderWindow(self._RenderWindow)
@@ -314,10 +314,9 @@ class QVTKRenderWindowInteractor(QVTKRWIBaseClass):
         self._Timer = QTimer(self)
         self._Timer.timeout.connect(self.TimerEvent)
 
-        self._Iren.AddObserver('CreateTimerEvent', self.CreateTimer)
-        self._Iren.AddObserver('DestroyTimerEvent', self.DestroyTimer)
-        self._Iren.GetRenderWindow().AddObserver('CursorChangedEvent',
-                                                 self.CursorChangedEvent)
+        self._Iren.AddObserver("CreateTimerEvent", self.CreateTimer)
+        self._Iren.AddObserver("DestroyTimerEvent", self.DestroyTimer)
+        self._Iren.GetRenderWindow().AddObserver("CursorChangedEvent", self.CursorChangedEvent)
 
         # If we've a parent, it does not close the child when closed.
         # Connect the parent's destroyed signal to this widget's close
@@ -327,18 +326,17 @@ class QVTKRenderWindowInteractor(QVTKRWIBaseClass):
 
     def __getattr__(self, attr):
         """Makes the object behave like a vtkGenericRenderWindowInteractor"""
-        if attr == '__vtk__':
+        if attr == "__vtk__":
             return lambda t=self._Iren: t
         elif hasattr(self._Iren, attr):
             return getattr(self._Iren, attr)
         else:
-            raise AttributeError(self.__class__.__name__ +
-                                 " has no attribute named " + attr)
+            raise AttributeError(self.__class__.__name__ + " has no attribute named " + attr)
 
     def Finalize(self):
-        '''
+        """
         Call internal cleanup method on VTK objects
-        '''
+        """
         self._RenderWindow.Finalize()
 
     def CreateTimer(self, obj, evt):
@@ -391,7 +389,7 @@ class QVTKRenderWindowInteractor(QVTKRWIBaseClass):
         self.update()
 
     def _GetKeyCharAndKeySym(self, ev):
-        """ Convert a Qt key into a char and a vtk keysym.
+        """Convert a Qt key into a char and a vtk keysym.
         This is essentially copied from the c++ implementation in
         GUISupport/Qt/QVTKInteractorAdapter.cxx.
         """
@@ -400,7 +398,7 @@ class QVTKRenderWindowInteractor(QVTKRWIBaseClass):
             keyChar = ev.text()[0]
             keySym = _keysyms_for_ascii[ord(keyChar)]
         except IndexError:
-            keyChar = '\0'
+            keyChar = "\0"
             keySym = None
 
         # next, try converting Qt key code to a VTK keysym
@@ -419,7 +417,7 @@ class QVTKRenderWindowInteractor(QVTKRWIBaseClass):
     def _GetCtrlShift(self, ev):
         ctrl = shift = False
 
-        if hasattr(ev, 'modifiers'):
+        if hasattr(ev, "modifiers"):
             if ev.modifiers() & Qt.ShiftModifier:
                 shift = True
             if ev.modifiers() & Qt.ControlModifier:
@@ -446,25 +444,22 @@ class QVTKRenderWindowInteractor(QVTKRWIBaseClass):
         else:
             # Qt4 seems not to provide any cross-platform means to get the
             # pixel ratio.
-            return 1.
+            return 1.0
 
-    def _setEventInformation(self, x, y, ctrl, shift,
-                             key, repeat=0, keysum=None):
+    def _setEventInformation(self, x, y, ctrl, shift, key, repeat=0, keysum=None):
         scale = self._getPixelRatio()
-        self._Iren.SetEventInformation(int(round(x * scale)),
-                                       int(round((self.height() - y - 1) * scale)),
-                                       ctrl, shift, key, repeat, keysum)
+        self._Iren.SetEventInformation(
+            int(round(x * scale)), int(round((self.height() - y - 1) * scale)), ctrl, shift, key, repeat, keysum
+        )
 
     def enterEvent(self, ev):
         ctrl, shift = self._GetCtrlShift(ev)
-        self._setEventInformation(self.__saveX, self.__saveY,
-                                  ctrl, shift, chr(0), 0, None)
+        self._setEventInformation(self.__saveX, self.__saveY, ctrl, shift, chr(0), 0, None)
         self._Iren.EnterEvent()
 
     def leaveEvent(self, ev):
         ctrl, shift = self._GetCtrlShift(ev)
-        self._setEventInformation(self.__saveX, self.__saveY,
-                                  ctrl, shift, chr(0), 0, None)
+        self._setEventInformation(self.__saveX, self.__saveY, ctrl, shift, chr(0), 0, None)
         self._Iren.LeaveEvent()
 
     def mousePressEvent(self, ev):
@@ -472,8 +467,7 @@ class QVTKRenderWindowInteractor(QVTKRWIBaseClass):
         repeat = 0
         if ev.type() == QEvent.MouseButtonDblClick:
             repeat = 1
-        self._setEventInformation(ev.x(), ev.y(),
-                                  ctrl, shift, chr(0), repeat, None)
+        self._setEventInformation(ev.x(), ev.y(), ctrl, shift, chr(0), repeat, None)
 
         self._ActiveButton = ev.button()
 
@@ -486,8 +480,7 @@ class QVTKRenderWindowInteractor(QVTKRWIBaseClass):
 
     def mouseReleaseEvent(self, ev):
         ctrl, shift = self._GetCtrlShift(ev)
-        self._setEventInformation(ev.x(), ev.y(),
-                                  ctrl, shift, chr(0), 0, None)
+        self._setEventInformation(ev.x(), ev.y(), ctrl, shift, chr(0), 0, None)
 
         if self._ActiveButton == Qt.LeftButton:
             self._Iren.LeftButtonReleaseEvent()
@@ -503,27 +496,24 @@ class QVTKRenderWindowInteractor(QVTKRWIBaseClass):
         self.__saveY = ev.y()
 
         ctrl, shift = self._GetCtrlShift(ev)
-        self._setEventInformation(ev.x(), ev.y(),
-                                  ctrl, shift, chr(0), 0, None)
+        self._setEventInformation(ev.x(), ev.y(), ctrl, shift, chr(0), 0, None)
         self._Iren.MouseMoveEvent()
 
     def keyPressEvent(self, ev):
         key, keySym = self._GetKeyCharAndKeySym(ev)
         ctrl, shift = self._GetCtrlShift(ev)
-        self._setEventInformation(self.__saveX, self.__saveY,
-                                  ctrl, shift, key, 0, keySym)
+        self._setEventInformation(self.__saveX, self.__saveY, ctrl, shift, key, 0, keySym)
         self._Iren.KeyPressEvent()
         self._Iren.CharEvent()
 
     def keyReleaseEvent(self, ev):
         key, keySym = self._GetKeyCharAndKeySym(ev)
         ctrl, shift = self._GetCtrlShift(ev)
-        self._setEventInformation(self.__saveX, self.__saveY,
-                                  ctrl, shift, key, 0, keySym)
+        self._setEventInformation(self.__saveX, self.__saveY, ctrl, shift, key, 0, keySym)
         self._Iren.KeyReleaseEvent()
 
     def wheelEvent(self, ev):
-        if hasattr(ev, 'delta'):
+        if hasattr(ev, "delta"):
             self.__wheelDelta += ev.delta()
         else:
             self.__wheelDelta += ev.angleDelta().y()
@@ -543,118 +533,227 @@ class QVTKRenderWindowInteractor(QVTKRWIBaseClass):
 
 
 _keysyms_for_ascii = (
-    None, None, None, None, None, None, None, None,
-    None, "Tab", None, None, None, None, None, None,
-    None, None, None, None, None, None, None, None,
-    None, None, None, None, None, None, None, None,
-    "space", "exclam", "quotedbl", "numbersign",
-    "dollar", "percent", "ampersand", "quoteright",
-    "parenleft", "parenright", "asterisk", "plus",
-    "comma", "minus", "period", "slash",
-    "0", "1", "2", "3", "4", "5", "6", "7",
-    "8", "9", "colon", "semicolon", "less", "equal", "greater", "question",
-    "at", "A", "B", "C", "D", "E", "F", "G",
-    "H", "I", "J", "K", "L", "M", "N", "O",
-    "P", "Q", "R", "S", "T", "U", "V", "W",
-    "X", "Y", "Z", "bracketleft",
-    "backslash", "bracketright", "asciicircum", "underscore",
-    "quoteleft", "a", "b", "c", "d", "e", "f", "g",
-    "h", "i", "j", "k", "l", "m", "n", "o",
-    "p", "q", "r", "s", "t", "u", "v", "w",
-    "x", "y", "z", "braceleft", "bar", "braceright", "asciitilde", "Delete",
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    "Tab",
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    "space",
+    "exclam",
+    "quotedbl",
+    "numbersign",
+    "dollar",
+    "percent",
+    "ampersand",
+    "quoteright",
+    "parenleft",
+    "parenright",
+    "asterisk",
+    "plus",
+    "comma",
+    "minus",
+    "period",
+    "slash",
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "colon",
+    "semicolon",
+    "less",
+    "equal",
+    "greater",
+    "question",
+    "at",
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "G",
+    "H",
+    "I",
+    "J",
+    "K",
+    "L",
+    "M",
+    "N",
+    "O",
+    "P",
+    "Q",
+    "R",
+    "S",
+    "T",
+    "U",
+    "V",
+    "W",
+    "X",
+    "Y",
+    "Z",
+    "bracketleft",
+    "backslash",
+    "bracketright",
+    "asciicircum",
+    "underscore",
+    "quoteleft",
+    "a",
+    "b",
+    "c",
+    "d",
+    "e",
+    "f",
+    "g",
+    "h",
+    "i",
+    "j",
+    "k",
+    "l",
+    "m",
+    "n",
+    "o",
+    "p",
+    "q",
+    "r",
+    "s",
+    "t",
+    "u",
+    "v",
+    "w",
+    "x",
+    "y",
+    "z",
+    "braceleft",
+    "bar",
+    "braceright",
+    "asciitilde",
+    "Delete",
 )
 
 _keysyms = {
-    Qt.Key_Backspace: 'BackSpace',
-    Qt.Key_Tab: 'Tab',
-    Qt.Key_Backtab: 'Tab',
+    Qt.Key_Backspace: "BackSpace",
+    Qt.Key_Tab: "Tab",
+    Qt.Key_Backtab: "Tab",
     # Qt.Key_Clear : 'Clear',
-    Qt.Key_Return: 'Return',
-    Qt.Key_Enter: 'Return',
-    Qt.Key_Shift: 'Shift_L',
-    Qt.Key_Control: 'Control_L',
-    Qt.Key_Alt: 'Alt_L',
-    Qt.Key_Pause: 'Pause',
-    Qt.Key_CapsLock: 'Caps_Lock',
-    Qt.Key_Escape: 'Escape',
-    Qt.Key_Space: 'space',
+    Qt.Key_Return: "Return",
+    Qt.Key_Enter: "Return",
+    Qt.Key_Shift: "Shift_L",
+    Qt.Key_Control: "Control_L",
+    Qt.Key_Alt: "Alt_L",
+    Qt.Key_Pause: "Pause",
+    Qt.Key_CapsLock: "Caps_Lock",
+    Qt.Key_Escape: "Escape",
+    Qt.Key_Space: "space",
     # Qt.Key_Prior : 'Prior',
     # Qt.Key_Next : 'Next',
-    Qt.Key_End: 'End',
-    Qt.Key_Home: 'Home',
-    Qt.Key_Left: 'Left',
-    Qt.Key_Up: 'Up',
-    Qt.Key_Right: 'Right',
-    Qt.Key_Down: 'Down',
-    Qt.Key_SysReq: 'Snapshot',
-    Qt.Key_Insert: 'Insert',
-    Qt.Key_Delete: 'Delete',
-    Qt.Key_Help: 'Help',
-    Qt.Key_0: '0',
-    Qt.Key_1: '1',
-    Qt.Key_2: '2',
-    Qt.Key_3: '3',
-    Qt.Key_4: '4',
-    Qt.Key_5: '5',
-    Qt.Key_6: '6',
-    Qt.Key_7: '7',
-    Qt.Key_8: '8',
-    Qt.Key_9: '9',
-    Qt.Key_A: 'a',
-    Qt.Key_B: 'b',
-    Qt.Key_C: 'c',
-    Qt.Key_D: 'd',
-    Qt.Key_E: 'e',
-    Qt.Key_F: 'f',
-    Qt.Key_G: 'g',
-    Qt.Key_H: 'h',
-    Qt.Key_I: 'i',
-    Qt.Key_J: 'j',
-    Qt.Key_K: 'k',
-    Qt.Key_L: 'l',
-    Qt.Key_M: 'm',
-    Qt.Key_N: 'n',
-    Qt.Key_O: 'o',
-    Qt.Key_P: 'p',
-    Qt.Key_Q: 'q',
-    Qt.Key_R: 'r',
-    Qt.Key_S: 's',
-    Qt.Key_T: 't',
-    Qt.Key_U: 'u',
-    Qt.Key_V: 'v',
-    Qt.Key_W: 'w',
-    Qt.Key_X: 'x',
-    Qt.Key_Y: 'y',
-    Qt.Key_Z: 'z',
-    Qt.Key_Asterisk: 'asterisk',
-    Qt.Key_Plus: 'plus',
-    Qt.Key_Minus: 'minus',
-    Qt.Key_Period: 'period',
-    Qt.Key_Slash: 'slash',
-    Qt.Key_F1: 'F1',
-    Qt.Key_F2: 'F2',
-    Qt.Key_F3: 'F3',
-    Qt.Key_F4: 'F4',
-    Qt.Key_F5: 'F5',
-    Qt.Key_F6: 'F6',
-    Qt.Key_F7: 'F7',
-    Qt.Key_F8: 'F8',
-    Qt.Key_F9: 'F9',
-    Qt.Key_F10: 'F10',
-    Qt.Key_F11: 'F11',
-    Qt.Key_F12: 'F12',
-    Qt.Key_F13: 'F13',
-    Qt.Key_F14: 'F14',
-    Qt.Key_F15: 'F15',
-    Qt.Key_F16: 'F16',
-    Qt.Key_F17: 'F17',
-    Qt.Key_F18: 'F18',
-    Qt.Key_F19: 'F19',
-    Qt.Key_F20: 'F20',
-    Qt.Key_F21: 'F21',
-    Qt.Key_F22: 'F22',
-    Qt.Key_F23: 'F23',
-    Qt.Key_F24: 'F24',
-    Qt.Key_NumLock: 'Num_Lock',
-    Qt.Key_ScrollLock: 'Scroll_Lock',
+    Qt.Key_End: "End",
+    Qt.Key_Home: "Home",
+    Qt.Key_Left: "Left",
+    Qt.Key_Up: "Up",
+    Qt.Key_Right: "Right",
+    Qt.Key_Down: "Down",
+    Qt.Key_SysReq: "Snapshot",
+    Qt.Key_Insert: "Insert",
+    Qt.Key_Delete: "Delete",
+    Qt.Key_Help: "Help",
+    Qt.Key_0: "0",
+    Qt.Key_1: "1",
+    Qt.Key_2: "2",
+    Qt.Key_3: "3",
+    Qt.Key_4: "4",
+    Qt.Key_5: "5",
+    Qt.Key_6: "6",
+    Qt.Key_7: "7",
+    Qt.Key_8: "8",
+    Qt.Key_9: "9",
+    Qt.Key_A: "a",
+    Qt.Key_B: "b",
+    Qt.Key_C: "c",
+    Qt.Key_D: "d",
+    Qt.Key_E: "e",
+    Qt.Key_F: "f",
+    Qt.Key_G: "g",
+    Qt.Key_H: "h",
+    Qt.Key_I: "i",
+    Qt.Key_J: "j",
+    Qt.Key_K: "k",
+    Qt.Key_L: "l",
+    Qt.Key_M: "m",
+    Qt.Key_N: "n",
+    Qt.Key_O: "o",
+    Qt.Key_P: "p",
+    Qt.Key_Q: "q",
+    Qt.Key_R: "r",
+    Qt.Key_S: "s",
+    Qt.Key_T: "t",
+    Qt.Key_U: "u",
+    Qt.Key_V: "v",
+    Qt.Key_W: "w",
+    Qt.Key_X: "x",
+    Qt.Key_Y: "y",
+    Qt.Key_Z: "z",
+    Qt.Key_Asterisk: "asterisk",
+    Qt.Key_Plus: "plus",
+    Qt.Key_Minus: "minus",
+    Qt.Key_Period: "period",
+    Qt.Key_Slash: "slash",
+    Qt.Key_F1: "F1",
+    Qt.Key_F2: "F2",
+    Qt.Key_F3: "F3",
+    Qt.Key_F4: "F4",
+    Qt.Key_F5: "F5",
+    Qt.Key_F6: "F6",
+    Qt.Key_F7: "F7",
+    Qt.Key_F8: "F8",
+    Qt.Key_F9: "F9",
+    Qt.Key_F10: "F10",
+    Qt.Key_F11: "F11",
+    Qt.Key_F12: "F12",
+    Qt.Key_F13: "F13",
+    Qt.Key_F14: "F14",
+    Qt.Key_F15: "F15",
+    Qt.Key_F16: "F16",
+    Qt.Key_F17: "F17",
+    Qt.Key_F18: "F18",
+    Qt.Key_F19: "F19",
+    Qt.Key_F20: "F20",
+    Qt.Key_F21: "F21",
+    Qt.Key_F22: "F22",
+    Qt.Key_F23: "F23",
+    Qt.Key_F24: "F24",
+    Qt.Key_NumLock: "Num_Lock",
+    Qt.Key_ScrollLock: "Scroll_Lock",
 }

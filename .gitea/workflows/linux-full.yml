@@ -36,7 +36,7 @@ jobs:
       # uv's package cache lives in the runner's own home and is kept between jobs (the action's default is a
       # per-job folder that is thrown away). enable-cache: false: no upload to Gitea's cache server, and no pruning.
       - name: uv, pinned
-        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
           version: "0.13.8"
           cache-local-path: /var/lib/gitea-runner/.cache/uv
@@ -105,10 +105,33 @@ jobs:
           unzip -q "$zip" -d test/testdata
           unzip -q "$zip" -d test/batchtestdata
       # SCIFIO_PATH names an empty directory of this job's own, as in ci.yml. Harmless where ITK has no SCIFIO module.
+      # -q, not -v: this runner's job log stops at about 2000 lines (runs 15504 and 16461), and -v spent all of them
+      # on PASSED lines, so neither run showed why it failed. With -q the progress is a few dozen lines of dots.
+      # The result goes to a JSON report, summarised and uploaded by the steps after this one. A hang is different:
+      # --timeout-method=thread dumps every thread's stack and exits without a report, so the room -q leaves under
+      # the cap is for that dump, and the summary step says the report is missing.
       - name: Tests, whole suite (offscreen; a hang is cut at 900 s with its stack)
         run: |
           home="$(mktemp -d)"
           scifio="$(mktemp -d)"
           trap 'rm -rf "$home" "$scifio"' EXIT
-          HOME="$home" SCIFIO_PATH="$scifio" .venv/bin/python -m pytest test/ -v --durations=10 \
+          # The whole output goes to a file (uploaded below); the log gets pytest's progress lines as they happen, then
+          # the file's last 200 lines. Under -q pytest still prints every failure's traceback and captured output, which
+          # alone can fill this runner's ~2000-line log (connor-227743e6), and a job killed from outside never reaches the
+          # tail, so the progress lines are what show how far it got (16622). A hang's thread dump ends the file.
+          HOME="$home" SCIFIO_PATH="$scifio" bash .gitea/scripts/run_pytest_to_file.sh "$RUNNER_TEMP/pytest-output.txt" -- \
+            .venv/bin/python -m pytest test/ -q --durations=10 --json-report --json-report-file="$RUNNER_TEMP/pytest-report.json" \
             --timeout=900 --timeout-method=thread
+      # The log carries only this summary; the whole result is the JSON report, uploaded below for querying.
+      - name: Test summary (from the JSON report)
+        if: always()
+        run: .venv/bin/python .gitea/scripts/pytest_report_summary.py "$RUNNER_TEMP/pytest-report.json"
+      - name: Upload the JSON test report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: pytest-report-linux-full
+          path: |
+            ${{ runner.temp }}/pytest-report.json
+            ${{ runner.temp }}/pytest-output.txt
+          if-no-files-found: warn

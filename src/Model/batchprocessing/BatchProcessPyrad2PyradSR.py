@@ -17,18 +17,13 @@ class BatchProcessPyRad2PyRadSR(BatchProcess):
     This class handles batch processing for the PyRad2PyRad-SR process.
     Inherits from the BatchProcess class.
     """
+
     # Allowed classes for PyRadCSV
     allowed_classes = {
         # RT Structure Set
-        "1.2.840.10008.5.1.4.1.1.481.3": {
-            "name": "rtss",
-            "sliceable": False
-        },
+        "1.2.840.10008.5.1.4.1.1.481.3": {"name": "rtss", "sliceable": False},
         # RT Dose
-        "1.2.840.10008.5.1.4.1.1.481.2": {
-            "name": "rtdose",
-            "sliceable": False
-        },
+        "1.2.840.10008.5.1.4.1.1.481.2": {"name": "rtdose", "sliceable": False},
     }
 
     def __init__(self, progress_callback, interrupt_flag, patient_files):
@@ -42,13 +37,11 @@ class BatchProcessPyRad2PyRadSR(BatchProcess):
         :param output_path: output of the resulting .csv file.
         """
         # Call the parent class
-        super(BatchProcessPyRad2PyRadSR, self).__init__(progress_callback,
-                                                        interrupt_flag,
-                                                        patient_files)
+        super(BatchProcessPyRad2PyRadSR, self).__init__(progress_callback, interrupt_flag, patient_files)
 
         # Set class variables
         self.patient_dict_container = PatientDictContainer()
-        self.required_classes = 'rtss'.split()
+        self.required_classes = "rtss".split()
         self.ready = self.load_images(patient_files, self.required_classes)
         self.output_path = ""
 
@@ -58,8 +51,7 @@ class BatchProcessPyRad2PyRadSR(BatchProcess):
         the patient's state, as the other failures here do. The batch then
         goes on to the next patient.
         """
-        logger.exception("PyRad2PyRad-SR: plastimatch failed for %s",
-                         self.patient_dict_container.path)
+        logger.exception("PyRad2PyRad-SR: plastimatch failed for %s", self.patient_dict_container.path)
         self.patient_dict_container.clear()
         self.summary = "PLASTIMATCH_FAILED"
         return False
@@ -78,16 +70,15 @@ class BatchProcessPyRad2PyRadSR(BatchProcess):
             self.summary = "SKIP"
             return False
 
-        rtss_path = self.patient_dict_container.filepaths.get('rtss')
-        patient_id = self.patient_dict_container.dataset.get(
-            'rtss').PatientID
+        rtss_path = self.patient_dict_container.filepaths.get("rtss")
+        patient_id = self.patient_dict_container.dataset.get("rtss").PatientID
         patient_id = Radiomics.clean_patient_id(patient_id)
         patient_path = self.patient_dict_container.path
-        file_name = Radiomics.clean_patient_id(patient_id) + '.nrrd'
-        patient_nrrd_folder_path = patient_path + '/nrrd/'
+        file_name = Radiomics.clean_patient_id(patient_id) + ".nrrd"
+        patient_nrrd_folder_path = patient_path + "/nrrd/"
         patient_nrrd_file_path = patient_nrrd_folder_path + file_name
 
-        output_csv_path = patient_path + '/CSV/'
+        output_csv_path = patient_path + "/CSV/"
 
         # If folder does not exist
         if not os.path.exists(patient_nrrd_folder_path):
@@ -114,7 +105,7 @@ class BatchProcessPyRad2PyRadSR(BatchProcess):
             return False
 
         # Location of folder where converted masks saved
-        mask_folder_path = patient_nrrd_folder_path + 'structures'
+        mask_folder_path = patient_nrrd_folder_path + "structures"
         if not os.path.exists(mask_folder_path):
             os.makedirs(mask_folder_path)
 
@@ -122,8 +113,7 @@ class BatchProcessPyRad2PyRadSR(BatchProcess):
 
         # Convert ROIs to nrrd
         try:
-            Radiomics.convert_rois_to_nrrd(patient_path, rtss_path,
-                                           mask_folder_path)
+            Radiomics.convert_rois_to_nrrd(patient_path, rtss_path, mask_folder_path)
         except PlastimatchError:
             return self.plastimatch_failed()
 
@@ -136,9 +126,7 @@ class BatchProcessPyRad2PyRadSR(BatchProcess):
         self.progress_callback.emit(("Running pyradiomics..", 70))
 
         # Run pyradiomics, convert to dataframe
-        radiomics_df = Radiomics.get_radiomics_df(
-            patient_path, patient_id, patient_nrrd_file_path,
-            mask_folder_path)
+        radiomics_df = Radiomics.get_radiomics_df(patient_path, patient_id, patient_nrrd_file_path, mask_folder_path)
 
         # Stop loading
         if self.interrupt_flag.is_set():
@@ -160,7 +148,7 @@ class BatchProcessPyRad2PyRadSR(BatchProcess):
 
         # Delete CSV file and NRRD folder
         shutil.rmtree(patient_nrrd_folder_path)
-        os.remove(output_csv_path + 'Pyradiomics_' + patient_id + '.csv')
+        os.remove(output_csv_path + "Pyradiomics_" + patient_id + ".csv")
 
         return True
 
@@ -172,8 +160,7 @@ class BatchProcessPyRad2PyRadSR(BatchProcess):
         :param patient_hash: the patient's hash as a string.
         """
         # Check CSV path exists
-        file_path = Path(csv_path).joinpath('Pyradiomics_' + patient_hash +
-                                            ".csv")
+        file_path = Path(csv_path).joinpath("Pyradiomics_" + patient_hash + ".csv")
         if file_path == "":
             return
 
@@ -192,10 +179,9 @@ class BatchProcessPyRad2PyRadSR(BatchProcess):
         file_path = self.patient_dict_container.path
         file_path = Path(file_path).joinpath("Pyradiomics-SR.dcm")
         ds = next(iter(self.patient_dict_container.dataset.values()))
-        dicom_sr = DICOMStructuredReport.generate_dicom_sr(file_path, ds, text,
-                                                           "PYRADIOMICS")
+        dicom_sr = DICOMStructuredReport.generate_dicom_sr(file_path, ds, text, "PYRADIOMICS")
         dicom_sr.save_as(file_path)
 
         # Update patient dict container
-        self.patient_dict_container.dataset['sr-pyrad'] = dicom_sr
-        self.patient_dict_container.filepaths['sr-pyrad'] = file_path
+        self.patient_dict_container.dataset["sr-pyrad"] = dicom_sr
+        self.patient_dict_container.filepaths["sr-pyrad"] = file_path

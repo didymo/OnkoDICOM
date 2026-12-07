@@ -1,18 +1,17 @@
 from src.Model.batchprocessing.BatchProcess import BatchProcess
 from src.Model.PatientDictContainer import PatientDictContainer
 
+
 class BatchProcessKaplanMeier(BatchProcess):
     """
     This class handles batch processing for the Clinical Data 2 CSV
     process. Inherits from the BatchProcessing class.
     """
+
     # Allowed classes for ClinicalDataSR2CSV
     allowed_classes = {
         # Comprehensive SR
-        "1.2.840.10008.5.1.4.1.1.88.33": {
-            "name": "sr",
-            "sliceable": False
-        }
+        "1.2.840.10008.5.1.4.1.1.88.33": {"name": "sr", "sliceable": False}
     }
 
     def __init__(self, progress_callback, interrupt_flag, patient_files):
@@ -26,13 +25,11 @@ class BatchProcessKaplanMeier(BatchProcess):
         :param output_path: Path of the output CSV file.
         """
         # Call the parent class
-        super(BatchProcessKaplanMeier, self).__init__(progress_callback,
-                                                             interrupt_flag,
-                                                             patient_files)
+        super(BatchProcessKaplanMeier, self).__init__(progress_callback, interrupt_flag, patient_files)
 
         # Set class variables
         self.patient_dict_container = PatientDictContainer()
-        self.required_classes = ['sr']
+        self.required_classes = ["sr"]
         self.ready = self.load_images(patient_files, self.required_classes)
 
     def find_clinical_data_sr(self):
@@ -49,7 +46,7 @@ class BatchProcessKaplanMeier(BatchProcess):
 
         for ds in datasets:
             # Check for SR files
-            if datasets[ds].SOPClassUID == '1.2.840.10008.5.1.4.1.1.88.33':
+            if datasets[ds].SOPClassUID == "1.2.840.10008.5.1.4.1.1.88.33":
                 # Check to see if it is a clinical data SR
                 if datasets[ds].SeriesDescription == "CLINICAL-DATA":
                     return datasets[ds]
@@ -69,7 +66,7 @@ class BatchProcessKaplanMeier(BatchProcess):
 
         data_list = data.split("\n")
         for row in range(len(data_list)):
-            if data_list[row] == '':
+            if data_list[row] == "":
                 continue
             # Assumes neither data nor attributes have colons
             row_data = data_list[row].split(":")

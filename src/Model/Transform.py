@@ -30,8 +30,7 @@ def linear_transform(x, y, m_x, m_y):
     :param m_y: new column size
     :return: scaled down x,y coordinates
     """
-    return safe_division_transform(
-        x, y, m_x, m_y, DEFAULT_WINDOW_SIZE, DEFAULT_WINDOW_SIZE)
+    return safe_division_transform(x, y, m_x, m_y, DEFAULT_WINDOW_SIZE, DEFAULT_WINDOW_SIZE)
 
 
 def inv_linear_transform(x, y, m_x, m_y):
@@ -44,10 +43,8 @@ def inv_linear_transform(x, y, m_x, m_y):
     :return: two arrays with all possible x,y coordinates that scale down to
     the original x,y coordinates
     """
-    x_min, y_min = safe_division_transform(
-        x, y, DEFAULT_WINDOW_SIZE, DEFAULT_WINDOW_SIZE, m_x, m_y)
-    x_max, y_max = safe_division_transform(
-        x+1, y+1, DEFAULT_WINDOW_SIZE, DEFAULT_WINDOW_SIZE, m_x, m_y)
+    x_min, y_min = safe_division_transform(x, y, DEFAULT_WINDOW_SIZE, DEFAULT_WINDOW_SIZE, m_x, m_y)
+    x_max, y_max = safe_division_transform(x + 1, y + 1, DEFAULT_WINDOW_SIZE, DEFAULT_WINDOW_SIZE, m_x, m_y)
     return numpy.arange(x_min, x_max), numpy.arange(y_min, y_max)
 
 
@@ -64,8 +61,7 @@ def get_pixel_coords(points, rows, cols):
     if rows != DEFAULT_WINDOW_SIZE or cols != DEFAULT_WINDOW_SIZE:
         new_points = set()
         for x_coord, y_coord in points:
-            x_arr, y_arr = inv_linear_transform(
-                x_coord, y_coord, rows, cols)
+            x_arr, y_arr = inv_linear_transform(x_coord, y_coord, rows, cols)
             for x in x_arr:
                 for y in y_arr:
                     new_points.add((x, y))

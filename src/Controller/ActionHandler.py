@@ -39,10 +39,10 @@ class ActionHandler:
         # Open patient
         self.icon_open = QtGui.QIcon()
         self.icon_open.addPixmap(
-            QtGui.QPixmap(resource_path(
-                "res/images/btn-icons/open_patient_purple_icon.png")),
+            QtGui.QPixmap(resource_path("res/images/btn-icons/open_patient_purple_icon.png")),
             QtGui.QIcon.Normal,
-            QtGui.QIcon.On)
+            QtGui.QIcon.On,
+        )
         self.action_open = QtGui.QAction()
         self.action_open.setIcon(self.icon_open)
         self.action_open.setText("Open new patient")
@@ -51,10 +51,7 @@ class ActionHandler:
         # Save RTSTRUCT changes action
         self.icon_save_structure = QtGui.QIcon()
         self.icon_save_structure.addPixmap(
-            QtGui.QPixmap(resource_path(
-                "res/images/btn-icons/save_all_purple_icon.png")),
-            QtGui.QIcon.Normal,
-            QtGui.QIcon.On
+            QtGui.QPixmap(resource_path("res/images/btn-icons/save_all_purple_icon.png")), QtGui.QIcon.Normal, QtGui.QIcon.On
         )
         self.action_save_structure = QtGui.QAction()
         self.action_save_structure.setIcon(self.icon_save_structure)
@@ -65,16 +62,12 @@ class ActionHandler:
         # Save as Anonymous Action
         self.icon_save_as_anonymous = QtGui.QIcon()
         self.icon_save_as_anonymous.addPixmap(
-            QtGui.QPixmap(resource_path(
-                "res/images/btn-icons/anonlock_purple_icon.png")),
-            QtGui.QIcon.Normal,
-            QtGui.QIcon.On
+            QtGui.QPixmap(resource_path("res/images/btn-icons/anonlock_purple_icon.png")), QtGui.QIcon.Normal, QtGui.QIcon.On
         )
         self.action_save_as_anonymous = QtGui.QAction()
         self.action_save_as_anonymous.setIcon(self.icon_save_as_anonymous)
         self.action_save_as_anonymous.setText("Save as Anonymous")
-        self.action_save_as_anonymous.triggered.connect(
-            self.anonymization_handler)
+        self.action_save_as_anonymous.triggered.connect(self.anonymization_handler)
 
         # Exit action
         self.action_exit = QtGui.QAction()
@@ -84,10 +77,7 @@ class ActionHandler:
         # Zoom Out Action
         self.icon_zoom_out = QtGui.QIcon()
         self.icon_zoom_out.addPixmap(
-            QtGui.QPixmap(resource_path(
-                "res/images/btn-icons/zoom_out_purple_icon.png")),
-            QtGui.QIcon.Normal,
-            QtGui.QIcon.On
+            QtGui.QPixmap(resource_path("res/images/btn-icons/zoom_out_purple_icon.png")), QtGui.QIcon.Normal, QtGui.QIcon.On
         )
         self.action_zoom_out = QtGui.QAction()
         self.action_zoom_out.setIcon(self.icon_zoom_out)
@@ -98,10 +88,7 @@ class ActionHandler:
         # Zoom In Action
         self.icon_zoom_in = QtGui.QIcon()
         self.icon_zoom_in.addPixmap(
-            QtGui.QPixmap(resource_path(
-                "res/images/btn-icons/zoom_in_purple_icon.png")),
-            QtGui.QIcon.Normal,
-            QtGui.QIcon.On
+            QtGui.QPixmap(resource_path("res/images/btn-icons/zoom_in_purple_icon.png")), QtGui.QIcon.Normal, QtGui.QIcon.On
         )
         self.action_zoom_in = QtGui.QAction()
         self.action_zoom_in.setIcon(self.icon_zoom_in)
@@ -112,10 +99,7 @@ class ActionHandler:
         # Transect Action
         self.icon_transect = QtGui.QIcon()
         self.icon_transect.addPixmap(
-            QtGui.QPixmap(resource_path(
-                "res/images/btn-icons/transect_purple_icon.png")),
-            QtGui.QIcon.Normal,
-            QtGui.QIcon.On
+            QtGui.QPixmap(resource_path("res/images/btn-icons/transect_purple_icon.png")), QtGui.QIcon.Normal, QtGui.QIcon.On
         )
         self.action_transect = QtGui.QAction()
         self.action_transect.setIcon(self.icon_transect)
@@ -126,10 +110,7 @@ class ActionHandler:
         # Add-On Options Action
         self.icon_add_ons = QtGui.QIcon()
         self.icon_add_ons.addPixmap(
-            QtGui.QPixmap(resource_path(
-                "res/images/btn-icons/management_purple_icon.png")),
-            QtGui.QIcon.Normal,
-            QtGui.QIcon.On
+            QtGui.QPixmap(resource_path("res/images/btn-icons/management_purple_icon.png")), QtGui.QIcon.Normal, QtGui.QIcon.On
         )
         self.action_add_ons = QtGui.QAction()
         self.action_add_ons.setIcon(self.icon_add_ons)
@@ -140,10 +121,7 @@ class ActionHandler:
         # Switch to Single View Action
         self.icon_one_view = QtGui.QIcon()
         self.icon_one_view.addPixmap(
-            QtGui.QPixmap(resource_path(
-                "res/images/btn-icons/axial_view_purple_icon.png")),
-            QtGui.QIcon.Normal,
-            QtGui.QIcon.On
+            QtGui.QPixmap(resource_path("res/images/btn-icons/axial_view_purple_icon.png")), QtGui.QIcon.Normal, QtGui.QIcon.On
         )
         self.action_one_view = QtGui.QAction()
         self.action_one_view.setIcon(self.icon_one_view)
@@ -154,10 +132,7 @@ class ActionHandler:
         # Switch to 4 Views Action
         self.icon_four_views = QtGui.QIcon()
         self.icon_four_views.addPixmap(
-            QtGui.QPixmap(resource_path(
-                "res/images/btn-icons/four_views_purple_icon.png")),
-            QtGui.QIcon.Normal,
-            QtGui.QIcon.On
+            QtGui.QPixmap(resource_path("res/images/btn-icons/four_views_purple_icon.png")), QtGui.QIcon.Normal, QtGui.QIcon.On
         )
         self.action_four_views = QtGui.QAction()
         self.action_four_views.setIcon(self.icon_four_views)
@@ -168,10 +143,7 @@ class ActionHandler:
         # Show cut lines
         self.icon_cut_lines = QtGui.QIcon()
         self.icon_cut_lines.addPixmap(
-            QtGui.QPixmap(resource_path(
-                "res/images/btn-icons/cut_line_purple_icon.png")),
-            QtGui.QIcon.Normal,
-            QtGui.QIcon.On
+            QtGui.QPixmap(resource_path("res/images/btn-icons/cut_line_purple_icon.png")), QtGui.QIcon.Normal, QtGui.QIcon.On
         )
         self.action_show_cut_lines = QtGui.QAction()
         self.action_show_cut_lines.setIcon(self.icon_cut_lines)
@@ -182,10 +154,7 @@ class ActionHandler:
         # AutoSegmentation Action
         self.autosegmentation_icon = QtGui.QIcon()
         self.autosegmentation_icon.addPixmap(
-            QtGui.QPixmap(resource_path(
-                "res/images/btn-icons/auto_segmentaion_icon.png")),
-            QtGui.QIcon.Normal,
-            QtGui.QIcon.On
+            QtGui.QPixmap(resource_path("res/images/btn-icons/auto_segmentaion_icon.png")), QtGui.QIcon.Normal, QtGui.QIcon.On
         )
         self.autosegmentation = QtGui.QAction()
         self.autosegmentation.setIcon(self.autosegmentation_icon)
@@ -193,12 +162,10 @@ class ActionHandler:
         self.autosegmentation.setText("Auto-Segmentation")
         self.autosegmentation.triggered.connect(self.auto_segmentation_handler)
 
-
         # Export Pyradiomics Action
         self.action_pyradiomics_export = QtGui.QAction()
         self.action_pyradiomics_export.setText("Export Pyradiomics")
-        self.action_pyradiomics_export.triggered.connect(
-            self.pyradiomics_export_handler)
+        self.action_pyradiomics_export.triggered.connect(self.pyradiomics_export_handler)
 
         # Export DVH Action
         self.action_dvh_export = QtGui.QAction()
@@ -208,10 +175,7 @@ class ActionHandler:
         # Create Windowing menu
         self.icon_windowing = QtGui.QIcon()
         self.icon_windowing.addPixmap(
-            QtGui.QPixmap(resource_path(
-                "res/images/btn-icons/windowing_purple_icon.png")),
-            QtGui.QIcon.Normal,
-            QtGui.QIcon.On
+            QtGui.QPixmap(resource_path("res/images/btn-icons/windowing_purple_icon.png")), QtGui.QIcon.Normal, QtGui.QIcon.On
         )
         self.menu_windowing = QtWidgets.QMenu()
         self.init_windowing_menu()
@@ -222,8 +186,7 @@ class ActionHandler:
         # Create Export menu
         self.icon_export = QtGui.QIcon()
         self.icon_export.addPixmap(
-            QtGui.QPixmap(resource_path(
-                "res/images/btn-icons/export_purple_icon.png")),
+            QtGui.QPixmap(resource_path("res/images/btn-icons/export_purple_icon.png")),
             QtGui.QIcon.Normal,
             QtGui.QIcon.On,
         )
@@ -236,10 +199,9 @@ class ActionHandler:
         # Image Fusion Action
         self.icon_image_fusion = QtGui.QIcon()
         self.icon_image_fusion.addPixmap(
-            QtGui.QPixmap(resource_path(
-                "res/images/btn-icons/image_fusion_purple_icon.png")),
+            QtGui.QPixmap(resource_path("res/images/btn-icons/image_fusion_purple_icon.png")),
             QtGui.QIcon.Normal,
-            QtGui.QIcon.On
+            QtGui.QIcon.On,
         )
         self.action_image_fusion = QtGui.QAction()
         self.action_image_fusion.setIcon(self.icon_image_fusion)
@@ -269,8 +231,7 @@ class ActionHandler:
         for name in names_ordered:
             text = str(name)
             action_windowing_item = QtGui.QAction(self.menu_windowing)
-            action_windowing_item.triggered.connect(
-                generate_triggered_handler(text))
+            action_windowing_item.triggered.connect(generate_triggered_handler(text))
             action_windowing_item.setText(text)
             windowing_actions.append(action_windowing_item)
 
@@ -290,19 +251,13 @@ class ActionHandler:
         if self.patient_dict_container.get("rtss_modified"):
             self.__main_page.structures_tab.save_new_rtss_to_fixed_image_set()
         else:
-            QtWidgets.QMessageBox.information(
-                self.__main_page, "File not saved",
-                "No changes to the RTSTRUCT file detected.")
+            QtWidgets.QMessageBox.information(self.__main_page, "File not saved", "No changes to the RTSTRUCT file detected.")
 
     def zoom_out_handler(self):
-        self.__main_page.zoom_out(self.is_four_view,
-                                  self.has_image_registration_single,
-                                  self.has_image_registration_four)
+        self.__main_page.zoom_out(self.is_four_view, self.has_image_registration_single, self.has_image_registration_four)
 
     def zoom_in_handler(self):
-        self.__main_page.zoom_in(self.is_four_view,
-                                 self.has_image_registration_single,
-                                 self.has_image_registration_four)
+        self.__main_page.zoom_in(self.is_four_view, self.has_image_registration_single, self.has_image_registration_four)
 
     def windowing_handler(self, state, text):
         """
@@ -315,8 +270,9 @@ class ActionHandler:
         mvd = MovingDictContainer()
 
         # Always show the windowing dialog if the manual fusion tab is open
-        manual_fusion_tab_open = hasattr(self.__main_page,
-                                         "image_fusion_view") and self.__main_page.image_fusion_view is not None
+        manual_fusion_tab_open = (
+            hasattr(self.__main_page, "image_fusion_view") and self.__main_page.image_fusion_view is not None
+        )
         if (ptct.is_empty() and mvd.is_empty()) and not manual_fusion_tab_open:
             windowing_model(text, [True, False, False, False])
             self.update_views()
@@ -341,14 +297,13 @@ class ActionHandler:
             "Confirmation",
             "Are you sure you want to perform anonymization?",
             QtWidgets.QMessageBox.Yes,
-            QtWidgets.QMessageBox.No
+            QtWidgets.QMessageBox.No,
         )
 
         if save_reply == QtWidgets.QMessageBox.Yes:
             raw_dvh = self.patient_dict_container.get("raw_dvh")
             try:
-                hashed_path = self.__main_page.call_class.run_anonymization(
-                    raw_dvh)
+                hashed_path = self.__main_page.call_class.run_anonymization(raw_dvh)
             except (PseudonymisationConfigError, UnknownTagsError) as error:
                 # Pseudonymisation refuses rather than replace the pepper or
                 # pass unknown elements through; say why, not a traceback.
@@ -357,7 +312,7 @@ class ActionHandler:
                     "Anonymization stopped",
                     "Anonymization stopped part-way. Any anonymized files "
                     "already written are incomplete; do not use them.\n\n"
-                    f"{error}"
+                    f"{error}",
                 )
                 return
             self.patient_dict_container.set("hashed_path", hashed_path)
@@ -368,13 +323,11 @@ class ActionHandler:
                 "Confirmation",
                 "Anonymization complete. Would you like to perform radiomics?",
                 QtWidgets.QMessageBox.Yes,
-                QtWidgets.QMessageBox.No
+                QtWidgets.QMessageBox.No,
             )
             if radiomics_reply == QtWidgets.QMessageBox.Yes:
                 self.__main_page.pyradi_trigger.emit(
-                    self.patient_dict_container.path,
-                    self.patient_dict_container.filepaths,
-                    hashed_path
+                    self.patient_dict_container.path, self.patient_dict_container.filepaths, hashed_path
                 )
 
     def transect_handler(self):
@@ -382,7 +335,7 @@ class ActionHandler:
         Function triggered when the Transect button is pressed from the
         menu.
         """
-        if hasattr(self.__main_page, 'draw_roi') and self.__main_page.draw_roi:
+        if hasattr(self.__main_page, "draw_roi") and self.__main_page.draw_roi:
             self.__main_page.draw_roi.transect_handler()
         else:
             if self.is_four_view:
@@ -395,15 +348,8 @@ class ActionHandler:
             row_s = dt.PixelSpacing[0]
             col_s = dt.PixelSpacing[1]
             dt.convert_pixel_data()
-            pixmap = self.patient_dict_container.get("pixmaps_axial")[ slider_id]
-            self.__main_page.call_class.run_transect(
-                self.__main_page,
-                view,
-                pixmap,
-                dt._pixel_array.transpose(),
-                row_s,
-                col_s
-            )
+            pixmap = self.patient_dict_container.get("pixmaps_axial")[slider_id]
+            self.__main_page.call_class.run_transect(self.__main_page, view, pixmap, dt._pixel_array.transpose(), row_s, col_s)
 
     def add_on_options_handler(self):
         self.__main_page.add_on_options_controller.show_add_on_options()
@@ -411,41 +357,31 @@ class ActionHandler:
     def one_view_handler(self):
         self.is_four_view = False
 
-        self.__main_page.dicom_view.setCurrentWidget(
-            self.__main_page.dicom_single_view_widget)
+        self.__main_page.dicom_view.setCurrentWidget(self.__main_page.dicom_single_view_widget)
         self.__main_page.dicom_single_view.update_view()
-        self.__main_page.dicom_single_view_layout.addWidget(
-            self.__main_page.windowing_slider, 0, 0)
-        self.__main_page.windowing_slider.set_dicom_view(
-            self.__main_page.dicom_single_view)
+        self.__main_page.dicom_single_view_layout.addWidget(self.__main_page.windowing_slider, 0, 0)
+        self.__main_page.windowing_slider.set_dicom_view(self.__main_page.dicom_single_view)
 
-        if hasattr(self.__main_page, 'image_fusion_view'):
+        if hasattr(self.__main_page, "image_fusion_view"):
             self.has_image_registration_four = False
             self.has_image_registration_single = True
-            if isinstance(self.__main_page.image_fusion_single_view,
-                          ImageFusionAxialView):
-                self.__main_page.image_fusion_view.setCurrentWidget(
-                    self.__main_page.image_fusion_single_view)
+            if isinstance(self.__main_page.image_fusion_single_view, ImageFusionAxialView):
+                self.__main_page.image_fusion_view.setCurrentWidget(self.__main_page.image_fusion_single_view)
                 self.__main_page.image_fusion_single_view.update_view()
 
     def four_views_handler(self):
         self.is_four_view = True
 
-        self.__main_page.dicom_view.setCurrentWidget(
-            self.__main_page.dicom_four_views_slider)
+        self.__main_page.dicom_view.setCurrentWidget(self.__main_page.dicom_four_views_slider)
         self.__main_page.dicom_axial_view.update_view()
-        self.__main_page.dicom_four_views_slider_layout.addWidget(
-            self.__main_page.windowing_slider, 0, 0)
-        self.__main_page.windowing_slider.set_dicom_view(
-            self.__main_page.dicom_axial_view)
+        self.__main_page.dicom_four_views_slider_layout.addWidget(self.__main_page.windowing_slider, 0, 0)
+        self.__main_page.windowing_slider.set_dicom_view(self.__main_page.dicom_axial_view)
 
-        if hasattr(self.__main_page, 'image_fusion_view'):
+        if hasattr(self.__main_page, "image_fusion_view"):
             self.has_image_registration_four = True
             self.has_image_registration_single = False
-            if isinstance(self.__main_page.image_fusion_view,
-                          QStackedWidget):
-                self.__main_page.image_fusion_view.setCurrentWidget(
-                    self.__main_page.image_fusion_four_views)
+            if isinstance(self.__main_page.image_fusion_view, QStackedWidget):
+                self.__main_page.image_fusion_view.setCurrentWidget(self.__main_page.image_fusion_four_views)
                 self.__main_page.image_fusion_view_axial.update_view()
 
     def auto_segmentation_handler(self):
@@ -462,13 +398,11 @@ class ActionHandler:
                 self.__main_page,
                 "Unable to export DVH",
                 "DVH cannot be exported as there is no DVH present.",
-                QtWidgets.QMessageBox.Ok)
+                QtWidgets.QMessageBox.Ok,
+            )
 
     def pyradiomics_export_handler(self):
-        self.__main_page.pyradi_trigger.emit(
-            self.patient_dict_container.path,
-            self.patient_dict_container.filepaths,
-            '')
+        self.__main_page.pyradi_trigger.emit(self.patient_dict_container.path, self.patient_dict_container.filepaths, "")
 
     def action_exit_handler(self):
         QtCore.QCoreApplication.exit(0)

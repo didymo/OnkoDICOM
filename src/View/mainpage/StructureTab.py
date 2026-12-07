@@ -4,16 +4,14 @@ from pathlib import Path
 from PySide6 import QtWidgets, QtGui, QtCore
 from PySide6.QtCore import Qt
 import numpy as np
-from src.Controller.ROIOptionsController import ROIDelOption, \
-    ROIManipulateOption
+from src.Controller.ROIOptionsController import ROIDelOption, ROIManipulateOption
 from src.Model.DICOM.Structure.DICOMSeries import Series
 from src.Model import ImageLoading
 from src.Model.CalculateDVHs import dvh2rtdose
 from src.Model.GetPatientInfo import DicomTree
 from src.Model.PatientDictContainer import PatientDictContainer
 from src.Model.MovingDictContainer import MovingDictContainer
-from src.Model.ROI import ordered_list_rois, get_roi_contour_pixel, \
-    calc_roi_polygon, transform_rois_contours, merge_rtss
+from src.Model.ROI import ordered_list_rois, get_roi_contour_pixel, calc_roi_polygon, transform_rois_contours, merge_rtss
 from src.View.mainpage.StructureWidget import StructureWidget
 from src.View.util.SelectRTSSPopUp import SelectRTSSPopUp
 from src.Controller.PathHandler import data_path, resource_path
@@ -32,10 +30,8 @@ class StructureTab(QtWidgets.QWidget):
         self.patient_dict_container.set("roi_color_dict", self.color_dict)
         self.structure_tab_layout = QtWidgets.QVBoxLayout()
 
-        self.roi_delete_handler = ROIDelOption(
-            self.fixed_container_structure_modified)
-        self.roi_manipulate_handler = ROIManipulateOption(
-            self.fixed_container_structure_modified)
+        self.roi_delete_handler = ROIDelOption(self.fixed_container_structure_modified)
+        self.roi_manipulate_handler = ROIManipulateOption(self.fixed_container_structure_modified)
 
         # Create scrolling area widget to contain the content.
         self.scroll_area = QtWidgets.QScrollArea()
@@ -48,8 +44,7 @@ class StructureTab(QtWidgets.QWidget):
         self.layout_content = QtWidgets.QVBoxLayout(self.scroll_area_content)
         self.layout_content.setContentsMargins(0, 0, 0, 0)
         self.layout_content.setSpacing(0)
-        self.layout_content.setAlignment(
-            QtCore.Qt.AlignmentFlag.AlignTop)
+        self.layout_content.setAlignment(QtCore.Qt.AlignmentFlag.AlignTop)
 
         # Create list of standard organ and volume names
         self.standard_organ_names = []
@@ -63,22 +58,18 @@ class StructureTab(QtWidgets.QWidget):
         self.modified_indicator_widget = QtWidgets.QWidget()
         self.modified_indicator_widget.setContentsMargins(8, 5, 8, 5)
         modified_indicator_layout = QtWidgets.QHBoxLayout()
-        modified_indicator_layout.setAlignment(
-            QtCore.Qt.AlignmentFlag.AlignLeft)
+        modified_indicator_layout.setAlignment(QtCore.Qt.AlignmentFlag.AlignLeft)
 
         modified_indicator_icon = QtWidgets.QLabel()
-        modified_indicator_icon.setPixmap(QtGui.QPixmap(
-            resource_path("res/images/btn-icons/alert_icon.png")))
+        modified_indicator_icon.setPixmap(QtGui.QPixmap(resource_path("res/images/btn-icons/alert_icon.png")))
         modified_indicator_layout.addWidget(modified_indicator_icon)
 
-        modified_indicator_text = QtWidgets.QLabel(
-            "Structures have been modified")
+        modified_indicator_text = QtWidgets.QLabel("Structures have been modified")
         modified_indicator_text.setStyleSheet("color: red")
         modified_indicator_layout.addWidget(modified_indicator_text)
 
         self.modified_indicator_widget.setLayout(modified_indicator_layout)
-        self.modified_indicator_widget.mouseReleaseEvent = self. \
-            save_new_rtss_to_fixed_image_set
+        self.modified_indicator_widget.mouseReleaseEvent = self.save_new_rtss_to_fixed_image_set
         self.modified_indicator_widget.setVisible(False)
 
         # Create ROI manipulation buttons
@@ -127,11 +118,16 @@ class StructureTab(QtWidgets.QWidget):
                 roi_colors = roi_dict.get("ROI Display Color")
 
                 # Check ROI colors is a non-empty list of lists
-                if isinstance(roi_colors, list) and roi_colors and all(isinstance(color, list) for color in roi_colors)\
-                        and len(roi_colors[0]) == 3 and all(isinstance(color, (int, float)) for color in roi_colors[0]):
-                    r, g, b = roi_colors[0]     # Assign colors from roi color list
+                if (
+                    isinstance(roi_colors, list)
+                    and roi_colors
+                    and all(isinstance(color, list) for color in roi_colors)
+                    and len(roi_colors[0]) == 3
+                    and all(isinstance(color, (int, float)) for color in roi_colors[0])
+                ):
+                    r, g, b = roi_colors[0]  # Assign colors from roi color list
                 else:
-                    r, g, b = np.random.default_rng(seed=roi_id).integers(0, 256, 3) # Assign random colors
+                    r, g, b = np.random.default_rng(seed=roi_id).integers(0, 256, 3)  # Assign random colors
 
                 roi_color[roi_id] = QtGui.QColor(r, g, b)
 
@@ -142,9 +138,9 @@ class StructureTab(QtWidgets.QWidget):
         Create two lists containing standard organ and standard volume names
         as set by the Add-On options.
         """
-        with open(data_path('organName.csv'), 'r') as file:
+        with open(data_path("organName.csv"), "r") as file:
             self.standard_organ_names = self._get_column_from_csv_file(file, 0)
-        with open(data_path('volumeName.csv'), 'r') as file:
+        with open(data_path("volumeName.csv"), "r") as file:
             self.standard_volume_names = self._get_column_from_csv_file(file, 1)
 
     def _get_column_from_csv_file(self, file, col_num):
@@ -167,25 +163,17 @@ class StructureTab(QtWidgets.QWidget):
     def init_roi_buttons(self):
         icon_roi_delete = QtGui.QIcon()
         icon_roi_delete.addPixmap(
-            QtGui.QPixmap(
-                resource_path('res/images/btn-icons/delete_icon.png')),
-            QtGui.QIcon.Normal,
-            QtGui.QIcon.On
+            QtGui.QPixmap(resource_path("res/images/btn-icons/delete_icon.png")), QtGui.QIcon.Normal, QtGui.QIcon.On
         )
 
         icon_roi_draw = QtGui.QIcon()
         icon_roi_draw.addPixmap(
-            QtGui.QPixmap(resource_path('res/images/btn-icons/draw_icon.png')),
-            QtGui.QIcon.Normal,
-            QtGui.QIcon.On
+            QtGui.QPixmap(resource_path("res/images/btn-icons/draw_icon.png")), QtGui.QIcon.Normal, QtGui.QIcon.On
         )
 
         icon_roi_manipulate = QtGui.QIcon()
         icon_roi_manipulate.addPixmap(
-            QtGui.QPixmap(
-                resource_path('res/images/btn-icons/manipulate_icon.png')),
-            QtGui.QIcon.Normal,
-            QtGui.QIcon.On
+            QtGui.QPixmap(resource_path("res/images/btn-icons/manipulate_icon.png")), QtGui.QIcon.Normal, QtGui.QIcon.On
         )
 
         self.button_roi_delete.setIcon(icon_roi_delete)
@@ -231,17 +219,14 @@ class StructureTab(QtWidgets.QWidget):
             # Creates a widget representing each ROI
             color = self.color_dict[roi_id]
             color.setAlpha(255)
-            structure = StructureWidget(roi_id, color, roi_dict['name'], self)
+            structure = StructureWidget(roi_id, color, roi_dict["name"], self)
             if roi_id in self.patient_dict_container.get("selected_rois"):
                 structure.checkbox.setChecked(Qt.CheckState.Checked)
-            structure.structure_renamed. \
-                connect(self.fixed_container_structure_modified)
+            structure.structure_renamed.connect(self.fixed_container_structure_modified)
             self.layout_content.addWidget(structure)
 
-        self.scroll_area.setStyleSheet(
-            "QScrollArea {background-color: #ffffff; border-style: none;}")
-        self.scroll_area_content.setStyleSheet(
-            "QWidget {background-color: #ffffff; border-style: none;}")
+        self.scroll_area.setStyleSheet("QScrollArea {background-color: #ffffff; border-style: none;}")
+        self.scroll_area_content.setStyleSheet("QWidget {background-color: #ffffff; border-style: none;}")
 
         self.scroll_area.setWidget(self.scroll_area_content)
 
@@ -252,9 +237,8 @@ class StructureTab(QtWidgets.QWidget):
         self.signal_roi_draw.emit()
 
     def roi_manipulate_clicked(self):
-        """ Open ROI Manipulate Window """
-        self.roi_manipulate_handler.show_roi_manipulate_options(
-            self.color_dict)
+        """Open ROI Manipulate Window"""
+        self.roi_manipulate_handler.show_roi_manipulate_options(self.color_dict)
 
     def moving_container_structure_modified(self, changes):
         """
@@ -284,16 +268,14 @@ class StructureTab(QtWidgets.QWidget):
         self.moving_dict_container.set("dataset_rtss", new_dataset)
 
         # Refresh ROIs in main page
-        self.moving_dict_container.set(
-            "rois", ImageLoading.get_roi_info(new_dataset))
+        self.moving_dict_container.set("rois", ImageLoading.get_roi_info(new_dataset))
         self.rois = self.moving_dict_container.get("rois")
         contour_data = ImageLoading.get_raw_contour_data(new_dataset)
         self.moving_dict_container.set("raw_contour", contour_data[0])
         self.moving_dict_container.set("num_points", contour_data[1])
         pixluts = ImageLoading.get_pixluts(self.moving_dict_container.dataset)
         self.moving_dict_container.set("pixluts", pixluts)
-        self.moving_dict_container.set("list_roi_numbers", ordered_list_rois(
-            self.moving_dict_container.get("rois")))
+        self.moving_dict_container.set("list_roi_numbers", ordered_list_rois(self.moving_dict_container.get("rois")))
         self.moving_dict_container.set("selected_rois", [])
         self.moving_dict_container.set("dict_polygons_axial", {})
         self.moving_dict_container.set("dict_polygons_sagittal", {})
@@ -302,10 +284,8 @@ class StructureTab(QtWidgets.QWidget):
         if "draw" in change_description or "transfer" in change_description:
             dicom_tree_rtss = DicomTree(None)
             dicom_tree_rtss.dataset = new_dataset
-            dicom_tree_rtss.dict = dicom_tree_rtss.dataset_to_dict(
-                dicom_tree_rtss.dataset)
-            self.moving_dict_container.set(
-                "dict_dicom_tree_rtss", dicom_tree_rtss.dict)
+            dicom_tree_rtss.dict = dicom_tree_rtss.dataset_to_dict(dicom_tree_rtss.dataset)
+            self.moving_dict_container.set("dict_dicom_tree_rtss", dicom_tree_rtss.dict)
             self.color_dict = self.init_color_roi(self.moving_dict_container)
             self.moving_dict_container.set("roi_color_dict", self.color_dict)
             if self.moving_dict_container.has_attribute("raw_dvh"):
@@ -336,8 +316,7 @@ class StructureTab(QtWidgets.QWidget):
                     new_raw_dvh.pop(key)
                 self.moving_dict_container.set("raw_dvh", new_raw_dvh)
 
-        if "transfer" in change_description \
-                and change_description["transfer"] is None:
+        if "transfer" in change_description and change_description["transfer"] is None:
             self.save_new_rtss_to_moving_image_set()
 
     def fixed_container_structure_modified(self, changes):
@@ -367,9 +346,9 @@ class StructureTab(QtWidgets.QWidget):
         # not {"draw": None}, as this description means that the RTSS
         # is autosaved, and therefore there is no need to tell the user
         # that the RTSS has been modified
-        if not ("draw" in change_description
-                and change_description["draw"] is None) and \
-                not ("transfer" in change_description):
+        if not ("draw" in change_description and change_description["draw"] is None) and not (
+            "transfer" in change_description
+        ):
             self.show_modified_indicator()
 
         # If this is the first change made to the RTSS file, update the
@@ -379,16 +358,14 @@ class StructureTab(QtWidgets.QWidget):
         self.patient_dict_container.set("dataset_rtss", new_dataset)
 
         # Refresh ROIs in main page
-        self.patient_dict_container.set(
-            "rois", ImageLoading.get_roi_info(new_dataset))
+        self.patient_dict_container.set("rois", ImageLoading.get_roi_info(new_dataset))
         self.rois = self.patient_dict_container.get("rois")
         contour_data = ImageLoading.get_raw_contour_data(new_dataset)
         self.patient_dict_container.set("raw_contour", contour_data[0])
         self.patient_dict_container.set("num_points", contour_data[1])
         pixluts = ImageLoading.get_pixluts(self.patient_dict_container.dataset)
         self.patient_dict_container.set("pixluts", pixluts)
-        self.patient_dict_container.set("list_roi_numbers", ordered_list_rois(
-            self.patient_dict_container.get("rois")))
+        self.patient_dict_container.set("list_roi_numbers", ordered_list_rois(self.patient_dict_container.get("rois")))
         self.patient_dict_container.set("selected_rois", [])
         self.patient_dict_container.set("dict_polygons_axial", {})
         self.patient_dict_container.set("dict_polygons_sagittal", {})
@@ -397,10 +374,8 @@ class StructureTab(QtWidgets.QWidget):
         if "draw" in change_description or "transfer" in change_description:
             dicom_tree_rtss = DicomTree(None)
             dicom_tree_rtss.dataset = new_dataset
-            dicom_tree_rtss.dict = dicom_tree_rtss.dataset_to_dict(
-                dicom_tree_rtss.dataset)
-            self.patient_dict_container.set(
-                "dict_dicom_tree_rtss", dicom_tree_rtss.dict)
+            dicom_tree_rtss.dict = dicom_tree_rtss.dataset_to_dict(dicom_tree_rtss.dataset)
+            self.patient_dict_container.set("dict_dicom_tree_rtss", dicom_tree_rtss.dict)
             self.color_dict = self.init_color_roi(self.patient_dict_container)
             self.patient_dict_container.set("roi_color_dict", self.color_dict)
             if self.patient_dict_container.has_attribute("raw_dvh"):
@@ -441,8 +416,7 @@ class StructureTab(QtWidgets.QWidget):
 
         if "draw" in change_description and change_description["draw"] is None:
             self.save_new_rtss_to_fixed_image_set(auto=True)
-        elif "transfer" in change_description \
-                and change_description["transfer"] is None:
+        elif "transfer" in change_description and change_description["transfer"] is None:
             self.save_new_rtss_to_fixed_image_set(auto=True)
 
     def show_modified_indicator(self):
@@ -478,53 +452,34 @@ class StructureTab(QtWidgets.QWidget):
         :param roi_id: ROI number
         """
         rois = self.patient_dict_container.get("rois")
-        new_dict_polygons_axial = self.patient_dict_container.get(
-            "dict_polygons_axial")
-        new_dict_polygons_coronal = self.patient_dict_container.get(
-            "dict_polygons_coronal")
-        new_dict_polygons_sagittal = self.patient_dict_container.get(
-            "dict_polygons_sagittal")
+        new_dict_polygons_axial = self.patient_dict_container.get("dict_polygons_axial")
+        new_dict_polygons_coronal = self.patient_dict_container.get("dict_polygons_coronal")
+        new_dict_polygons_sagittal = self.patient_dict_container.get("dict_polygons_sagittal")
         aspect = self.patient_dict_container.get("pixmap_aspect")
-        roi_name = rois[roi_id]['name']
+        roi_name = rois[roi_id]["name"]
 
         if state:
             new_dict_polygons_axial[roi_name] = {}
             new_dict_polygons_coronal[roi_name] = {}
             new_dict_polygons_sagittal[roi_name] = {}
             dict_rois_contours_axial = get_roi_contour_pixel(
-                self.patient_dict_container.get("raw_contour"),
-                [roi_name], self.patient_dict_container.get("pixluts"))
-            dict_rois_contours_coronal, dict_rois_contours_sagittal = \
-                transform_rois_contours(
-                    dict_rois_contours_axial)
+                self.patient_dict_container.get("raw_contour"), [roi_name], self.patient_dict_container.get("pixluts")
+            )
+            dict_rois_contours_coronal, dict_rois_contours_sagittal = transform_rois_contours(dict_rois_contours_axial)
 
-            for slice_id in self.patient_dict_container.get(
-                    "dict_uid").values():
-                polygons = calc_roi_polygon(roi_name, slice_id,
-                                            dict_rois_contours_axial)
+            for slice_id in self.patient_dict_container.get("dict_uid").values():
+                polygons = calc_roi_polygon(roi_name, slice_id, dict_rois_contours_axial)
                 new_dict_polygons_axial[roi_name][slice_id] = polygons
 
-            for slice_id in range(0, len(self.patient_dict_container.get(
-                    "pixmaps_coronal"))):
-                polygons_coronal = calc_roi_polygon(
-                    roi_name, slice_id,
-                    dict_rois_contours_coronal,
-                    aspect["coronal"])
-                polygons_sagittal = calc_roi_polygon(
-                    roi_name, slice_id,
-                    dict_rois_contours_sagittal,
-                    1 / aspect["sagittal"])
-                new_dict_polygons_coronal[roi_name][
-                    slice_id] = polygons_coronal
-                new_dict_polygons_sagittal[roi_name][
-                    slice_id] = polygons_sagittal
+            for slice_id in range(0, len(self.patient_dict_container.get("pixmaps_coronal"))):
+                polygons_coronal = calc_roi_polygon(roi_name, slice_id, dict_rois_contours_coronal, aspect["coronal"])
+                polygons_sagittal = calc_roi_polygon(roi_name, slice_id, dict_rois_contours_sagittal, 1 / aspect["sagittal"])
+                new_dict_polygons_coronal[roi_name][slice_id] = polygons_coronal
+                new_dict_polygons_sagittal[roi_name][slice_id] = polygons_sagittal
 
-            self.patient_dict_container.set("dict_polygons_axial",
-                                            new_dict_polygons_axial)
-            self.patient_dict_container.set("dict_polygons_coronal",
-                                            new_dict_polygons_coronal)
-            self.patient_dict_container.set("dict_polygons_sagittal",
-                                            new_dict_polygons_sagittal)
+            self.patient_dict_container.set("dict_polygons_axial", new_dict_polygons_axial)
+            self.patient_dict_container.set("dict_polygons_coronal", new_dict_polygons_coronal)
+            self.patient_dict_container.set("dict_polygons_sagittal", new_dict_polygons_sagittal)
         else:
             new_dict_polygons_axial.pop(roi_name, None)
             new_dict_polygons_coronal.pop(roi_name, None)
@@ -535,8 +490,7 @@ class StructureTab(QtWidgets.QWidget):
         Function to run after a rtss is selected from SelectRTSSPopUp
         """
         self.patient_dict_container.get("existing_rtss_files").clear()
-        self.patient_dict_container.get("existing_rtss_files").append(
-            selected_rtss)
+        self.patient_dict_container.get("existing_rtss_files").append(selected_rtss)
         self.save_new_rtss(auto=True)
 
     def display_select_rtss_window(self):
@@ -544,11 +498,8 @@ class StructureTab(QtWidgets.QWidget):
         Display a pop up window that contains all RTSSs attached to the
         selected image set.
         """
-        self.select_rtss_window = SelectRTSSPopUp(
-            self.patient_dict_container.get("existing_rtss_files"),
-            parent=self)
-        self.select_rtss_window.signal_rtss_selected.connect(
-            self.on_rtss_selected)
+        self.select_rtss_window = SelectRTSSPopUp(self.patient_dict_container.get("existing_rtss_files"), parent=self)
+        self.select_rtss_window.signal_rtss_selected.connect(self.on_rtss_selected)
         self.select_rtss_window.show()
 
     def save_new_rtss_to_fixed_image_set(self, event=None, auto=False):
@@ -558,12 +509,10 @@ class StructureTab(QtWidgets.QWidget):
         from modified_indicator_widget on mouseReleaseEvent :param auto:
         Used for auto save without user confirmation
         """
-        existing_rtss_files = self.patient_dict_container.get(
-            "existing_rtss_files")
+        existing_rtss_files = self.patient_dict_container.get("existing_rtss_files")
         if len(existing_rtss_files) == 1:
             if isinstance(existing_rtss_files[0], Series):
-                existing_rtss_directory = str(Path(
-                    existing_rtss_files[0].get_files()[0]))
+                existing_rtss_directory = str(Path(existing_rtss_files[0].get_files()[0]))
             else:
                 # This "else" is used by iso2roi gui and structure tab tests to
                 # quickly set existing_rtss_directory
@@ -575,52 +524,43 @@ class StructureTab(QtWidgets.QWidget):
         else:
             existing_rtss_directory = None
 
-        rtss_directory = str(
-            Path(self.patient_dict_container.get("file_rtss")))
+        rtss_directory = str(Path(self.patient_dict_container.get("file_rtss")))
 
         if auto:
             confirm_save = QtWidgets.QMessageBox.Yes
         else:
-            confirm_save = \
-                QtWidgets.QMessageBox.information(self, "Confirmation",
-                                                  "Are you sure you want to "
-                                                  "save the modified RTSTRUCT "
-                                                  "file? This will overwrite "
-                                                  "the existing file. This is "
-                                                  "not reversible.",
-                                                  QtWidgets.QMessageBox.Yes,
-                                                  QtWidgets.QMessageBox.No)
+            confirm_save = QtWidgets.QMessageBox.information(
+                self,
+                "Confirmation",
+                "Are you sure you want to "
+                "save the modified RTSTRUCT "
+                "file? This will overwrite "
+                "the existing file. This is "
+                "not reversible.",
+                QtWidgets.QMessageBox.Yes,
+                QtWidgets.QMessageBox.No,
+            )
 
         if confirm_save == QtWidgets.QMessageBox.Yes:
             if existing_rtss_directory is None:
-                self.patient_dict_container.get("dataset_rtss").save_as(
-                    rtss_directory)
+                self.patient_dict_container.get("dataset_rtss").save_as(rtss_directory)
             else:
                 new_rtss = self.patient_dict_container.get("dataset_rtss")
-                old_rtss = pydicom.dcmread(existing_rtss_directory,
-                                           force=True)
-                old_roi_names = \
-                    set(value["name"] for value in
-                        ImageLoading.get_roi_info(old_rtss).values())
-                new_roi_names = \
-                    set(value["name"] for value in
-                        self.patient_dict_container.get("rois").values())
+                old_rtss = pydicom.dcmread(existing_rtss_directory, force=True)
+                old_roi_names = set(value["name"] for value in ImageLoading.get_roi_info(old_rtss).values())
+                new_roi_names = set(value["name"] for value in self.patient_dict_container.get("rois").values())
                 duplicated_names = old_roi_names.intersection(new_roi_names)
 
                 # stop if there are conflicting roi names and user do not
                 # wish to proceed.
-                if duplicated_names and not self.display_confirm_merge(
-                        duplicated_names):
+                if duplicated_names and not self.display_confirm_merge(duplicated_names):
                     return
 
                 merged_rtss = merge_rtss(old_rtss, new_rtss, duplicated_names)
                 merged_rtss.save_as(existing_rtss_directory)
 
             if not auto:
-                QtWidgets.QMessageBox.about(self.parentWidget(),
-                                            "File saved",
-                                            "The RTSTRUCT file has been saved."
-                                            )
+                QtWidgets.QMessageBox.about(self.parentWidget(), "File saved", "The RTSTRUCT file has been saved.")
             self.patient_dict_container.set("rtss_modified", False)
             # Hide the modified indicator
             self.modified_indicator_widget.setVisible(False)
@@ -633,25 +573,18 @@ class StructureTab(QtWidgets.QWidget):
         modified_indicator_widget on mouseReleaseEvent
         """
         if self.moving_dict_container.get("existing_file_rtss") is not None:
-            existing_rtss_directory = str(Path(self.moving_dict_container.get(
-                "existing_file_rtss")))
+            existing_rtss_directory = str(Path(self.moving_dict_container.get("existing_file_rtss")))
         else:
             existing_rtss_directory = None
-        rtss_directory = str(
-            Path(self.moving_dict_container.get("file_rtss")))
+        rtss_directory = str(Path(self.moving_dict_container.get("file_rtss")))
 
         if existing_rtss_directory is None:
-            self.moving_dict_container.get("dataset_rtss").save_as(
-                rtss_directory)
+            self.moving_dict_container.get("dataset_rtss").save_as(rtss_directory)
         else:
             new_rtss = self.moving_dict_container.get("dataset_rtss")
             old_rtss = pydicom.dcmread(existing_rtss_directory, force=True)
-            old_roi_names = \
-                set(value["name"] for value in
-                    ImageLoading.get_roi_info(old_rtss).values())
-            new_roi_names = \
-                set(value["name"] for value in
-                    self.moving_dict_container.get("rois").values())
+            old_roi_names = set(value["name"] for value in ImageLoading.get_roi_info(old_rtss).values())
+            new_roi_names = set(value["name"] for value in self.moving_dict_container.get("rois").values())
             duplicated_names = old_roi_names.intersection(new_roi_names)
             merged_rtss = merge_rtss(old_rtss, new_rtss, duplicated_names)
             merged_rtss.save_as(existing_rtss_directory)
@@ -661,19 +594,20 @@ class StructureTab(QtWidgets.QWidget):
         confirm_merge = QtWidgets.QMessageBox(parent=self)
         confirm_merge.setIcon(QtWidgets.QMessageBox.Question)
         confirm_merge.setWindowTitle("Merge RTSTRUCTs?")
-        confirm_merge.setText("Conflicting ROI names found between new ROIs "
-                              "and existing ROIs:\n" + str(duplicated_names) +
-                              "\nAre you sure you want to merge the RTSTRUCT "
-                              "files? The new ROIs will replace the existing "
-                              "ROIs. ")
+        confirm_merge.setText(
+            "Conflicting ROI names found between new ROIs "
+            "and existing ROIs:\n" + str(duplicated_names) + "\nAre you sure you want to merge the RTSTRUCT "
+            "files? The new ROIs will replace the existing "
+            "ROIs. "
+        )
         button_yes = QtWidgets.QPushButton("Yes, I want to merge")
         button_no = QtWidgets.QPushButton("No, I will change the names")
-        """ 
-        We want the buttons 'No' & 'Yes' to be displayed in that exact 
-        order. QMessageBox displays buttons in respect to their assigned 
-        roles. (0 first, then 0 and so on) 'AcceptRole' is 0 and 
-        'RejectRole' is 1 thus by counterintuitively assigning 'No' to 
-        'AcceptRole' and 'Yes' to 'RejectRole' the buttons are 
+        """
+        We want the buttons 'No' & 'Yes' to be displayed in that exact
+        order. QMessageBox displays buttons in respect to their assigned
+        roles. (0 first, then 0 and so on) 'AcceptRole' is 0 and
+        'RejectRole' is 1 thus by counterintuitively assigning 'No' to
+        'AcceptRole' and 'Yes' to 'RejectRole' the buttons are
         positioned as desired.
         """
         confirm_merge.addButton(button_no, QtWidgets.QMessageBox.AcceptRole)

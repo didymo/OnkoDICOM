@@ -8,6 +8,7 @@ image write fails inside ITK, and plastimatch swallows the exception
 file, and pyradiomics fails later with "Error reading image". So the
 exit code is not enough: each conversion checks the file it was asked for.
 """
+
 import os
 import shutil
 import subprocess
@@ -77,27 +78,24 @@ def convert(args, written):
     try:
         scratch = tempfile.TemporaryDirectory(prefix="onkodicom-scifio-")
     except OSError as error:
-        raise PlastimatchError(
-            f"could not make an empty directory for SCIFIO_PATH: {error}"
-        ) from error
+        raise PlastimatchError(f"could not make an empty directory for SCIFIO_PATH: {error}") from error
     with scratch as empty:
         try:
             # An argument list run without a shell: a path is one argument
             # and can't become a command (tested with quotes and ";").
             result = subprocess.run(  # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit
-                command, capture_output=True, text=True,
-                env=_environment(empty), check=False)
+                command, capture_output=True, text=True, env=_environment(empty), check=False
+            )
         except OSError as error:
-            raise PlastimatchError(
-                f"could not run plastimatch: {error}") from error
+            raise PlastimatchError(f"could not run plastimatch: {error}") from error
     said = (result.stderr or result.stdout or "").strip()[-2000:]
     if result.returncode != 0:
-        raise PlastimatchError(
-            f"plastimatch convert exited {result.returncode}: {said}")
+        raise PlastimatchError(f"plastimatch convert exited {result.returncode}: {said}")
     if not written():
         raise PlastimatchError(
             "plastimatch convert reported success but wrote nothing "
-            f"(command: {' '.join(command)}). Its output: {said or '(none)'}")
+            f"(command: {' '.join(command)}). Its output: {said or '(none)'}"
+        )
 
 
 def _written(path):
@@ -111,16 +109,14 @@ def _remove(path):
     try:
         path.unlink(missing_ok=True)
     except OSError as error:
-        raise PlastimatchError(
-            f"could not remove the earlier output {path}: {error}") from error
+        raise PlastimatchError(f"could not remove the earlier output {path}: {error}") from error
 
 
 def convert_image(dicom_dir, image_path):
     """Convert the DICOM images in dicom_dir to the image file image_path."""
     image = Path(image_path)
     _remove(image)
-    convert(["--input", str(dicom_dir), "--output-img", str(image)],
-            lambda: _written(image))
+    convert(["--input", str(dicom_dir), "--output-img", str(image)], lambda: _written(image))
 
 
 def contoured_roi_names(rtss_path):
@@ -135,25 +131,24 @@ def contoured_roi_names(rtss_path):
     """
     try:
         rtss = pydicom.dcmread(str(rtss_path))
-        names = {roi.ROINumber: roi.ROIName
-                 for roi in rtss.StructureSetROISequence}
-        contoured = {item.ReferencedROINumber
-                     for item in rtss.ROIContourSequence
-                     if any(_rasterized(c) for c in
-                            getattr(item, "ContourSequence", None) or [])}
-    except (OSError, AttributeError, pydicom.errors.InvalidDicomError) \
-            as error:
-        raise PlastimatchError(
-            f"could not read the structures in {rtss_path}: {error}"
-        ) from error
+        names = {roi.ROINumber: roi.ROIName for roi in rtss.StructureSetROISequence}
+        contoured = {
+            item.ReferencedROINumber
+            for item in rtss.ROIContourSequence
+            if any(_rasterized(c) for c in getattr(item, "ContourSequence", None) or [])
+        }
+    except (OSError, AttributeError, pydicom.errors.InvalidDicomError) as error:
+        raise PlastimatchError(f"could not read the structures in {rtss_path}: {error}") from error
     return sorted(names[n] for n in contoured if n in names)
 
 
 def _rasterized(contour):
     """A contour plastimatch's loader keeps."""
-    return (getattr(contour, "ContourGeometricType", None) == "CLOSED_PLANAR"
-            and (getattr(contour, "NumberOfContourPoints", 0) or 0) > 0
-            and bool(getattr(contour, "ContourData", None)))
+    return (
+        getattr(contour, "ContourGeometricType", None) == "CLOSED_PLANAR"
+        and (getattr(contour, "NumberOfContourPoints", 0) or 0) > 0
+        and bool(getattr(contour, "ContourData", None))
+    )
 
 
 def convert_structures(rtss_path, dicom_dir, mask_dir):
@@ -177,17 +172,27 @@ def convert_structures(rtss_path, dicom_dir, mask_dir):
     found = []
 
     def written():
-        found[:] = sorted(m.name for m in masks.glob("*.nrrd")
-                          if _written(m)) if masks.is_dir() else []
+        found[:] = sorted(m.name for m in masks.glob("*.nrrd") if _written(m)) if masks.is_dir() else []
         # A structure set with nothing to write has written everything
         # (radiomics then reports no ROIs, as before #30).
         return bool(found) or not expected
 
-    convert(["--input", str(rtss_path), "--output-prefix", str(masks),
-             "--prefix-format", "nrrd", "--referenced-ct", str(dicom_dir)],
-            written)
+    convert(
+        [
+            "--input",
+            str(rtss_path),
+            "--output-prefix",
+            str(masks),
+            "--prefix-format",
+            "nrrd",
+            "--referenced-ct",
+            str(dicom_dir),
+        ],
+        written,
+    )
     if len(found) < len(expected):
         raise PlastimatchError(
             f"plastimatch wrote {len(found)} mask(s) for {len(expected)} "
             f"structure(s) with contours. Structures: {', '.join(expected)}. "
-            f"Masks written: {', '.join(found)}")
+            f"Masks written: {', '.join(found)}"
+        )

@@ -6,7 +6,7 @@ from src.Model.PatientDictContainer import PatientDictContainer
 from src.Model.GetPatientInfo import DicomTree
 from src.Model.ROI import ordered_list_rois
 
-logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
 
 
@@ -28,6 +28,7 @@ def _gather_all_files(directory: str) -> list[str]:
         for f in os.listdir(directory)
         if os.path.isfile(os.path.join(directory, f)) and f.lower().endswith(".dcm")
     ]
+
 
 def _parse_rtss_and_images(rtss_path: str, directory: str) -> dict:
     """Parses RTSTRUCT file and associated DICOM images.
@@ -62,8 +63,8 @@ def _parse_rtss_and_images(rtss_path: str, directory: str) -> dict:
         "list_roi_numbers": roi_list,
     }
 
-def load_rtss_file_to_patient_dict(patient_dict_container: PatientDictContainer) -> None:
 
+def load_rtss_file_to_patient_dict(patient_dict_container: PatientDictContainer) -> None:
     """Loads RTSTRUCT data into the patient dictionary.
 
     This function reads the RTSTRUCT file specified in the
@@ -86,7 +87,7 @@ def load_rtss_file_to_patient_dict(patient_dict_container: PatientDictContainer)
 
     # Set the new RTSS dataset in the patient dictionary
     try:
-        patient_dict_container.dataset['rtss'] = dcmread(rtss_path)
+        patient_dict_container.dataset["rtss"] = dcmread(rtss_path)
     except Exception as e:
         logger.error(f"Failed to read the Rtstruct file at {rtss_path}: {e}")
 

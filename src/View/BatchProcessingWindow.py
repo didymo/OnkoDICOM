@@ -3,28 +3,20 @@ from src.Controller.PathHandler import resource_path
 from PySide6 import QtCore, QtGui, QtWidgets
 from src.Controller.BatchProcessingController import BatchProcessingController
 from src.View.StyleSheetReader import StyleSheetReader
-from src.View.batchprocessing.SelectSubgroupOptions import \
-    SelectSubgroupOptions
-from src.View.batchprocessing.ClinicalDataSR2CSVOptions import \
-    ClinicalDataSR2CSVOptions
-from src.View.batchprocessing.CSV2ClinicalDataSROptions import \
-    CSV2ClinicalDataSROptions
+from src.View.batchprocessing.SelectSubgroupOptions import SelectSubgroupOptions
+from src.View.batchprocessing.ClinicalDataSR2CSVOptions import ClinicalDataSR2CSVOptions
+from src.View.batchprocessing.CSV2ClinicalDataSROptions import CSV2ClinicalDataSROptions
 from src.View.batchprocessing.DVH2CSVOptions import DVH2CSVOptions
 from src.View.batchprocessing.ISO2ROIOptions import ISO2ROIOptions
 from src.View.batchprocessing.PyRad2CSVOptions import PyRad2CSVOptions
 from src.View.batchprocessing.Pyrad2PyradSROptions import Pyrad2PyradSROptions
-from src.View.batchprocessing.ROIName2FMAIDOptions import \
-    ROIName2FMAIDOptions
-from src.View.batchprocessing.ROINameCleaningOptions import \
-    ROINameCleaningOptions, ROINameCleaningPrefixEntryField
+from src.View.batchprocessing.ROIName2FMAIDOptions import ROIName2FMAIDOptions
+from src.View.batchprocessing.ROINameCleaningOptions import ROINameCleaningOptions, ROINameCleaningPrefixEntryField
 from src.View.batchprocessing.SUV2ROIOptions import SUV2ROIOptions
 from src.View.batchprocessing.KaplanMeierOptions import KaplanMeierOptions
-from src.View.batchprocessing.FMAID2ROINameOptions import \
-    FMAID2ROINameOptions
-from src.View.batchprocessing.MachineLearningDataSelectionOptions import \
-    MachineLearningDataSelectionOptions
-from src.View.batchprocessing.MachineLearningOptions import \
-    MachineLearningOptions
+from src.View.batchprocessing.FMAID2ROINameOptions import FMAID2ROINameOptions
+from src.View.batchprocessing.MachineLearningDataSelectionOptions import MachineLearningDataSelectionOptions
+from src.View.batchprocessing.MachineLearningOptions import MachineLearningOptions
 
 
 class TabBar(QtWidgets.QTabBar):
@@ -32,6 +24,7 @@ class TabBar(QtWidgets.QTabBar):
     Custom tabbar to work on the left side of the window
     with horizontal text.
     """
+
     def tabSizeHint(self, index):
         s = QtWidgets.QTabBar.tabSizeHint(self, index)
         s.transpose()
@@ -66,6 +59,7 @@ class CheckableTabWidget(QtWidgets.QTabWidget):
     """
     Creates a clickable tab widget.
     """
+
     checked_list = []
 
     def __init__(self, *args, **kwargs):
@@ -82,8 +76,7 @@ class CheckableTabWidget(QtWidgets.QTabWidget):
         QtWidgets.QTabWidget.addTab(self, widget, title)
         checkbox = QtWidgets.QCheckBox()
         self.checked_list.append(checkbox)
-        self.tabBar().setTabButton(self.tabBar().count() - 1,
-                                   QtWidgets.QTabBar.LeftSide, checkbox)
+        self.tabBar().setTabButton(self.tabBar().count() - 1, QtWidgets.QTabBar.LeftSide, checkbox)
 
     def isChecked(self, index):
         """
@@ -92,9 +85,7 @@ class CheckableTabWidget(QtWidgets.QTabWidget):
         :return: True if the checkbox at index is checked, False
                  otherwise.
         """
-        return self.tabBar().tabButton(
-            index,
-            QtWidgets.QTabBar.LeftSide).checkState() != QtCore.Qt.Unchecked
+        return self.tabBar().tabButton(index, QtWidgets.QTabBar.LeftSide).checkState() != QtCore.Qt.Unchecked
 
     def setCheckState(self, index, check_state):
         """
@@ -103,9 +94,7 @@ class CheckableTabWidget(QtWidgets.QTabWidget):
         :param check_state: QtCore.CheckState, state to set the checkbox
                             to.
         """
-        self.tabBar().tabButton(
-            index,
-            QtWidgets.QTabBar.LeftSide).setCheckState(check_state)
+        self.tabBar().tabButton(index, QtWidgets.QTabBar.LeftSide).setCheckState(check_state)
 
 
 class UIBatchProcessingWindow(object):
@@ -128,9 +117,7 @@ class UIBatchProcessingWindow(object):
 
         # Set the window icon
         window_icon = QtGui.QIcon()
-        window_icon.addPixmap(
-            QtGui.QPixmap(resource_path("res/images/icon.ico")),
-            QtGui.QIcon.Normal, QtGui.QIcon.Off)
+        window_icon.addPixmap(QtGui.QPixmap(resource_path("res/images/icon.ico")), QtGui.QIcon.Normal, QtGui.QIcon.Off)
 
         # Set window properties
         batch_window_instance.setObjectName("BatchWindowInstance")
@@ -151,8 +138,7 @@ class UIBatchProcessingWindow(object):
         self.directory_input.setStyleSheet(StyleSheetReader().get_stylesheet())
 
         # Label to display file search status
-        self.search_progress_label = QtWidgets.QLabel("No directory is "
-                                                      "currently selected.")
+        self.search_progress_label = QtWidgets.QLabel("No directory is currently selected.")
         self.search_progress_label.setFont(label_font)
 
         # Browse button
@@ -179,8 +165,7 @@ class UIBatchProcessingWindow(object):
         self.batchname2fma_tab = ROIName2FMAIDOptions()
         self.kaplanmeier_tab = KaplanMeierOptions()
         self.batchfma2name_tab = FMAID2ROINameOptions()
-        self.batchmachinelearning_data_selection_tab = \
-            MachineLearningDataSelectionOptions()
+        self.batchmachinelearning_data_selection_tab = MachineLearningDataSelectionOptions()
         self.batchmachinelearning_tab = MachineLearningOptions()
 
         # Add tabs to tab widget
@@ -190,20 +175,14 @@ class UIBatchProcessingWindow(object):
         self.tab_widget.addTab(self.dvh2csv_tab, "DVH2CSV")
         self.tab_widget.addTab(self.pyrad2csv_tab, "PyRad-SR2CSV")
         self.tab_widget.addTab(self.pyrad2pyradSR_tab, "Pyrad2Pyrad-SR")
-        self.tab_widget.addTab(self.csv2clinicaldatasr_tab,
-                               "CSV2ClinicalData-SR")
-        self.tab_widget.addTab(self.clinicaldatasr2csv_tab,
-                               "ClinicalData-SR2CSV")
+        self.tab_widget.addTab(self.csv2clinicaldatasr_tab, "CSV2ClinicalData-SR")
+        self.tab_widget.addTab(self.clinicaldatasr2csv_tab, "ClinicalData-SR2CSV")
         self.tab_widget.addTab(self.batchnamecleaning_tab, "ROI Name Cleaning")
         self.tab_widget.addTab(self.batchname2fma_tab, "ROI Name to FMA ID")
-        self.tab_widget.addTab(self.kaplanmeier_tab,"Kaplan Meier Plot")
+        self.tab_widget.addTab(self.kaplanmeier_tab, "Kaplan Meier Plot")
         self.tab_widget.addTab(self.batchfma2name_tab, "FMA ID to ROI Name")
-        self.tab_widget.addTab(
-            self.batchmachinelearning_data_selection_tab,
-            'ML Data Selection'
-            )
-        self.tab_widget.addTab(self.batchmachinelearning_tab,
-                               'Machine Learning')
+        self.tab_widget.addTab(self.batchmachinelearning_data_selection_tab, "ML Data Selection")
+        self.tab_widget.addTab(self.batchmachinelearning_tab, "Machine Learning")
 
         # == Bottom widgets
         # Info text
@@ -269,10 +248,7 @@ class UIBatchProcessingWindow(object):
         default directory.
         """
         # Open a file dialog and return chosen directory
-        folder = \
-            QtWidgets.QFileDialog.getExistingDirectory(None,
-                                                       'Choose Directory ..',
-                                                       '')
+        folder = QtWidgets.QFileDialog.getExistingDirectory(None, "Choose Directory ..", "")
 
         # If chosen directory is nothing (user clicked cancel) set to
         # user home
@@ -299,19 +275,14 @@ class UIBatchProcessingWindow(object):
 
         self.batch_processing_controller.set_dicom_structure(None)
 
-        self.batch_processing_controller.load_patient_files(
-            self.file_path,
-            self.search_progress,
-            self.search_completed)
+        self.batch_processing_controller.load_patient_files(self.file_path, self.search_progress, self.search_completed)
 
     def search_progress(self, progress_update):
         """
         Changed the progress label
         :param progress_update: current progress of file search
         """
-        self.search_progress_label.setText("Loading selected directory... ( "
-                                           "%s files searched)" %
-                                           progress_update)
+        self.search_progress_label.setText("Loading selected directory... ( %s files searched)" % progress_update)
 
     def search_completed(self, dicom_structure):
         """
@@ -319,34 +290,25 @@ class UIBatchProcessingWindow(object):
         :param dicom_structure: DICOMStructure
         """
         if dicom_structure:
-            self.batch_processing_controller.set_dicom_structure(
-                dicom_structure)
+            self.batch_processing_controller.set_dicom_structure(dicom_structure)
             self.begin_button.setEnabled(True)
-            self.search_progress_label.setText("%s patients found." %
-                                               len(dicom_structure.patients))
+            self.search_progress_label.setText("%s patients found." % len(dicom_structure.patients))
 
             # Check for Clinical data
-            clinical_data = self.batch_processing_controller \
-                .get_all_clinical_data()
+            clinical_data = self.batch_processing_controller.get_all_clinical_data()
             self.batchmachinelearning_tab.store_data(clinical_data)
-            self.select_subgroup_tab.show_filtering_options_in_table(
-                clinical_data
-            )
+            self.select_subgroup_tab.show_filtering_options_in_table(clinical_data)
 
             # Update tables
             self.suv2roi_tab.populate_table(dicom_structure)
 
             # Get column headings
-            clinical_data = self.batch_processing_controller \
-                .get_all_clinical_data()
-            self.kaplanmeier_tab.store_data(
-                clinical_data
-                )
+            clinical_data = self.batch_processing_controller.get_all_clinical_data()
+            self.kaplanmeier_tab.store_data(clinical_data)
 
             # Update the batch name cleaning table
             batch_directory = self.directory_input.text()
-            self.batchnamecleaning_tab.populate_table(dicom_structure,
-                                                      batch_directory)
+            self.batchnamecleaning_tab.populate_table(dicom_structure, batch_directory)
         else:
             self.search_progress_label.setText("No patients were found.")
             self.batch_processing_controller.set_dicom_structure(None)
@@ -361,41 +323,41 @@ class UIBatchProcessingWindow(object):
         # this list without changing the order of the tabs being added
         # will cause this process to break when getting the selected
         # processes in the for loop below
-        processes = ['select_subgroup', 'iso2roi', 'suv2roi', 'dvh2csv',
-                     'pyrad2csv', 'pyrad2pyrad-sr', 'csv2clinicaldata-sr',
-                     'clinicaldata-sr2csv', 'roinamecleaning',
-                     'roiname2fmaid', 'kaplanmeier',
-                     'fmaid2roiname', 'machine_learning_data_selection',
-                     'machine_learning']
+        processes = [
+            "select_subgroup",
+            "iso2roi",
+            "suv2roi",
+            "dvh2csv",
+            "pyrad2csv",
+            "pyrad2pyrad-sr",
+            "csv2clinicaldata-sr",
+            "clinicaldata-sr2csv",
+            "roinamecleaning",
+            "roiname2fmaid",
+            "kaplanmeier",
+            "fmaid2roiname",
+            "machine_learning_data_selection",
+            "machine_learning",
+        ]
 
         selected_processes = []
         suv2roi_weights = self.suv2roi_tab.get_patient_weights()
         kaplanmeier_target_col = self.kaplanmeier_tab.get_target_col()
         kaplanmeier_duration_of_life_col = self.kaplanmeier_tab.get_duration_of_life_col()
         kaplanmeier_alive_or_dead_col = self.kaplanmeier_tab.get_alive_or_dead_col()
-        
-        subgroup_filter_options = self.select_subgroup_tab \
-            .get_selected_filter_options()
 
-        ml_data_selection_options = \
-            self.batchmachinelearning_data_selection_tab.get_selected_options()
+        subgroup_filter_options = self.select_subgroup_tab.get_selected_filter_options()
 
-        clinical_data_path = self.batchmachinelearning_tab. \
-            get_csv_output_location_clinical_data()
-        dvh_data_path = self.batchmachinelearning_tab.\
-            get_csv_output_location_dvh_data()
-        pyrad_data_path = self.batchmachinelearning_tab.\
-            get_csv_output_location_payrad()
-        machine_learning_features = self.batchmachinelearning_tab.\
-            get_feature()
-        machine_learning_target = self.batchmachinelearning_tab.\
-            get_target()
-        machine_learning_type = self.batchmachinelearning_tab.\
-            get_type()
-        machine_learning_rename = self.batchmachinelearning_tab.\
-            get_rename()
-        machine_learning_tune = self.batchmachinelearning_tab.\
-            get_tune()
+        ml_data_selection_options = self.batchmachinelearning_data_selection_tab.get_selected_options()
+
+        clinical_data_path = self.batchmachinelearning_tab.get_csv_output_location_clinical_data()
+        dvh_data_path = self.batchmachinelearning_tab.get_csv_output_location_dvh_data()
+        pyrad_data_path = self.batchmachinelearning_tab.get_csv_output_location_payrad()
+        machine_learning_features = self.batchmachinelearning_tab.get_feature()
+        machine_learning_target = self.batchmachinelearning_tab.get_target()
+        machine_learning_type = self.batchmachinelearning_tab.get_type()
+        machine_learning_rename = self.batchmachinelearning_tab.get_rename()
+        machine_learning_tune = self.batchmachinelearning_tab.get_tune()
 
         # Return if SUV2ROI weights is None. Alert user weights are incorrect.
         if suv2roi_weights is None:
@@ -413,12 +375,9 @@ class UIBatchProcessingWindow(object):
         file_directories = {
             "batch_path": self.file_path,
             "dvh_output_path": self.dvh2csv_tab.get_dvh_output_location(),
-            "pyrad_output_path":
-                self.pyrad2csv_tab.get_pyrad_output_location(),
-            'clinical_data_input_path':
-                self.csv2clinicaldatasr_tab.get_csv_input_location(),
-            'clinical_data_output_path':
-                self.clinicaldatasr2csv_tab.get_csv_output_location()
+            "pyrad_output_path": self.pyrad2csv_tab.get_pyrad_output_location(),
+            "clinical_data_input_path": self.csv2clinicaldatasr_tab.get_csv_input_location(),
+            "clinical_data_output_path": self.clinicaldatasr2csv_tab.get_csv_output_location(),
         }
 
         # Setup the batch processing controller
@@ -428,30 +387,20 @@ class UIBatchProcessingWindow(object):
         self.batch_processing_controller.set_kaplanmeier_target_col(kaplanmeier_target_col)
         self.batch_processing_controller.set_kaplanmeier_duration_of_life_col(kaplanmeier_duration_of_life_col)
         self.batch_processing_controller.set_kaplanmeier_alive_or_dead_col(kaplanmeier_alive_or_dead_col)
-        self.batch_processing_controller.set_subgroup_filter_options(
-            subgroup_filter_options)
+        self.batch_processing_controller.set_subgroup_filter_options(subgroup_filter_options)
         # Path
-        self.batch_processing_controller.\
-            set_clinical_data_path(clinical_data_path)
-        self.batch_processing_controller.\
-            set_dvh_data_path(dvh_data_path)
-        self.batch_processing_controller.\
-            set_pyrad_data_path(pyrad_data_path)
-        self.batch_processing_controller.\
-            set_machine_learning_features(machine_learning_features)
-        self.batch_processing_controller.\
-            set_machine_learning_target(machine_learning_target)
-        self.batch_processing_controller.\
-            set_machine_learning_type(machine_learning_type)
-        self.batch_processing_controller.\
-            set_machine_learning_rename(machine_learning_rename)
-        self.batch_processing_controller.\
-            set_machine_learning_tune(machine_learning_tune)
-        self.batch_processing_controller.set_ml_data_selection_options(
-                ml_data_selection_options)
+        self.batch_processing_controller.set_clinical_data_path(clinical_data_path)
+        self.batch_processing_controller.set_dvh_data_path(dvh_data_path)
+        self.batch_processing_controller.set_pyrad_data_path(pyrad_data_path)
+        self.batch_processing_controller.set_machine_learning_features(machine_learning_features)
+        self.batch_processing_controller.set_machine_learning_target(machine_learning_target)
+        self.batch_processing_controller.set_machine_learning_type(machine_learning_type)
+        self.batch_processing_controller.set_machine_learning_rename(machine_learning_rename)
+        self.batch_processing_controller.set_machine_learning_tune(machine_learning_tune)
+        self.batch_processing_controller.set_ml_data_selection_options(ml_data_selection_options)
 
         # Set batch ROI name cleaning options if selected
-        if 'roinamecleaning' in selected_processes:
+        if "roinamecleaning" in selected_processes:
             # Get ROIs, datasets, options
             name_cleaning_options = {}
             organ_name_table = self.batchnamecleaning_tab.table_organ
@@ -462,12 +411,10 @@ class UIBatchProcessingWindow(object):
                 option = organ_name_table.cellWidget(i, 1).currentIndex()
 
                 # Get new name text
-                if isinstance(organ_name_table.cellWidget(i, 2),
-                              ROINameCleaningPrefixEntryField):
-                    new_name = roi_name[0:3] \
-                               + organ_name_table.cellWidget(i, 2).text()
+                if isinstance(organ_name_table.cellWidget(i, 2), ROINameCleaningPrefixEntryField):
+                    new_name = roi_name[0:3] + organ_name_table.cellWidget(i, 2).text()
                     # Remove any whitespace, replace with underscores
-                    new_name = '_'.join(new_name.split())
+                    new_name = "_".join(new_name.split())
                 else:
                     new_name = organ_name_table.cellWidget(i, 2).currentText()
 
@@ -476,15 +423,13 @@ class UIBatchProcessingWindow(object):
                 dataset_combo_box = organ_name_table.cellWidget(i, 3)
                 rtss_path = self.directory_input.text()
                 for index in range(dataset_combo_box.count()):
-                    dataset_list.append(
-                        rtss_path + dataset_combo_box.itemText(index))
+                    dataset_list.append(rtss_path + dataset_combo_box.itemText(index))
 
                 if roi_name not in name_cleaning_options.keys():
                     name_cleaning_options[roi_name] = []
 
                 for item in dataset_list:
-                    name_cleaning_options[roi_name].append(
-                        [option, new_name, item])
+                    name_cleaning_options[roi_name].append([option, new_name, item])
 
             for i in range(volume_prefix_table.rowCount()):
                 # Get current volume prefix and what to do with it
@@ -492,11 +437,10 @@ class UIBatchProcessingWindow(object):
                 option = volume_prefix_table.cellWidget(i, 1).currentIndex()
 
                 # Get new name text
-                if isinstance(volume_prefix_table.cellWidget(i, 2),
-                              ROINameCleaningPrefixEntryField):
+                if isinstance(volume_prefix_table.cellWidget(i, 2), ROINameCleaningPrefixEntryField):
                     new_name = volume_prefix_table.cellWidget(i, 2).text()
                     # Remove any whitespace, replace with underscores
-                    new_name = '_'.join(new_name.split())
+                    new_name = "_".join(new_name.split())
                 else:
                     new_name = volume_prefix_table.cellWidget(i, 2).currentText()
 
@@ -505,20 +449,17 @@ class UIBatchProcessingWindow(object):
                 dataset_combo_box = volume_prefix_table.cellWidget(i, 3)
                 rtss_path = self.directory_input.text()
                 for index in range(dataset_combo_box.count()):
-                    dataset_list.append(
-                        rtss_path + dataset_combo_box.itemText(index))
+                    dataset_list.append(rtss_path + dataset_combo_box.itemText(index))
 
                 if roi_name not in name_cleaning_options.keys():
                     name_cleaning_options[roi_name] = []
 
                 for item in dataset_list:
-                    name_cleaning_options[roi_name].append(
-                        [option, new_name, item])
+                    name_cleaning_options[roi_name].append([option, new_name, item])
 
             # Set batch name cleaning parameters in the batch processing
             # controller.
-            self.batch_processing_controller.set_name_cleaning_options(
-                name_cleaning_options)
+            self.batch_processing_controller.set_name_cleaning_options(name_cleaning_options)
 
         # Enable processing
         self.batch_processing_controller.start_processing()
@@ -528,13 +469,12 @@ class UIBatchProcessingWindow(object):
         Shows a dialog informing the user that an entered weight in the
         SUV2ROI tab is invalid (either negative or not a number).
         """
-        button_reply = \
-            QtWidgets.QMessageBox(QtWidgets.QMessageBox.Icon.Warning,
-                                  "Invalid Patient Weight",
-                                  "Please enter a valid patient weight.",
-                                  QtWidgets.QMessageBox.StandardButton.Ok,
-                                  self)
-        button_reply.button(
-            QtWidgets.QMessageBox.StandardButton.Ok).setStyleSheet(
-            StyleSheetReader().get_stylesheet())
+        button_reply = QtWidgets.QMessageBox(
+            QtWidgets.QMessageBox.Icon.Warning,
+            "Invalid Patient Weight",
+            "Please enter a valid patient weight.",
+            QtWidgets.QMessageBox.StandardButton.Ok,
+            self,
+        )
+        button_reply.button(QtWidgets.QMessageBox.StandardButton.Ok).setStyleSheet(StyleSheetReader().get_stylesheet())
         button_reply.exec()

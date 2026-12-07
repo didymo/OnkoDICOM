@@ -3,8 +3,17 @@ import numpy as np
 import logging
 from PySide6 import QtCore, QtGui
 from PySide6.QtGui import Qt, QIcon, QPixmap
-from PySide6.QtWidgets import QGridLayout, QWidget, QLabel, QPushButton, \
-    QCheckBox, QHBoxLayout, QListWidget, QListWidgetItem, QMessageBox
+from PySide6.QtWidgets import (
+    QGridLayout,
+    QWidget,
+    QLabel,
+    QPushButton,
+    QCheckBox,
+    QHBoxLayout,
+    QListWidget,
+    QListWidgetItem,
+    QMessageBox,
+)
 from platipy.imaging.registration.utils import apply_linear_transform
 
 from src.Controller.PathHandler import resource_path
@@ -14,34 +23,31 @@ from src.Model.PatientDictContainer import PatientDictContainer
 from src.Model.ROITransfer import transform_point_set_from_dicom_struct
 from src.View.ProgressWindow import ProgressWindow
 from src.View.StyleSheetReader import StyleSheetReader
-from src.View.util.PatientDictContainerHelper import get_dict_slice_to_uid, \
-    read_dicom_image_to_sitk
+from src.View.util.PatientDictContainerHelper import get_dict_slice_to_uid, read_dicom_image_to_sitk
 from src.View.util.ProgressWindowHelper import check_interrupt_flag
 from src.View.util.SaveROIHelper import generate_non_duplicated_name
 
 
 class UITransferROIWindow:
-
-    def setup_ui(self, transfer_roi_window_instance,
-                 signal_roi_transferred_to_fixed_container,
-                 signal_roi_transferred_to_moving_container):
+    def setup_ui(
+        self,
+        transfer_roi_window_instance,
+        signal_roi_transferred_to_fixed_container,
+        signal_roi_transferred_to_moving_container,
+    ):
         self.patient_dict_container = PatientDictContainer()
         self.moving_dict_container = MovingDictContainer()
         self.fixed_image_initial_rois = self.patient_dict_container.get("rois")
         self.moving_image_initial_rois = self.moving_dict_container.get("rois")
         self.transfer_roi_window_instance = transfer_roi_window_instance
-        self.signal_roi_transferred_to_fixed_container = \
-            signal_roi_transferred_to_fixed_container
-        self.signal_roi_transferred_to_moving_container = \
-            signal_roi_transferred_to_moving_container
+        self.signal_roi_transferred_to_fixed_container = signal_roi_transferred_to_fixed_container
+        self.signal_roi_transferred_to_moving_container = signal_roi_transferred_to_moving_container
         self.fixed_to_moving_rois = {}
         self.moving_to_fixed_rois = {}
         self.add_suffix = True
-        self.progress_window = ProgressWindow(
-            self, QtCore.Qt.WindowTitleHint | QtCore.Qt.WindowCloseButtonHint)
+        self.progress_window = ProgressWindow(self, QtCore.Qt.WindowTitleHint | QtCore.Qt.WindowCloseButtonHint)
         self.progress_window.setFixedSize(250, 100)
-        self.progress_window.signal_loaded \
-            .connect(self.onTransferRoiFinished)
+        self.progress_window.signal_loaded.connect(self.onTransferRoiFinished)
         self.progress_window.signal_error.connect(self.onTransferRoiError)
 
         self.init_layout()
@@ -49,36 +55,23 @@ class UITransferROIWindow:
     def retranslate_ui(self, transfer_roi_window_instance):
         _translate = QtCore.QCoreApplication.translate
         transfer_roi_window_instance.setWindowTitle(
-            _translate("TransferRoiWindowInstance",
-                       "OnkoDICOM - Transfer Region of Interest"))
-        self.add_suffix_checkbox.setText(
-            _translate("AddSuffixCheckBox", "Add Suffix"))
-        self.patient_A_label.setText(
-            _translate("PatientAROILabel", "First Image Set ROIs"))
-        self.patient_B_label.setText(
-            _translate("PatientBROILabel", "Second Image Set ROIs"))
-        self.transfer_all_rois_to_patient_B_button.setText(
-            _translate("ROITransferToBButton", "All")
+            _translate("TransferRoiWindowInstance", "OnkoDICOM - Transfer Region of Interest")
         )
-        self.transfer_all_rois_to_patient_A_button.setText(
-            _translate("ROITransferToAButton", "All")
-        )
-        self.save_button.setText(
-            _translate("SaveButton", "Save")
-        )
-        self.reset_button.setText(
-            _translate("ResetButton", "Reset")
-        )
+        self.add_suffix_checkbox.setText(_translate("AddSuffixCheckBox", "Add Suffix"))
+        self.patient_A_label.setText(_translate("PatientAROILabel", "First Image Set ROIs"))
+        self.patient_B_label.setText(_translate("PatientBROILabel", "Second Image Set ROIs"))
+        self.transfer_all_rois_to_patient_B_button.setText(_translate("ROITransferToBButton", "All"))
+        self.transfer_all_rois_to_patient_A_button.setText(_translate("ROITransferToAButton", "All"))
+        self.save_button.setText(_translate("SaveButton", "Save"))
+        self.reset_button.setText(_translate("ResetButton", "Reset"))
 
     def init_layout(self):
         """
         Initialize the layout for the Transfer ROI Window.
         """
         window_icon = QIcon()
-        window_icon.addPixmap(QPixmap(resource_path("res/images/icon.ico")),
-                              QIcon.Normal, QIcon.Off)
-        self.transfer_roi_window_instance.setObjectName(
-            "TransferRoiWindowInstance")
+        window_icon.addPixmap(QPixmap(resource_path("res/images/icon.ico")), QIcon.Normal, QIcon.Off)
+        self.transfer_roi_window_instance.setObjectName("TransferRoiWindowInstance")
         self.transfer_roi_window_instance.setWindowIcon(window_icon)
 
         # Creating a grid layout to hold all elements
@@ -98,14 +91,11 @@ class UITransferROIWindow:
 
         # Create a new central widget to hold the grid layout
         self.transfer_roi_window_instance_central_widget = QWidget()
-        self.transfer_roi_window_instance_central_widget.setLayout(
-            self.transfer_roi_window_grid_layout)
+        self.transfer_roi_window_instance_central_widget.setLayout(self.transfer_roi_window_grid_layout)
         self.retranslate_ui(self.transfer_roi_window_instance)
         self.transfer_roi_window_instance.setStyleSheet(StyleSheetReader().get_stylesheet())
-        self.transfer_roi_window_instance.setCentralWidget(
-            self.transfer_roi_window_instance_central_widget)
-        QtCore.QMetaObject.connectSlotsByName(
-            self.transfer_roi_window_instance)
+        self.transfer_roi_window_instance.setCentralWidget(self.transfer_roi_window_instance_central_widget)
+        QtCore.QMetaObject.connectSlotsByName(self.transfer_roi_window_instance)
 
     def init_transfer_arrow_buttons(self):
         """
@@ -113,39 +103,26 @@ class UITransferROIWindow:
 
         """
         self.transfer_all_rois_to_patient_B_button = QPushButton()
-        self.transfer_all_rois_to_patient_B_button.setObjectName(
-            "ROITransferToBButton")
+        self.transfer_all_rois_to_patient_B_button.setObjectName("ROITransferToBButton")
 
         transfer_all_rois_to_patient_B_icon = QtGui.QIcon()
         transfer_all_rois_to_patient_B_icon.addPixmap(
-            QtGui.QPixmap(
-                resource_path('res/images/btn-icons/forward_slide_icon.png')),
-            QtGui.QIcon.Normal,
-            QtGui.QIcon.On
+            QtGui.QPixmap(resource_path("res/images/btn-icons/forward_slide_icon.png")), QtGui.QIcon.Normal, QtGui.QIcon.On
         )
-        self.transfer_all_rois_to_patient_B_button \
-            .setIcon(transfer_all_rois_to_patient_B_icon)
-        self.transfer_all_rois_to_patient_B_button.clicked.connect(
-            self.transfer_all_rois_to_patient_B_button_clicked)
-        self.transfer_roi_window_grid_layout.addWidget(
-            self.transfer_all_rois_to_patient_B_button, 1, 1)
+        self.transfer_all_rois_to_patient_B_button.setIcon(transfer_all_rois_to_patient_B_icon)
+        self.transfer_all_rois_to_patient_B_button.clicked.connect(self.transfer_all_rois_to_patient_B_button_clicked)
+        self.transfer_roi_window_grid_layout.addWidget(self.transfer_all_rois_to_patient_B_button, 1, 1)
 
         self.transfer_all_rois_to_patient_A_button = QPushButton()
-        self.transfer_all_rois_to_patient_A_button.setObjectName(
-            "ROITransferToAButton")
+        self.transfer_all_rois_to_patient_A_button.setObjectName("ROITransferToAButton")
         self.transfer_all_rois_to_patient_A_button.setMaximumWidth(100)
         transfer_all_rois_to_patient_A_icon = QtGui.QIcon()
         transfer_all_rois_to_patient_A_icon.addPixmap(
-            QtGui.QPixmap(
-                resource_path('res/images/btn-icons/backward_slide_icon.png')),
-            QtGui.QIcon.Normal,
-            QtGui.QIcon.On)
-        self.transfer_all_rois_to_patient_A_button \
-            .setIcon(transfer_all_rois_to_patient_A_icon)
-        self.transfer_all_rois_to_patient_A_button.clicked.connect(
-            self.transfer_all_rois_to_patient_A_button_clicked)
-        self.transfer_roi_window_grid_layout.addWidget(
-            self.transfer_all_rois_to_patient_A_button, 2, 1)
+            QtGui.QPixmap(resource_path("res/images/btn-icons/backward_slide_icon.png")), QtGui.QIcon.Normal, QtGui.QIcon.On
+        )
+        self.transfer_all_rois_to_patient_A_button.setIcon(transfer_all_rois_to_patient_A_icon)
+        self.transfer_all_rois_to_patient_A_button.clicked.connect(self.transfer_all_rois_to_patient_A_button_clicked)
+        self.transfer_roi_window_grid_layout.addWidget(self.transfer_all_rois_to_patient_A_button, 2, 1)
 
     def transfer_all_rois_to_patient_B_button_clicked(self):
         """
@@ -155,8 +132,7 @@ class UITransferROIWindow:
         self.patient_A_rois_to_B_list_widget.clear()
 
         for i in range(0, len(self.fixed_image_initial_rois)):
-            self.patient_A_initial_roi_double_clicked(
-                self.patient_A_initial_rois_list_widget.item(i))
+            self.patient_A_initial_roi_double_clicked(self.patient_A_initial_rois_list_widget.item(i))
 
     def transfer_all_rois_to_patient_A_button_clicked(self):
         """
@@ -166,8 +142,7 @@ class UITransferROIWindow:
         self.patient_B_rois_to_A_list_widget.clear()
 
         for i in range(0, len(self.moving_image_initial_rois)):
-            self.patient_B_initial_roi_double_clicked(
-                self.patient_B_initial_rois_list_widget.item(i))
+            self.patient_B_initial_roi_double_clicked(self.patient_B_initial_rois_list_widget.item(i))
 
     def init_add_suffix_checkbox(self):
         """
@@ -176,10 +151,8 @@ class UITransferROIWindow:
         self.add_suffix_checkbox = QCheckBox()
         self.add_suffix_checkbox.setObjectName("AddSuffixCheckBox")
         self.add_suffix_checkbox.setChecked(self.add_suffix)
-        self.add_suffix_checkbox.clicked.connect(
-            self.add_suffix_checkbox_clicked)
-        self.transfer_roi_window_grid_layout.addWidget(
-            self.add_suffix_checkbox, 3, 0)
+        self.add_suffix_checkbox.clicked.connect(self.add_suffix_checkbox_clicked)
+        self.transfer_roi_window_grid_layout.addWidget(self.add_suffix_checkbox, 3, 0)
 
     def init_patient_labels(self):
         """
@@ -190,21 +163,19 @@ class UITransferROIWindow:
         self.patient_A_label.setMinimumHeight(50)
         self.patient_A_label.setAlignment(Qt.AlignCenter)
         self.patient_A_label.setStyleSheet(
-            "QLabel { background-color : green; color : white; "
-            "font-size: 15pt; font-weight: bold;}")
+            "QLabel { background-color : green; color : white; font-size: 15pt; font-weight: bold;}"
+        )
 
         self.patient_B_label = QLabel()
         self.patient_B_label.setObjectName("PatientBROILabel")
         self.patient_B_label.setMinimumHeight(50)
         self.patient_B_label.setAlignment(Qt.AlignCenter)
         self.patient_B_label.setStyleSheet(
-            "QLabel { background-color : red; color : white; "
-            "font-size: 15pt; font-weight: bold;}")
+            "QLabel { background-color : red; color : white; font-size: 15pt; font-weight: bold;}"
+        )
 
-        self.transfer_roi_window_grid_layout.addWidget(self.patient_A_label, 0,
-                                                       0)
-        self.transfer_roi_window_grid_layout.addWidget(self.patient_B_label, 0,
-                                                       2)
+        self.transfer_roi_window_grid_layout.addWidget(self.patient_A_label, 0, 0)
+        self.transfer_roi_window_grid_layout.addWidget(self.patient_B_label, 0, 2)
 
     def init_save_and_reset_button_layout(self):
         """
@@ -225,11 +196,9 @@ class UITransferROIWindow:
 
         # Create a widget to hold Reset and Save buttons
         self.reset_and_save_button_central_widget = QWidget()
-        self.reset_and_save_button_central_widget.setLayout(
-            self.reset_and_save_buttons_layout)
+        self.reset_and_save_button_central_widget.setLayout(self.reset_and_save_buttons_layout)
 
-        self.transfer_roi_window_grid_layout.addWidget(
-            self.reset_and_save_button_central_widget, 3, 2)
+        self.transfer_roi_window_grid_layout.addWidget(self.reset_and_save_button_central_widget, 3, 2)
 
     def add_suffix_checkbox_clicked(self):
         """
@@ -243,57 +212,47 @@ class UITransferROIWindow:
         """
         # Create scrolling area widget to contain the content.
         self.patient_B_rois_to_A_list_widget = QListWidget(self)
-        self.transfer_roi_window_grid_layout \
-            .addWidget(self.patient_B_rois_to_A_list_widget, 2, 0)
-        self.patient_B_rois_to_A_list_widget.itemDoubleClicked.connect(
-            self.patient_B_to_A_rois_double_clicked)
+        self.transfer_roi_window_grid_layout.addWidget(self.patient_B_rois_to_A_list_widget, 2, 0)
+        self.patient_B_rois_to_A_list_widget.itemDoubleClicked.connect(self.patient_B_to_A_rois_double_clicked)
 
     def init_patient_A_rois_to_B_layout(self):
         """
         Initialize the layout for transfer rois from A to B container
         """
         self.patient_A_rois_to_B_list_widget = QListWidget(self)
-        self.transfer_roi_window_grid_layout \
-            .addWidget(self.patient_A_rois_to_B_list_widget, 1, 2)
-        self.patient_A_rois_to_B_list_widget.itemDoubleClicked.connect(
-            self.patient_A_to_B_rois_double_clicked)
+        self.transfer_roi_window_grid_layout.addWidget(self.patient_A_rois_to_B_list_widget, 1, 2)
+        self.patient_A_rois_to_B_list_widget.itemDoubleClicked.connect(self.patient_A_to_B_rois_double_clicked)
 
     def init_patient_A_initial_roi_list(self):
         """
         Initialize the layout for patient A's roi list
         """
         self.patient_A_initial_rois_list_widget = QListWidget(self)
-        self.patient_A_initial_rois_list_widget.itemDoubleClicked.connect(
-            self.patient_A_initial_roi_double_clicked)
+        self.patient_A_initial_rois_list_widget.itemDoubleClicked.connect(self.patient_A_initial_roi_double_clicked)
         if not self.fixed_image_initial_rois:
             logging.warning("No fixed_image_initial_rois found when initialising list")
         for idx in self.fixed_image_initial_rois:
-            roi_label = QListWidgetItem(
-                self.fixed_image_initial_rois[idx]['name'])
+            roi_label = QListWidgetItem(self.fixed_image_initial_rois[idx]["name"])
             roi_label.setForeground(Qt.darkGreen)
             roi_label.setData(Qt.UserRole, self.fixed_image_initial_rois[idx])
             self.patient_A_initial_rois_list_widget.addItem(roi_label)
-        self.transfer_roi_window_grid_layout.addWidget(
-            self.patient_A_initial_rois_list_widget, 1, 0)
+        self.transfer_roi_window_grid_layout.addWidget(self.patient_A_initial_rois_list_widget, 1, 0)
 
     def init_patient_B_initial_roi_list(self):
         """
         Initialize the layout for patient B's roi list
         """
         self.patient_B_initial_rois_list_widget = QListWidget(self)
-        self.patient_B_initial_rois_list_widget.itemDoubleClicked.connect(
-            self.patient_B_initial_roi_double_clicked)
+        self.patient_B_initial_rois_list_widget.itemDoubleClicked.connect(self.patient_B_initial_roi_double_clicked)
         if not self.moving_image_initial_rois:
             logging.warning("No moving_image_initial_rois found when initialising list")
         for idx in self.moving_image_initial_rois:
-            roi_label = QListWidgetItem(
-                self.moving_image_initial_rois[idx]['name'])
+            roi_label = QListWidgetItem(self.moving_image_initial_rois[idx]["name"])
             roi_label.setForeground(Qt.red)
             roi_label.setData(Qt.UserRole, self.moving_image_initial_rois[idx])
 
             self.patient_B_initial_rois_list_widget.addItem(roi_label)
-        self.transfer_roi_window_grid_layout.addWidget(
-            self.patient_B_initial_rois_list_widget, 2, 2)
+        self.transfer_roi_window_grid_layout.addWidget(self.patient_B_initial_rois_list_widget, 2, 2)
 
     def patient_A_to_B_rois_double_clicked(self, item):
         """
@@ -301,13 +260,13 @@ class UITransferROIWindow:
         double-clicked.
         """
         roi_to_remove = item.data(Qt.UserRole)
-        to_delete_value = roi_to_remove['name']
+        to_delete_value = roi_to_remove["name"]
         self.fixed_to_moving_rois.pop(to_delete_value)
         self.patient_A_rois_to_B_list_widget.clear()
         for key, value in self.fixed_to_moving_rois.items():
             roi_label = QListWidgetItem(value)
             roi_label.setForeground(Qt.red)
-            roi_label.setData(Qt.UserRole, {'name': key})
+            roi_label.setData(Qt.UserRole, {"name": key})
             self.patient_A_rois_to_B_list_widget.addItem(roi_label)
         if self.transfer_list_is_empty():
             self.save_button.setDisabled(True)
@@ -318,13 +277,13 @@ class UITransferROIWindow:
         double-clicked.
         """
         roi_to_remove = item.data(Qt.UserRole)
-        to_delete_value = roi_to_remove['name']
+        to_delete_value = roi_to_remove["name"]
         self.moving_to_fixed_rois.pop(to_delete_value)
         self.patient_B_rois_to_A_list_widget.clear()
         for key, value in self.moving_to_fixed_rois.items():
             roi_label = QListWidgetItem(value)
             roi_label.setForeground(Qt.red)
-            roi_label.setData(Qt.UserRole, {'name': key})
+            roi_label.setData(Qt.UserRole, {"name": key})
             self.patient_B_rois_to_A_list_widget.addItem(roi_label)
         if self.transfer_list_is_empty():
             self.save_button.setDisabled(True)
@@ -335,12 +294,11 @@ class UITransferROIWindow:
         double-clicked.
         """
         roi_to_add = item.data(Qt.UserRole)
-        transferred_roi_name = roi_to_add['name']
+        transferred_roi_name = roi_to_add["name"]
 
         # If the clicked roi is already transferred, return
         if transferred_roi_name in self.fixed_to_moving_rois.keys():
-            QMessageBox.about(self, "Transfer Failed",
-                              "Chosen ROI has already been transferred!")
+            QMessageBox.about(self, "Transfer Failed", "Chosen ROI has already been transferred!")
             return
         # Create a set to store all current roi names in target patient
         # including both initial rois name and added roi names so far
@@ -349,23 +307,19 @@ class UITransferROIWindow:
         for item in self.fixed_to_moving_rois.values():
             patient_B_initial_roi_name_list.add(item)
         for idx in self.moving_image_initial_rois:
-            patient_B_initial_roi_name_list.add(
-                self.moving_image_initial_rois[idx]['name'])
+            patient_B_initial_roi_name_list.add(self.moving_image_initial_rois[idx]["name"])
 
         # Check if clicked roi name has duplicate
         # in patient B's initial roi names list
         if transferred_roi_name in patient_B_initial_roi_name_list:
             if self.add_suffix:
-                transferred_roi_name = generate_non_duplicated_name(
-                    transferred_roi_name, patient_B_initial_roi_name_list)
+                transferred_roi_name = generate_non_duplicated_name(transferred_roi_name, patient_B_initial_roi_name_list)
             else:
-                QMessageBox.about(self, "Transfer Failed",
-                                  "Duplicated ROI name. "
-                                  "Please consider adding suffix.")
+                QMessageBox.about(self, "Transfer Failed", "Duplicated ROI name. Please consider adding suffix.")
                 return
 
         # Add clicked roi to transferred list
-        self.fixed_to_moving_rois[roi_to_add['name']] = transferred_roi_name
+        self.fixed_to_moving_rois[roi_to_add["name"]] = transferred_roi_name
         roi_label = QListWidgetItem(transferred_roi_name)
         roi_label.setForeground(Qt.red)
         roi_label.setData(Qt.UserRole, roi_to_add)
@@ -378,12 +332,11 @@ class UITransferROIWindow:
         double-clicked.
         """
         roi_to_add = item.data(Qt.UserRole)
-        transferred_roi_name = roi_to_add['name']
+        transferred_roi_name = roi_to_add["name"]
 
         # If the clicked roi is already transferred, return
         if transferred_roi_name in self.moving_to_fixed_rois.keys():
-            QMessageBox.about(self, "Transfer Failed",
-                              "Chosen ROI has already been transferred!")
+            QMessageBox.about(self, "Transfer Failed", "Chosen ROI has already been transferred!")
             return
 
         # Create a set to store all current roi names in target patient
@@ -394,8 +347,7 @@ class UITransferROIWindow:
             patient_A_current_roi_name_list.add(item)
 
         for idx in self.fixed_image_initial_rois:
-            patient_A_current_roi_name_list.add(
-                self.fixed_image_initial_rois[idx]['name'])
+            patient_A_current_roi_name_list.add(self.fixed_image_initial_rois[idx]["name"])
 
         # Check if clicked roi name has duplicate in
         # target patient's roi names list
@@ -403,16 +355,13 @@ class UITransferROIWindow:
             # if add suffix is ticked, iteratively try adding suffix
             # from _A to _Z, stop when no duplicate found
             if self.add_suffix:
-                transferred_roi_name = generate_non_duplicated_name(
-                    transferred_roi_name, patient_A_current_roi_name_list)
+                transferred_roi_name = generate_non_duplicated_name(transferred_roi_name, patient_A_current_roi_name_list)
             else:
-                QMessageBox.about(self, "Transfer Failed",
-                                  "Duplicated ROI name. "
-                                  "Please consider adding suffix.")
+                QMessageBox.about(self, "Transfer Failed", "Duplicated ROI name. Please consider adding suffix.")
                 return
 
         # Add clicked roi to transferred list
-        self.moving_to_fixed_rois[roi_to_add['name']] = transferred_roi_name
+        self.moving_to_fixed_rois[roi_to_add["name"]] = transferred_roi_name
         roi_label = QListWidgetItem(transferred_roi_name)
         roi_label.setForeground(Qt.red)
         roi_label.setData(Qt.UserRole, roi_to_add)
@@ -433,10 +382,7 @@ class UITransferROIWindow:
         """
         This function is to check if the transfer list is empty
         """
-        return (
-            len(self.fixed_to_moving_rois) == 0
-            and len(self.moving_to_fixed_rois) == 0
-        )
+        return len(self.fixed_to_moving_rois) == 0 and len(self.moving_to_fixed_rois) == 0
 
     def save_clicked(self, interrupt_flag, progress_callback):
         """
@@ -457,16 +403,19 @@ class UITransferROIWindow:
             rtss = self.patient_dict_container.get("dataset_rtss")
 
             # get sitk for the fixed image
-            dicom_image = read_dicom_image_to_sitk(
-                self.patient_dict_container.filepaths)
+            dicom_image = read_dicom_image_to_sitk(self.patient_dict_container.filepaths)
 
             if not check_interrupt_flag(interrupt_flag):
                 return False
 
             # get array of roi indexes from sitk images
             rois_images_fixed = transform_point_set_from_dicom_struct(
-                dicom_image, rtss, self._normalize_keys(self.fixed_to_moving_rois.keys()),
-                spacing_override=None, interrupt_flag=interrupt_flag)
+                dicom_image,
+                rtss,
+                self._normalize_keys(self.fixed_to_moving_rois.keys()),
+                spacing_override=None,
+                interrupt_flag=interrupt_flag,
+            )
 
             moving_rtss = self.moving_dict_container.get("dataset_rtss")
 
@@ -474,15 +423,13 @@ class UITransferROIWindow:
                 return False
 
             # get sitk for the moving image
-            moving_dicom_image = read_dicom_image_to_sitk(
-                self.moving_dict_container.filepaths)
+            moving_dicom_image = read_dicom_image_to_sitk(self.moving_dict_container.filepaths)
 
             if not check_interrupt_flag(interrupt_flag):
                 return False
 
             # get array of roi indexes from sitk images
-            progress_callback \
-                .emit(("Retrieving ROIs from \nboth image sets", 20))
+            progress_callback.emit(("Retrieving ROIs from \nboth image sets", 20))
 
             # check if interrupt flag is set
             if not check_interrupt_flag(interrupt_flag):
@@ -494,8 +441,9 @@ class UITransferROIWindow:
                     moving_rtss,
                     self._normalize_keys(self.moving_to_fixed_rois.keys()),
                     spacing_override=None,
-                    interrupt_flag=interrupt_flag)
-            
+                    interrupt_flag=interrupt_flag,
+                )
+
             else:
                 rois_images_moving = ([], [])
 
@@ -504,27 +452,24 @@ class UITransferROIWindow:
 
             tfm = self.moving_dict_container.get("tfm")
 
-    
-
             # Check if there are any ROIs to process ---
             if not self.moving_to_fixed_rois and not self.fixed_to_moving_rois:
                 progress_callback.emit(("No ROIs selected for transfer.", 90))
                 return True
 
-            progress_callback.emit(
-                ("Transfering ROIs from moving \nto fixed image set", 40))
+            progress_callback.emit(("Transfering ROIs from moving \nto fixed image set", 40))
 
             # check if interrupt flag is set
             if not check_interrupt_flag(interrupt_flag):
                 return False
 
-             # transform roi from moving_dict to fixed_dict
+            # transform roi from moving_dict to fixed_dict
             if self.moving_to_fixed_rois:
-                self.transfer_rois(self.moving_to_fixed_rois, tfm, dicom_image,
-                                   rois_images_moving, self.patient_dict_container)
-                
-            progress_callback.emit(
-                ("Transfering ROIs from fixed \nto moving image set", 60))
+                self.transfer_rois(
+                    self.moving_to_fixed_rois, tfm, dicom_image, rois_images_moving, self.patient_dict_container
+                )
+
+            progress_callback.emit(("Transfering ROIs from fixed \nto moving image set", 60))
 
             if not check_interrupt_flag(interrupt_flag):
                 return False
@@ -536,22 +481,21 @@ class UITransferROIWindow:
                 except Exception as e:
                     logging.error(f"Could not get inverse transform: {e}")
                     inv_tfm = None
-                self.transfer_rois(self.fixed_to_moving_rois, inv_tfm,
-                                   moving_dicom_image,
-                                   rois_images_fixed, self.moving_dict_container)
+                self.transfer_rois(
+                    self.fixed_to_moving_rois, inv_tfm, moving_dicom_image, rois_images_fixed, self.moving_dict_container
+                )
 
-            progress_callback.emit(
-                ("Saving ROIs to RTSS", 80))
+            progress_callback.emit(("Saving ROIs to RTSS", 80))
 
             # check if interrupt flag is set
             if not check_interrupt_flag(interrupt_flag):
                 return False
-            
+
             progress_callback.emit(("Reloading window", 90))
             return True
-        
+
         except Exception as e:
-            logging.error(f"Exception in save_clicked: {e}")           
+            logging.error(f"Exception in save_clicked: {e}")
             try:
                 progress_callback.emit(("Error during ROI transfer", 90))
             except Exception:
@@ -572,9 +516,7 @@ class UITransferROIWindow:
         :param exception: exception thrown
         """
         logging.error(f"ROI transfer error: {exception}")
-        QMessageBox.about(self.progress_window,
-                          "Unable to transfer ROIs",
-                          "Please check your image set and ROI data.")
+        QMessageBox.about(self.progress_window, "Unable to transfer ROIs", "Please check your image set and ROI data.")
         self.progress_window.close()
 
     def onTransferRoiFinished(self, result):
@@ -585,23 +527,20 @@ class UITransferROIWindow:
         # auto_save_roi function
         if result[0] is True:
             if len(self.fixed_to_moving_rois) > 0:
-                self.signal_roi_transferred_to_moving_container.emit((
-                    self.moving_dict_container.get("dataset_rtss")
-                    , {"transfer": None}))
+                self.signal_roi_transferred_to_moving_container.emit(
+                    (self.moving_dict_container.get("dataset_rtss"), {"transfer": None})
+                )
             if len(self.moving_to_fixed_rois) > 0:
-                self.signal_roi_transferred_to_fixed_container.emit((
-                    self.patient_dict_container.get("dataset_rtss")
-                    , {"transfer": None}))
+                self.signal_roi_transferred_to_fixed_container.emit(
+                    (self.patient_dict_container.get("dataset_rtss"), {"transfer": None})
+                )
             self.progress_window.close()
-            QMessageBox.about(self.transfer_roi_window_instance, "Saved",
-                              "ROIs are successfully transferred!")
+            QMessageBox.about(self.transfer_roi_window_instance, "Saved", "ROIs are successfully transferred!")
         else:
-            QMessageBox.about(self.transfer_roi_window_instance, "Cancelled",
-                              "ROIs Transfer is cancelled.")
+            QMessageBox.about(self.transfer_roi_window_instance, "Cancelled", "ROIs Transfer is cancelled.")
         self.closeWindow()
 
-    def transfer_rois(self, transfer_dict, tfm, reference_image,
-                      original_roi_list, patient_dict_container):
+    def transfer_rois(self, transfer_dict, tfm, reference_image, original_roi_list, patient_dict_container):
         """
         Converting (transferring) ROIs from one image set to another and save
         the transferred rois to rtss.
@@ -613,6 +552,7 @@ class UITransferROIWindow:
         :param patient_dict_container: container of the transfer image set.
 
         """
+
         def _normalize_name(name: str) -> str:
             # Replace spaces with underscores and lowercase for consistent matching after initial normalization
             return name.replace(" ", "_").lower()
@@ -640,8 +580,8 @@ class UITransferROIWindow:
 
                     try:
                         new_contour = apply_linear_transform(
-                            input_image=sitk_image, transform=tfm,
-                            reference_image=reference_image, is_structure=True)
+                            input_image=sitk_image, transform=tfm, reference_image=reference_image, is_structure=True
+                        )
                         if new_contour is None:
                             logging.error(f"apply_linear_transform returned None for ROI '{roi_name}'")
                             continue
@@ -666,10 +606,7 @@ class UITransferROIWindow:
                         logging.error(f"ROI '{roi_name}' produced an empty mask after transformation, skipping save.")
                     else:
                         try:
-                            self.save_roi_to_patient_dict_container(
-                                contours,
-                                new_roi_name,
-                                patient_dict_container)
+                            self.save_roi_to_patient_dict_container(contours, new_roi_name, patient_dict_container)
                         except Exception as e:
                             logging.error(f"Exception while saving ROI '{roi_name}': {e}")
                     break
@@ -677,8 +614,7 @@ class UITransferROIWindow:
             if not found:
                 logging.warning(f"ROI name '{roi_name}' not found in original_roi_list names: {original_roi_list[1]}")
 
-    def save_roi_to_patient_dict_container(self, contours, roi_name,
-                                           patient_dict_container):
+    def save_roi_to_patient_dict_container(self, contours, roi_name, patient_dict_container):
         """
         Save the transferred ROI to the corresponding rtss.
 
@@ -698,14 +634,14 @@ class UITransferROIWindow:
             # Use total_slices - contour[0] - 1 to avoid off-by-one errors
             curr_slice_id = total_slices - contour[0] - 1
             if curr_slice_id < 0 or curr_slice_id >= total_slices:
-                logging.warning(f"Calculated curr_slice_id {curr_slice_id} out of bounds for total_slices {total_slices}, skipping this contour.")
+                logging.warning(
+                    f"Calculated curr_slice_id {curr_slice_id} out of bounds for total_slices {total_slices}, skipping this contour."
+                )
                 continue
             if curr_slice_id not in pixels_coords_dict:
-                pixels_coords_dict[curr_slice_id] = [
-                    tuple([contour[2], contour[1]])]
+                pixels_coords_dict[curr_slice_id] = [tuple([contour[2], contour[1]])]
             else:
-                pixels_coords_dict[curr_slice_id].append(
-                    tuple([contour[2], contour[1]]))
+                pixels_coords_dict[curr_slice_id].append(tuple([contour[2], contour[1]]))
 
         rois_to_save = {}
         for key in pixels_coords_dict.keys():
@@ -716,13 +652,9 @@ class UITransferROIWindow:
                 logging.error(f"calculate_concave_hull_of_points failed for slice {key}: {e}")
                 polygon_list = []
             if len(polygon_list) > 0:
-                rois_to_save[key] = {
-                    'ds': patient_dict_container.dataset[key],
-                    'coords': polygon_list
-                }
+                rois_to_save[key] = {"ds": patient_dict_container.dataset[key], "coords": polygon_list}
         try:
-            roi_list = ROI.convert_hull_list_to_contours_data(
-                rois_to_save, patient_dict_container)
+            roi_list = ROI.convert_hull_list_to_contours_data(rois_to_save, patient_dict_container)
         except Exception as e:
             logging.error(f"convert_hull_list_to_contours_data failed: {e}")
             return
@@ -732,17 +664,15 @@ class UITransferROIWindow:
             if isinstance(patient_dict_container, MovingDictContainer):
                 try:
                     new_rtss = ROI.create_roi(
-                        patient_dict_container.get("dataset_rtss"),
-                        roi_name, roi_list, rtss_owner="MOVING")
+                        patient_dict_container.get("dataset_rtss"), roi_name, roi_list, rtss_owner="MOVING"
+                    )
                     self.moving_dict_container.set("dataset_rtss", new_rtss)
                     self.moving_dict_container.set("rtss_modified", True)
                 except Exception as e:
                     logging.error(f"Failed saving ROI '{roi_name}' to moving container: {e}")
             else:
                 try:
-                    new_rtss = ROI.create_roi(
-                        patient_dict_container.get("dataset_rtss"),
-                        roi_name, roi_list)
+                    new_rtss = ROI.create_roi(patient_dict_container.get("dataset_rtss"), roi_name, roi_list)
                     self.patient_dict_container.set("dataset_rtss", new_rtss)
                     self.patient_dict_container.set("rtss_modified", True)
                 except Exception as e:

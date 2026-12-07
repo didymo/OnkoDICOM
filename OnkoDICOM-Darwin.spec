@@ -1,11 +1,13 @@
 # -*- mode: python ; coding: utf-8 -*-
 # macOS (Apple silicon) app bundle. Build from the project environment:  uv run pyinstaller --noconfirm OnkoDICOM-Darwin.spec
+# Built only with the latest Python OnkoDICOM supports (3.12): one installer, not one per Python version.
 # Package data is found through PyInstaller's helpers, so no site-packages path is written here: whatever environment
 # runs PyInstaller is the one bundled.
 import hashlib
 import os
 import shutil
 import tarfile
+import time
 import tomllib
 import urllib.request
 from pathlib import Path
@@ -25,6 +27,23 @@ PLASTIMATCH_URL = os.environ.get('PLASTIMATCH_URL') or (
     'plastimatch-1.10.1-itk5-macos-arm64.tar.gz')
 PLASTIMATCH_SHA256 = 'af8c29f239dc2fd297699719505bb593668aa250b2666de3b65eee9ad55e4f82'
 PLASTIMATCH_TOP = 'plastimatch-1.10.1-itk5-macos-arm64'
+# A stalled server fails the build instead of hanging it: each read waits at most this long, and the download is tried
+# this many times before the build stops with the last error.
+DOWNLOAD_TIMEOUT_S = 60
+DOWNLOAD_ATTEMPTS = 3
+
+
+def download(url, dest):
+    for attempt in range(1, DOWNLOAD_ATTEMPTS + 1):
+        try:
+            with urllib.request.urlopen(url, timeout=DOWNLOAD_TIMEOUT_S) as response, open(dest, 'wb') as out:
+                shutil.copyfileobj(response, out)
+            return
+        except OSError as exc:  # URLError, timeouts and connection resets are all OSError
+            if attempt == DOWNLOAD_ATTEMPTS:
+                raise SystemExit(f'plastimatch download failed {attempt} times, last: {exc!r} ({url})') from exc
+            print(f'plastimatch download attempt {attempt} failed: {exc!r}; retrying')
+            time.sleep(5 * attempt)
 
 
 def plastimatch_bundle():
@@ -34,7 +53,7 @@ def plastimatch_bundle():
     tgz = work / f'{PLASTIMATCH_SHA256}.tar.gz'
     if not tgz.is_file():
         part = work / 'download.part'
-        urllib.request.urlretrieve(PLASTIMATCH_URL, part)
+        download(PLASTIMATCH_URL, part)
         part.replace(tgz)
     got = hashlib.sha256(tgz.read_bytes()).hexdigest()
     if got != PLASTIMATCH_SHA256:
@@ -57,11 +76,32 @@ def plastimatch_bundle():
     return str(top)
 
 
+# Anonymisation writes real patient-name-and-ID-to-hash mappings to data/csv/patientHash.csv in the working directory,
+# which in a developer's checkout is this repository's copy. So data/ is bundled file by file: that file is replaced by
+# a header-only copy written here, and hidden entries (the test suite's data/.csv.* backups) are left out.
+PATIENT_HASH = 'patientHash.csv'
+PATIENT_HASH_HEADER = 'Pname and ID,Hashed_Pname\n'
+
+
+def distributable_data():
+    entries = []
+    for path in sorted(Path('data').rglob('*')):
+        rel = path.relative_to('data')
+        if not path.is_file() or any(part.startswith('.') for part in rel.parts) or path.name == PATIENT_HASH:
+            continue
+        entries.append((str(path), str(Path('data') / rel.parent)))
+    header_only = Path('build') / 'data-csv' / PATIENT_HASH
+    header_only.parent.mkdir(parents=True, exist_ok=True)
+    header_only.write_text(PATIENT_HASH_HEADER)
+    entries.append((str(header_only), 'data/csv'))
+    return entries
+
+
 block_cipher = None
 
 added_files = [
     ('res', 'res'),
-    ('data', 'data'),
+    *distributable_data(),
     *collect_data_files('country_list'),
     *collect_data_files('pymedphys', includes=['_trf/decode/config.json']),
     *collect_data_files('pymedphys', include_py_files=True, includes=['_imports/imports.py']),

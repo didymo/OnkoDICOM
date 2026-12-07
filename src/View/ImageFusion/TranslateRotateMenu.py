@@ -23,18 +23,18 @@ from pydicom.uid import generate_uid
 
 """
     For all private tags 0x7777, 0x0020 / 0x7777, 0x0021 / etc
-    these are private dicom tags for extra info used as fallback if the normal registration tag for loading the saved transform fails. 
+    these are private dicom tags for extra info used as fallback if the normal registration tag for loading the saved transform fails.
     (saving normal rego first means it can be used by other programs. Private tags can only be read by onko dicom).
-    they must use an odd group number i.e 0x7777 and an element number i.e 0x0010, can be saved as any odd number group 
+    they must use an odd group number i.e 0x7777 and an element number i.e 0x0010, can be saved as any odd number group
     and must be consistent in the program as it needs to know it to read private tags
 
     This is saved and set in Translate rotation menu _create_spatial_registration_dicom
     9/10/25 in line 650 & 651
-    
+
     # Save user translation/rotation as private tags for round-trip
         ds.add_new((0x7777, 0x0020), 'LT', ",".join([str(v) for v in translation]))
         ds.add_new((0x7777, 0x0021), 'LT', ",".join([str(v) for v in rotation]))
-        
+
     see links for more details
         https://dicom.nema.org/medical/dicom/current/output/chtml/part05/sect_7.8.html
         https://pydicom.github.io/pydicom/stable/guides/user/private_data_elements.html
@@ -44,14 +44,14 @@ from pydicom.uid import generate_uid
 
 def get_color_pair_from_text(text):
     """
-        Maps a combo box selection string to corresponding color pair values.
+    Maps a combo box selection string to corresponding color pair values.
 
-        Args:
-            text (str): The string from the color combo box (e.g. "Purple + Green").
+    Args:
+        text (str): The string from the color combo box (e.g. "Purple + Green").
 
-        Returns:
-            tuple[str, str, bool]: (fixed_color, moving_color, coloring_enabled)
-        """
+    Returns:
+        tuple[str, str, bool]: (fixed_color, moving_color, coloring_enabled)
+    """
     match text:
         case "No Colors (Grayscale)":
             return "Grayscale", "Grayscale", False
@@ -64,26 +64,27 @@ def get_color_pair_from_text(text):
         case _:
             return "Purple", "Green", True
 
+
 class TranslateRotateMenu(QtWidgets.QWidget):
     """
-        Widget for manual image fusion controls.
+    Widget for manual image fusion controls.
 
-        Provides:
-          - Color selection for overlay visualization.
-          - Translation sliders (LR, PA, IS).
-          - Rotation sliders (LR, PA, IS).
-          - Mouse interaction modes (translate, rotate, interrogation).
-          - Opacity adjustment.
-          - Buttons for reset/save/load/show transform matrix.
-        """
+    Provides:
+      - Color selection for overlay visualization.
+      - Translation sliders (LR, PA, IS).
+      - Rotation sliders (LR, PA, IS).
+      - Mouse interaction modes (translate, rotate, interrogation).
+      - Opacity adjustment.
+      - Buttons for reset/save/load/show transform matrix.
+    """
 
     def __init__(self, _back_callback=None):
         """
-              Initializes the TranslateRotateMenu widget.
+        Initializes the TranslateRotateMenu widget.
 
-              Args:
-                  _back_callback (callable, optional): Callback invoked when going 'back'.
-              """
+        Args:
+            _back_callback (callable, optional): Callback invoked when going 'back'.
+        """
         super().__init__()
         self.offset_changed_callback = None
         self.mouse_mode = None
@@ -117,14 +118,9 @@ class TranslateRotateMenu(QtWidgets.QWidget):
 
     def _init_color_pair_section(self, layout):
         """
-                Creates the overlay color pair selection combo box.
-                """
-        color_pair_options = [
-            "No Colors (Grayscale)",
-            "Purple + Green",
-            "Blue + Yellow",
-            "Red + Cyan"
-        ]
+        Creates the overlay color pair selection combo box.
+        """
+        color_pair_options = ["No Colors (Grayscale)", "Purple + Green", "Blue + Yellow", "Red + Cyan"]
         color_pair_hbox = QtWidgets.QHBoxLayout()
         color_pair_hbox.addWidget(QtWidgets.QLabel("Overlay Colors:"))
 
@@ -145,16 +141,16 @@ class TranslateRotateMenu(QtWidgets.QWidget):
 
     def _init_translate_section(self, layout):
         """
-                Creates translation sliders for LR, PA, and IS axes.
-                Each slider controls translation in millimeters.
-                """
+        Creates translation sliders for LR, PA, and IS axes.
+        Each slider controls translation in millimeters.
+        """
         layout.addSpacing(4)
         layout.addWidget(QtWidgets.QLabel("Translate:"), alignment=Qt.AlignLeft)
         self.translate_sliders = []
         self.translate_labels = []
 
         # Loop over the three anatomical axes
-        for i, axis in enumerate(['LR', 'PA', 'IS']):
+        for i, axis in enumerate(["LR", "PA", "IS"]):
             hbox = QtWidgets.QHBoxLayout()
             label = QtWidgets.QLabel(axis)
 
@@ -188,9 +184,9 @@ class TranslateRotateMenu(QtWidgets.QWidget):
 
     def _init_mouse_mode_toolbar(self, layout):
         """
-                Creates toolbar for mouse interaction modes (translate, rotate, interrogation).
-                Allows toggling between exclusive modes.
-                """
+        Creates toolbar for mouse interaction modes (translate, rotate, interrogation).
+        Allows toggling between exclusive modes.
+        """
         mouse_mode_hbox = QtWidgets.QHBoxLayout()
         mouse_mode_hbox.setSpacing(5)
         mouse_mode_hbox.setContentsMargins(5, 2, 5, 2)
@@ -204,8 +200,7 @@ class TranslateRotateMenu(QtWidgets.QWidget):
         # Tooltips
         self.mouse_translate_btn.setToolTip("Enable mouse translation mode")
         self.mouse_rotate_btn.setToolTip("Enable mouse rotation mode")
-        self.mouse_interrogation_btn.setToolTip(
-            "Enable interrogation window mode (focus overlay in a square around mouse)")
+        self.mouse_interrogation_btn.setToolTip("Enable interrogation window mode (focus overlay in a square around mouse)")
 
         # Icon sizes
         self.mouse_translate_btn.setIconSize(QtCore.QSize(20, 20))
@@ -219,25 +214,36 @@ class TranslateRotateMenu(QtWidgets.QWidget):
 
         # Set alternate icons for checked state using addPixmap
         translate_icon = QIcon()
-        translate_icon.addPixmap(QPixmap(resource_path("res/images/btn-icons/translate_arrow_icon.png")),
-                                 QIcon.Mode.Normal, QIcon.State.Off)
-        translate_icon.addPixmap(QPixmap(resource_path("res/images/btn-icons/translate_arrow_icon_black_border.png")),
-                                 QIcon.Mode.Normal, QIcon.State.On)
+        translate_icon.addPixmap(
+            QPixmap(resource_path("res/images/btn-icons/translate_arrow_icon.png")), QIcon.Mode.Normal, QIcon.State.Off
+        )
+        translate_icon.addPixmap(
+            QPixmap(resource_path("res/images/btn-icons/translate_arrow_icon_black_border.png")),
+            QIcon.Mode.Normal,
+            QIcon.State.On,
+        )
         self.mouse_translate_btn.setIcon(translate_icon)
 
         rotate_icon = QIcon()
-        rotate_icon.addPixmap(QPixmap(resource_path("res/images/btn-icons/rotate_arrow_icon.png")), QIcon.Mode.Normal,
-                              QIcon.State.Off)
-        rotate_icon.addPixmap(QPixmap(resource_path("res/images/btn-icons/rotate_arrow_icon_black_border.png")),
-                              QIcon.Mode.Normal, QIcon.State.On)
+        rotate_icon.addPixmap(
+            QPixmap(resource_path("res/images/btn-icons/rotate_arrow_icon.png")), QIcon.Mode.Normal, QIcon.State.Off
+        )
+        rotate_icon.addPixmap(
+            QPixmap(resource_path("res/images/btn-icons/rotate_arrow_icon_black_border.png")),
+            QIcon.Mode.Normal,
+            QIcon.State.On,
+        )
         self.mouse_rotate_btn.setIcon(rotate_icon)
 
         interrogation_icon = QIcon()
-        interrogation_icon.addPixmap(QPixmap(resource_path("res/images/btn-icons/interrogation_window_icon.png")),
-                                     QIcon.Mode.Normal, QIcon.State.Off)
+        interrogation_icon.addPixmap(
+            QPixmap(resource_path("res/images/btn-icons/interrogation_window_icon.png")), QIcon.Mode.Normal, QIcon.State.Off
+        )
         interrogation_icon.addPixmap(
             QPixmap(resource_path("res/images/btn-icons/interrogation_window_icon_black_border.png")),
-            QIcon.Mode.Normal, QIcon.State.On)
+            QIcon.Mode.Normal,
+            QIcon.State.On,
+        )
         self.mouse_interrogation_btn.setIcon(interrogation_icon)
 
         # Center buttons horizontally
@@ -298,9 +304,9 @@ class TranslateRotateMenu(QtWidgets.QWidget):
 
     def _init_rotate_section(self, layout):
         """
-                Creates rotation sliders for LR, PA, and IS axes.
-                Each slider controls rotation in degrees (0.1° per step).
-                """
+        Creates rotation sliders for LR, PA, and IS axes.
+        Each slider controls rotation in degrees (0.1° per step).
+        """
         layout.addSpacing(5)
 
         # Add the rotation sliders
@@ -310,7 +316,7 @@ class TranslateRotateMenu(QtWidgets.QWidget):
         self.rotation_changed_callback = None
 
         # Loop over the three anatomical axes
-        for i, axis in enumerate(['LR', 'PA', 'IS']):
+        for i, axis in enumerate(["LR", "PA", "IS"]):
             hbox = QtWidgets.QHBoxLayout()
 
             # Axis label
@@ -341,8 +347,8 @@ class TranslateRotateMenu(QtWidgets.QWidget):
 
     def _init_opacity_section(self, layout):
         """
-                Creates an opacity slider (0–100%).
-                """
+        Creates an opacity slider (0–100%).
+        """
         layout.addSpacing(5)
         layout.addWidget(QtWidgets.QLabel("Opacity:"), alignment=Qt.AlignLeft)
 
@@ -355,11 +361,11 @@ class TranslateRotateMenu(QtWidgets.QWidget):
 
     def _init_transform_buttons(self, layout):
         """
-                Adds transform-related action buttons:
-                  - Reset transform
-                  - Save/load state
-                  - Show transform matrix
-                """
+        Adds transform-related action buttons:
+          - Reset transform
+          - Save/load state
+          - Show transform matrix
+        """
         # Reset button
         reset_btn = QtWidgets.QPushButton("Reset Transform")
         reset_btn.setToolTip("Reset all translation and rotation to zero")
@@ -398,8 +404,8 @@ class TranslateRotateMenu(QtWidgets.QWidget):
 
     def set_mouse_mode(self, mode):
         """
-                Set the mouse mode programmatically.
-                """
+        Set the mouse mode programmatically.
+        """
         if mode == "translate":
             self.mouse_translate_btn.setChecked(True)
             self.mouse_rotate_btn.setChecked(False)
@@ -422,12 +428,12 @@ class TranslateRotateMenu(QtWidgets.QWidget):
 
     def on_offset_change(self, axis_index, value):
         """
-            When a slider value changes, this method collects the current x, y, z offsets and
-            calls the registered offset_changed_callback with the new values.
+        When a slider value changes, this method collects the current x, y, z offsets and
+        calls the registered offset_changed_callback with the new values.
 
-            Args:
-                axis_index: The index of the axis that was changed (0 for x, 1 for y, 2 for z).
-                value: The new value of the changed slider.
+        Args:
+            axis_index: The index of the axis that was changed (0 for x, 1 for y, 2 for z).
+            value: The new value of the changed slider.
         """
         self.translate_labels[axis_index].setText(f"{value} mm")
         if self.offset_changed_callback:
@@ -443,13 +449,13 @@ class TranslateRotateMenu(QtWidgets.QWidget):
 
     def set_offset_changed_callback(self, callback):
         """
-                This method allows external code to register a callback that will be
-                invoked with the new (x, y, z) offset when a slider is adjusted.
+        This method allows external code to register a callback that will be
+        invoked with the new (x, y, z) offset when a slider is adjusted.
 
-                Args:
-                    callback: A function that takes a tuple or list representing
-                    the new (x, y, z) offset.
-                """
+        Args:
+            callback: A function that takes a tuple or list representing
+            the new (x, y, z) offset.
+        """
         self.offset_changed_callback = callback
 
     def set_rotation_changed_callback(self, callback):
@@ -476,7 +482,7 @@ class TranslateRotateMenu(QtWidgets.QWidget):
         Called when a rotation slider value changes.
         """
         # Show value in degrees (float, 1 decimal)
-        self.rotate_labels[axis_index].setText(f"{value/10.0:.1f}°")
+        self.rotate_labels[axis_index].setText(f"{value / 10.0:.1f}°")
         if self.rotation_changed_callback:
             rx = self.rotate_sliders[0].value() / 10.0
             ry = self.rotate_sliders[1].value() / 10.0
@@ -490,11 +496,11 @@ class TranslateRotateMenu(QtWidgets.QWidget):
 
     def set_offsets(self, offsets):
         """
-            This method updates the slider positions for the x, y, z axes without
-            emitting value changed signals.
+        This method updates the slider positions for the x, y, z axes without
+        emitting value changed signals.
 
-            Args:
-                offsets: A tuple or list containing the new x, y, z offset values.
+        Args:
+            offsets: A tuple or list containing the new x, y, z offset values.
         """
 
         for i in range(3):
@@ -583,24 +589,26 @@ class TranslateRotateMenu(QtWidgets.QWidget):
 
     def save_fusion_state(self):
         """
-                Save the current fusion transform as a DICOM Spatial Registration Object (SRO).
-                This function creates a standards-compliant DICOM SRO containing the 4x4 transformation matrix
-                for the moving image overlay, referencing the fixed and moving images. The user is prompted
-                to select the save location and filename for the DICOM file.
-                Returns:
-                    None
-                """
+        Save the current fusion transform as a DICOM Spatial Registration Object (SRO).
+        This function creates a standards-compliant DICOM SRO containing the 4x4 transformation matrix
+        for the moving image overlay, referencing the fixed and moving images. The user is prompted
+        to select the save location and filename for the DICOM file.
+        Returns:
+            None
+        """
 
-
-        vtk_engine = self._get_vtk_engine_callback() if hasattr(self,
-                                                                "_get_vtk_engine_callback") and self._get_vtk_engine_callback else None
+        vtk_engine = (
+            self._get_vtk_engine_callback()
+            if hasattr(self, "_get_vtk_engine_callback") and self._get_vtk_engine_callback
+            else None
+        )
         if vtk_engine is None:
             QMessageBox.warning(self, "Error", "No VTK engine found.")
             logging.error("No VTK engine found in save_fusion_state")
             return
 
         # Gather the 4x4 transform matrix
-        #matris is used ignore the error
+        # matris is used ignore the error
         matrix = None
         if hasattr(vtk_engine, "transform"):
             m = vtk_engine.transform.GetMatrix()
@@ -619,8 +627,7 @@ class TranslateRotateMenu(QtWidgets.QWidget):
         moving_dir = getattr(vtk_engine, "moving_dir", None)
 
         initial_path = os.path.join(moving_dir, "transform.dcm") if moving_dir else "transform.dcm"
-        filename, _ = QFileDialog.getSaveFileName(self, "Save Spatial Registration (SRO)", initial_path,
-                                                  "DICOM Files (*.dcm)")
+        filename, _ = QFileDialog.getSaveFileName(self, "Save Spatial Registration (SRO)", initial_path, "DICOM Files (*.dcm)")
         if filename:
             truncate_ds_fields(ds)
             ds.save_as(filename)
@@ -628,17 +635,17 @@ class TranslateRotateMenu(QtWidgets.QWidget):
 
     def _create_spatial_registration_dicom(self, matrix, translation, rotation, vtk_engine):
         """
-                Create a DICOM Spatial Registration Object (SRO) dataset with the given transform.
+        Create a DICOM Spatial Registration Object (SRO) dataset with the given transform.
 
-                Args:
-                    matrix: 4x4 numpy array representing the transformation matrix.
-                    translation: List of translation values [tx, ty, tz].
-                    rotation: List of rotation values [rx, ry, rz].
-                    vtk_engine: The VTKEngine instance (for UIDs).
+        Args:
+            matrix: 4x4 numpy array representing the transformation matrix.
+            translation: List of translation values [tx, ty, tz].
+            rotation: List of rotation values [rx, ry, rz].
+            vtk_engine: The VTKEngine instance (for UIDs).
 
-                Returns:
-                    pydicom FileDataset representing the SRO.
-                """
+        Returns:
+            pydicom FileDataset representing the SRO.
+        """
 
         fixed_ds, fixed_series_uid, fixed_image_uid = self._get_fixed_image_info()
         moving_series_uid, moving_image_uid = self._get_moving_image_info(vtk_engine)
@@ -652,18 +659,18 @@ class TranslateRotateMenu(QtWidgets.QWidget):
         self._add_registration_sequence(ds, matrix, moving_series_uid, moving_image_uid)
 
         # Save user translation/rotation as private tags for round-trip
-        ds.add_new((0x7777, 0x0020), 'LT', ",".join([str(v) for v in translation]))
-        ds.add_new((0x7777, 0x0021), 'LT', ",".join([str(v) for v in rotation]))
+        ds.add_new((0x7777, 0x0020), "LT", ",".join([str(v) for v in translation]))
+        ds.add_new((0x7777, 0x0021), "LT", ",".join([str(v) for v in rotation]))
 
         return ds
 
     def _get_fixed_image_info(self):
         """
-                Retrieve the fixed image dataset and its SeriesInstanceUID and SOPInstanceUID.
+        Retrieve the fixed image dataset and its SeriesInstanceUID and SOPInstanceUID.
 
-                Returns:
-                    tuple: (fixed_ds, fixed_series_uid, fixed_image_uid)
-                """
+        Returns:
+            tuple: (fixed_ds, fixed_series_uid, fixed_image_uid)
+        """
         pdc = PatientDictContainer()
         fixed_ds = pdc.dataset[0] if pdc.dataset and 0 in pdc.dataset else None
         fixed_series_uid = getattr(fixed_ds, "SeriesInstanceUID", "1.2.3.4.5.6.7.8.1")
@@ -672,14 +679,14 @@ class TranslateRotateMenu(QtWidgets.QWidget):
 
     def _get_moving_image_info(self, vtk_engine):
         """
-                Retrieve the moving image SeriesInstanceUID and SOPInstanceUID from the VTKEngine.
+        Retrieve the moving image SeriesInstanceUID and SOPInstanceUID from the VTKEngine.
 
-                Args:
-                    vtk_engine: The VTKEngine instance.
+        Args:
+            vtk_engine: The VTKEngine instance.
 
-                Returns:
-                    tuple: (moving_series_uid, moving_image_uid)
-                """
+        Returns:
+            tuple: (moving_series_uid, moving_image_uid)
+        """
         moving_series_uid = getattr(vtk_engine, "moving_series_uid", None)
         moving_image_uid = getattr(vtk_engine, "moving_image_uid", None)
         if not moving_series_uid or not moving_image_uid:
@@ -689,15 +696,14 @@ class TranslateRotateMenu(QtWidgets.QWidget):
 
     def _get_patient_info(self, fixed_ds):
         """
-                Retrieve the patient name and ID for the DICOM SRO.
+        Retrieve the patient name and ID for the DICOM SRO.
 
-                Args:
-                    fixed_ds: The fixed image dataset.
+        Args:
+            fixed_ds: The fixed image dataset.
 
-                Returns:
-                    tuple: (patient_name, patient_id)
-                """
-        
+        Returns:
+            tuple: (patient_name, patient_id)
+        """
 
         patient_name = getattr(self, "patient_name", None)
         patient_id = getattr(self, "patient_id", None)
@@ -706,16 +712,15 @@ class TranslateRotateMenu(QtWidgets.QWidget):
                 pdc = PatientDictContainer()
                 filepaths = pdc.filepaths
                 if filepaths and isinstance(filepaths, dict):
-                    if image_keys := [
-                        k for k in filepaths.keys() if str(k).isdigit()
-                    ]:
+                    if image_keys := [k for k in filepaths.keys() if str(k).isdigit()]:
                         first_key = sorted(image_keys, key=lambda x: int(x))[0]
                         first_image_path = filepaths[first_key]
                         ds_fixed = dcmread(first_image_path, stop_before_pixels=True)
                         patient_name = getattr(ds_fixed, "PatientName", None)
                         patient_id = getattr(ds_fixed, "PatientID", None)
                         logging.debug(
-                            f"Found patient info in file: {first_image_path} PatientName={patient_name}, PatientID={patient_id}")
+                            f"Found patient info in file: {first_image_path} PatientName={patient_name}, PatientID={patient_id}"
+                        )
             except Exception as e:
                 logging.debug(f"Could not get patient info from PatientDictContainer filepaths: {e}")
 
@@ -725,7 +730,8 @@ class TranslateRotateMenu(QtWidgets.QWidget):
                 patient_name = pdc.get("patient_name") or "FUSION"
                 patient_id = pdc.get("patient_id") or "FUSION"
                 logging.debug(
-                    f"Fallback patient info from PatientDictContainer: PatientName={patient_name}, PatientID={patient_id}")
+                    f"Fallback patient info from PatientDictContainer: PatientName={patient_name}, PatientID={patient_id}"
+                )
             except Exception as e:
                 logging.debug(f"Could not get patient info from PatientDictContainer: {e}")
                 patient_name = "FUSION"
@@ -733,8 +739,7 @@ class TranslateRotateMenu(QtWidgets.QWidget):
                 logging.debug(f"Using default patient info: PatientName={patient_name}, PatientID={patient_id}")
 
         if patient_name and len(str(patient_name)) > 64:
-            logging.warning(
-                f"PatientName length ({len(str(patient_name))}) exceeds DICOM max of 64. It will be truncated.")
+            logging.warning(f"PatientName length ({len(str(patient_name))}) exceeds DICOM max of 64. It will be truncated.")
             patient_name = str(patient_name)[:64]
         if patient_id and len(str(patient_id)) > 64:
             logging.warning(f"PatientID length ({len(str(patient_id))}) exceeds DICOM max of 64. It will be truncated.")
@@ -744,12 +749,12 @@ class TranslateRotateMenu(QtWidgets.QWidget):
 
     def _create_file_meta(self):
         """
-                Create the DICOM file meta information for the SRO.
+        Create the DICOM file meta information for the SRO.
 
-                Returns:
-                    pydicom.Dataset: The file meta dataset.
-                """
-        
+        Returns:
+            pydicom.Dataset: The file meta dataset.
+        """
+
         file_meta = pydicom.Dataset()
         file_meta.MediaStorageSOPClassUID = "1.2.840.10008.5.1.4.1.1.66.1"  # Spatial Registration Storage
         file_meta.MediaStorageSOPInstanceUID = generate_uid()
@@ -760,15 +765,15 @@ class TranslateRotateMenu(QtWidgets.QWidget):
 
     def _set_dicom_fields(self, ds, patient_name, patient_id, file_meta):
         """
-                Set the required DICOM fields for the SRO dataset.
+        Set the required DICOM fields for the SRO dataset.
 
-                Args:
-                    ds: The FileDataset to update.
-                    patient_name: The patient name.
-                    patient_id: The patient ID.
-                    file_meta: The file meta dataset.
-                """
-    
+        Args:
+            ds: The FileDataset to update.
+            patient_name: The patient name.
+            patient_id: The patient ID.
+            file_meta: The file meta dataset.
+        """
+
         dt = datetime.datetime.now()
         ds.PatientName = patient_name
         ds.PatientID = patient_id
@@ -777,22 +782,22 @@ class TranslateRotateMenu(QtWidgets.QWidget):
         ds.SOPInstanceUID = file_meta.MediaStorageSOPInstanceUID
         ds.SOPClassUID = file_meta.MediaStorageSOPClassUID
         ds.Modality = "REG"
-        ds.StudyDate = dt.strftime('%Y%m%d')
-        ds.StudyTime = dt.strftime('%H%M%S')
+        ds.StudyDate = dt.strftime("%Y%m%d")
+        ds.StudyTime = dt.strftime("%H%M%S")
         ds.SeriesDescription = "Manual Fusion Spatial Registration"
         ds.SeriesNumber = "1"
         ds.InstanceNumber = "1"
 
     def _add_referenced_series(self, ds, fixed_series_uid, fixed_image_uid):
         """
-                Add the referenced series and image sequence for the fixed image.
+        Add the referenced series and image sequence for the fixed image.
 
-                Args:
-                    ds: The FileDataset to update.
-                    fixed_series_uid: The SeriesInstanceUID of the fixed image.
-                    fixed_image_uid: The SOPInstanceUID of the fixed image.
-                """
-        
+        Args:
+            ds: The FileDataset to update.
+            fixed_series_uid: The SeriesInstanceUID of the fixed image.
+            fixed_image_uid: The SOPInstanceUID of the fixed image.
+        """
+
         ds.ReferencedSeriesSequence = [Dataset()]
         ds.ReferencedSeriesSequence[0].SeriesInstanceUID = fixed_series_uid
         ds.ReferencedSeriesSequence[0].ReferencedImageSequence = [Dataset()]
@@ -801,15 +806,14 @@ class TranslateRotateMenu(QtWidgets.QWidget):
 
     def _add_registration_sequence(self, ds, matrix, moving_series_uid, moving_image_uid):
         """
-                Add the registration sequence for the moving image and transformation.
+        Add the registration sequence for the moving image and transformation.
 
-                Args:
-                    ds: The FileDataset to update.
-                    matrix: 4x4 numpy array representing the transformation matrix.
-                    moving_series_uid: The SeriesInstanceUID of the moving image.
-                    moving_image_uid: The SOPInstanceUID of the moving image.
-                """
-
+        Args:
+            ds: The FileDataset to update.
+            matrix: 4x4 numpy array representing the transformation matrix.
+            moving_series_uid: The SeriesInstanceUID of the moving image.
+            moving_image_uid: The SOPInstanceUID of the moving image.
+        """
 
         reg = Dataset()
         reg.MatrixRegistrationSequence = [Dataset()]
@@ -821,34 +825,42 @@ class TranslateRotateMenu(QtWidgets.QWidget):
         reg.MatrixRegistrationSequence[0].ReferencedSeriesSequence[0].SeriesInstanceUID = moving_series_uid
         reg.MatrixRegistrationSequence[0].ReferencedSeriesSequence[0].ReferencedImageSequence = [Dataset()]
         reg.MatrixRegistrationSequence[0].ReferencedSeriesSequence[0].ReferencedImageSequence[
-            0].ReferencedSOPClassUID = "1.2.840.10008.5.1.4.1.1.2"
+            0
+        ].ReferencedSOPClassUID = "1.2.840.10008.5.1.4.1.1.2"
         reg.MatrixRegistrationSequence[0].ReferencedSeriesSequence[0].ReferencedImageSequence[
-            0].ReferencedSOPInstanceUID = moving_image_uid
+            0
+        ].ReferencedSOPInstanceUID = moving_image_uid
         ds.RegistrationSequence = [reg]
         # Also add the referenced series/image sequence for moving image (for compatibility)
         ds.RegistrationSequence[0].MatrixRegistrationSequence[0].ReferencedSeriesSequence = [Dataset()]
         ds.RegistrationSequence[0].MatrixRegistrationSequence[0].ReferencedSeriesSequence[
-            0].SeriesInstanceUID = moving_series_uid
+            0
+        ].SeriesInstanceUID = moving_series_uid
         ds.RegistrationSequence[0].MatrixRegistrationSequence[0].ReferencedSeriesSequence[0].ReferencedImageSequence = [
-            Dataset()]
+            Dataset()
+        ]
         ds.RegistrationSequence[0].MatrixRegistrationSequence[0].ReferencedSeriesSequence[0].ReferencedImageSequence[
-            0].ReferencedSOPClassUID = "1.2.840.10008.5.1.4.1.1.2"
+            0
+        ].ReferencedSOPClassUID = "1.2.840.10008.5.1.4.1.1.2"
         ds.RegistrationSequence[0].MatrixRegistrationSequence[0].ReferencedSeriesSequence[0].ReferencedImageSequence[
-            0].ReferencedSOPInstanceUID = moving_image_uid
-
+            0
+        ].ReferencedSOPInstanceUID = moving_image_uid
 
     def load_fusion_state(self):
         """
-                Load a fusion transform state from a DICOM Spatial Registration Object (SRO).
-                This function loads a previously saved 4x4 transformation matrix from a DICOM SRO file
-                (created by the Save Fusion State function) and applies it to the current fusion session.
-                The user is prompted to select the DICOM file to load.
-                Returns:
-                    None
-                """
+        Load a fusion transform state from a DICOM Spatial Registration Object (SRO).
+        This function loads a previously saved 4x4 transformation matrix from a DICOM SRO file
+        (created by the Save Fusion State function) and applies it to the current fusion session.
+        The user is prompted to select the DICOM file to load.
+        Returns:
+            None
+        """
 
-        vtk_engine = self._get_vtk_engine_callback() if hasattr(self,
-                                                                "_get_vtk_engine_callback") and self._get_vtk_engine_callback else None
+        vtk_engine = (
+            self._get_vtk_engine_callback()
+            if hasattr(self, "_get_vtk_engine_callback") and self._get_vtk_engine_callback
+            else None
+        )
         if vtk_engine is None:
             logging.error("No VTK engine found in load_fusion_state")
             return
@@ -868,12 +880,14 @@ class TranslateRotateMenu(QtWidgets.QWidget):
             # Check for Spatial Registration Object
             if hasattr(ds, "RegistrationSequence"):
                 self._extracted_from_load_fusion_state_sro(ds, np, vtk_engine, filename)
-            #fallback to private tags if above failed
+            # fallback to private tags if above failed
             elif (0x7777, 0x0020) in ds or (0x7777, 0x0021) in ds:
                 self._extracted_from_load_fusion_state_sro(ds, np, vtk_engine, filename)
             else:
-                logging.error("No spatial registration found in DICOM file.\nPlease select a transform.dcm file "
-                              "created by the Save Fusion State function.")
+                logging.error(
+                    "No spatial registration found in DICOM file.\nPlease select a transform.dcm file "
+                    "created by the Save Fusion State function."
+                )
 
     def _extracted_from_load_fusion_state_sro(self, ds, np, vtk_engine, filename):
         """
@@ -915,21 +929,11 @@ class TranslateRotateMenu(QtWidgets.QWidget):
         )
         if main_window is not None:
             main_window.apply_matrix_and_transform_to_engine(
-                vtk_engine=vtk_engine,
-                matrix=matrix,
-                translation=translation,
-                rotation=rotation,
-                menu=self
+                vtk_engine=vtk_engine, matrix=matrix, translation=translation, rotation=rotation, menu=self
             )
 
-        
-
         mw = next(
-            (
-                widget
-                for widget in QtWidgets.QApplication.topLevelWidgets()
-                if isinstance(widget, UIMainWindow)
-            ),
+            (widget for widget in QtWidgets.QApplication.topLevelWidgets() if isinstance(widget, UIMainWindow)),
             None,
         )
         if mw is not None:

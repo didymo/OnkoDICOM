@@ -17,12 +17,11 @@ from src.View.StyleSheetReader import StyleSheetReader
 
 
 class DVHTab(QtWidgets.QWidget):
-
     def __init__(self):
         QtWidgets.QWidget.__init__(self)
         self.patient_dict_container = PatientDictContainer()
         self.dvh_calculated = self.patient_dict_container.has_attribute("raw_dvh")
-        self.rt_dose = self.patient_dict_container.dataset['rtdose']
+        self.rt_dose = self.patient_dict_container.dataset["rtdose"]
 
         self.raw_dvh = None
         self.dvh_x_y = None
@@ -112,12 +111,12 @@ class DVHTab(QtWidgets.QWidget):
             if dvh.volume != 0:
                 # Bincenters, obtained from the dvh object, give the x axis values
                 # (Doses originally in Gy unit)
-                bincenters = self.dvh_x_y[roi]['bincenters']
+                bincenters = self.dvh_x_y[roi]["bincenters"]
                 # print(self.dvh_x_y[roi])
 
                 # Counts, obtained from the dvh object, give the y axis values
                 # (values between 0 and dvh.volume)
-                counts = self.dvh_x_y[roi]['counts']
+                counts = self.dvh_x_y[roi]["counts"]
 
                 # Color of the line is the same as the color shown in the left column of the window
                 color = self.patient_dict_container.get("roi_color_dict")[roi]
@@ -125,19 +124,16 @@ class DVHTab(QtWidgets.QWidget):
                 color_G = color.green() / 255
                 color_B = color.blue() / 255
 
-                plt.plot(100 * bincenters,
-                         100 * counts / dvh.volume,
-                         label=dvh.name,
-                         color=[color_R, color_G, color_B])
+                plt.plot(100 * bincenters, 100 * counts / dvh.volume, label=dvh.name, color=[color_R, color_G, color_B])
 
                 # Update the maximum value for x axis (usually different between ROIs)
                 if (100 * bincenters[-1]) > max_xlim:
                     max_xlim = 100 * bincenters[-1]
 
-                plt.xlabel('Dose [%s]' % 'cGy')
-                plt.ylabel('Volume [%s]' % '%')
+                plt.xlabel("Dose [%s]" % "cGy")
+                plt.ylabel("Volume [%s]" % "%")
                 if dvh.name:
-                    plt.legend(loc='lower center', bbox_to_anchor=(0, 1, 5, 5))
+                    plt.legend(loc="lower center", bbox_to_anchor=(0, 1, 5, 5))
 
         # Set the range values for x and y axis
         ax.set_ylim([0, 105])
@@ -152,12 +148,12 @@ class DVHTab(QtWidgets.QWidget):
         ax.set_xticks(minor_ticks_x, minor=True)
         ax.set_yticks(major_ticks_y)
         ax.set_yticks(minor_ticks_y, minor=True)
-        ax.grid(which='minor', alpha=0.2)
-        ax.grid(which='major', alpha=0.5)
+        ax.grid(which="minor", alpha=0.2)
+        ax.grid(which="major", alpha=0.5)
 
         # Add the legend at the bottom left of the graph
         if len(self.selected_rois) != 0:
-            ax.legend(loc='upper left', bbox_to_anchor=(-0.1, -0.15), ncol=4)
+            ax.legend(loc="upper left", bbox_to_anchor=(-0.1, -0.15), ncol=4)
 
         plt.subplots_adjust(bottom=0.3)
         plt.close()
@@ -168,20 +164,16 @@ class DVHTab(QtWidgets.QWidget):
         Prompt for DVH calculation.
         """
         if platform.system() == "Linux":
-            choice = \
-                QtWidgets.QMessageBox.question(
-                    self, "Calculate DVHs?",
-                    "Would you like to (re)calculate DVHs?",
-                    QtWidgets.QMessageBox.Yes | QtWidgets.QMessageBox.No)
+            choice = QtWidgets.QMessageBox.question(
+                self,
+                "Calculate DVHs?",
+                "Would you like to (re)calculate DVHs?",
+                QtWidgets.QMessageBox.Yes | QtWidgets.QMessageBox.No,
+            )
 
             if choice == QtWidgets.QMessageBox.Yes:
-                progress_window = \
-                    CalculateDVHProgressWindow(
-                        self,
-                        QtCore.Qt.WindowTitleHint |
-                        QtCore.Qt.WindowCloseButtonHint)
-                progress_window.signal_dvh_calculated.connect(
-                    self.dvh_calculation_finished)
+                progress_window = CalculateDVHProgressWindow(self, QtCore.Qt.WindowTitleHint | QtCore.Qt.WindowCloseButtonHint)
+                progress_window.signal_dvh_calculated.connect(self.dvh_calculation_finished)
                 self.patient_dict_container.set("dvh_outdated", False)
                 progress_window.exec()
 
@@ -196,8 +188,8 @@ class DVHTab(QtWidgets.QWidget):
             button_yes = QtWidgets.QPushButton("Yes")
 
             """ We want the buttons 'No' & 'Yes' to be displayed in that exact order. QMessageBox displays buttons in
-                respect to their assigned roles. (0 first, then 0 and so on) 'AcceptRole' is 0 and 'RejectRole' is 1 
-                thus by counterintuitively assigning 'No' to 'AcceptRole' and 'Yes' to 'RejectRole' the buttons are 
+                respect to their assigned roles. (0 first, then 0 and so on) 'AcceptRole' is 0 and 'RejectRole' is 1
+                thus by counterintuitively assigning 'No' to 'AcceptRole' and 'Yes' to 'RejectRole' the buttons are
                 positioned as desired.
             """
             mb.addButton(button_no, QtWidgets.QMessageBox.AcceptRole)
@@ -205,13 +197,14 @@ class DVHTab(QtWidgets.QWidget):
 
             # Apply stylesheet to the message box and add icon to the window
             mb.setStyleSheet(StyleSheetReader().get_stylesheet())
-            mb.setWindowIcon(QtGui.QIcon(resource_path(Path.cwd().joinpath('res', 'images', 'btn-icons', 'onkodicom_icon.png'))))
+            mb.setWindowIcon(
+                QtGui.QIcon(resource_path(Path.cwd().joinpath("res", "images", "btn-icons", "onkodicom_icon.png")))
+            )
 
             mb.exec()
 
             if mb.clickedButton() == button_yes:
-                progress_window = CalculateDVHProgressWindow(self,
-                                                             QtCore.Qt.WindowTitleHint | QtCore.Qt.WindowCloseButtonHint)
+                progress_window = CalculateDVHProgressWindow(self, QtCore.Qt.WindowTitleHint | QtCore.Qt.WindowCloseButtonHint)
                 progress_window.signal_dvh_calculated.connect(self.dvh_calculation_finished)
                 self.patient_dict_container.set("dvh_outdated", False)
                 progress_window.exec()
@@ -227,8 +220,9 @@ class DVHTab(QtWidgets.QWidget):
     def update_plot(self):
         if self.dvh_calculated:
             # Get new list of selected rois that have DVHs calculated
-            self.selected_rois = [roi for roi in self.patient_dict_container.get("selected_rois")
-                                  if roi in self.raw_dvh.keys()]
+            self.selected_rois = [
+                roi for roi in self.patient_dict_container.get("selected_rois") if roi in self.raw_dvh.keys()
+            ]
 
             # Clear the current layout
             self.clear_layout()
@@ -243,16 +237,12 @@ class DVHTab(QtWidgets.QWidget):
     def export_csv(self):
         path = self.patient_dict_container.path
         basic_info = self.patient_dict_container.get("basic_info")
-        if not os.path.isdir(path + '/CSV'):
-            os.mkdir(path + '/CSV')
-        dvh2csv(self.raw_dvh,
-                path + "/CSV/",
-                'DVH_' + basic_info['id'],
-                basic_info['id'])
+        if not os.path.isdir(path + "/CSV"):
+            os.mkdir(path + "/CSV")
+        dvh2csv(self.raw_dvh, path + "/CSV/", "DVH_" + basic_info["id"], basic_info["id"])
         QtWidgets.QMessageBox.information(
-            self, "Message",
-            "The DVH Data was saved successfully in your directory!",
-            QtWidgets.QMessageBox.Ok)
+            self, "Message", "The DVH Data was saved successfully in your directory!", QtWidgets.QMessageBox.Ok
+        )
 
     def export_rtdose(self):
         """
@@ -260,9 +250,8 @@ class DVHTab(QtWidgets.QWidget):
         """
         dvh2rtdose(self.raw_dvh)
         QtWidgets.QMessageBox.information(
-            self, "Message",
-            "The DVH Data was saved successfully in your directory!",
-            QtWidgets.QMessageBox.Ok)
+            self, "Message", "The DVH Data was saved successfully in your directory!", QtWidgets.QMessageBox.Ok
+        )
 
     def import_rtdose(self):
         """
@@ -301,8 +290,9 @@ class DVHTab(QtWidgets.QWidget):
         modified_indicator_icon.setPixmap(QtGui.QPixmap(resource_path("res/images/btn-icons/alert_icon.png")))
         modified_indicator_layout.addWidget(modified_indicator_icon)
 
-        modified_indicator_text = QtWidgets.QLabel("Contours have been modified since DVH calculation. Some DVHs may "
-                                                   "now be out of date.")
+        modified_indicator_text = QtWidgets.QLabel(
+            "Contours have been modified since DVH calculation. Some DVHs may now be out of date."
+        )
         modified_indicator_text.setStyleSheet("color: red")
         modified_indicator_layout.addWidget(modified_indicator_text)
 
@@ -312,7 +302,6 @@ class DVHTab(QtWidgets.QWidget):
 
 
 class CalculateDVHProgressWindow(QtWidgets.QDialog):
-
     signal_dvh_calculated = QtCore.Signal()
 
     def __init__(self, *args, **kwargs):
@@ -333,7 +322,7 @@ class CalculateDVHProgressWindow(QtWidgets.QDialog):
         dict_thickness = ImageLoading.get_thickness_dict(dataset_rtss, self.patient_dict_container.dataset)
 
         interrupt_flag = threading.Event()
-        fork_safe_platforms = ['Linux']
+        fork_safe_platforms = ["Linux"]
         if platform.system() in fork_safe_platforms:
             worker = Worker(ImageLoading.multi_calc_dvh, dataset_rtss, dataset_rtdose, rois, dict_thickness)
         else:

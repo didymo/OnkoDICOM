@@ -25,7 +25,7 @@ class ISO2ROI:
             return False
 
         # Get isodose levels to turn into ROIs
-        isodose_levels = self.get_iso_levels(data_path('isodoseRoi.csv'))
+        isodose_levels = self.get_iso_levels(data_path("isodoseRoi.csv"))
 
         # Stop loading
         if interrupt_flag.is_set():
@@ -66,9 +66,8 @@ class ISO2ROI:
         # Open isodoseRoi.csv
         with open(path, "r") as fileInput:
             for row in fileInput:
-                items = row.split(',')
-                isodose_levels[items[2]] = [items[1] == 'cGy',
-                                            int(items[0])]
+                items = row.split(",")
+                isodose_levels[items[2]] = [items[1] == "cGy", int(items[0])]
         return isodose_levels
 
     def calculate_isodose_boundaries(self, isodose_levels):
@@ -83,7 +82,7 @@ class ISO2ROI:
         slider_min = 0
         slider_max = len(pixmaps)
 
-        rt_plan_dose = patient_dict_container.dataset['rtdose']
+        rt_plan_dose = patient_dict_container.dataset["rtdose"]
         rt_dose_dose = patient_dict_container.get("rx_dose_in_cgray")
 
         # If rt_dose_dose does not exist, return None
@@ -103,16 +102,11 @@ class ISO2ROI:
 
                 if not (len(grid) == 0):
                     if isodose_levels[item][0]:
-                        dose_level = isodose_levels[item][1] / \
-                                     (rt_plan_dose.DoseGridScaling * 100)
-                        contours[item][slider_id] =\
-                            (measure.find_contours(grid, dose_level))
+                        dose_level = isodose_levels[item][1] / (rt_plan_dose.DoseGridScaling * 100)
+                        contours[item][slider_id] = measure.find_contours(grid, dose_level)
                     else:
-                        dose_level = isodose_levels[item][1] * \
-                                     rt_dose_dose / \
-                                     (rt_plan_dose.DoseGridScaling * 10000)
-                        contours[item][slider_id] = \
-                            (measure.find_contours(grid, dose_level))
+                        dose_level = isodose_levels[item][1] * rt_dose_dose / (rt_plan_dose.DoseGridScaling * 10000)
+                        contours[item][slider_id] = measure.find_contours(grid, dose_level)
 
         # Return list of contours for each isodose level for each slice
         return contours
@@ -178,12 +172,9 @@ class ISO2ROI:
                     # Loop through every second point in the contour
                     for point in contours[item][i][j][::2]:
                         # Transform into dose pixel
-                        dose_pixels = [dose_pixluts[0][int(point[1])],
-                                       dose_pixluts[1][int(point[0])]]
+                        dose_pixels = [dose_pixluts[0][int(point[1])], dose_pixluts[1][int(point[0])]]
                         # Transform into RCS pixel
-                        rcs_pixels = ROI.pixel_to_rcs(pixlut,
-                                                      round(dose_pixels[0]),
-                                                      round(dose_pixels[1]))
+                        rcs_pixels = ROI.pixel_to_rcs(pixlut, round(dose_pixels[0]), round(dose_pixels[1]))
                         # Append point coordinates to the single array
                         single_array[j].append(rcs_pixels[0])
                         single_array[j].append(rcs_pixels[1])
@@ -191,13 +182,10 @@ class ISO2ROI:
 
                 # Create the ROI(s)
                 for array in single_array:
-                    rtss = ROI.create_roi(dataset_rtss, item,
-                                          [{'coords': array, 'ds': dataset}],
-                                          "DOSE_REGION")
+                    rtss = ROI.create_roi(dataset_rtss, item, [{"coords": array, "ds": dataset}], "DOSE_REGION")
 
                     # Save the updated rtss
                     patient_dict_container.set("dataset_rtss", rtss)
-                    patient_dict_container.set("rois",
-                                               ImageLoading.get_roi_info(rtss))
+                    patient_dict_container.set("rois", ImageLoading.get_roi_info(rtss))
 
         progress_callback.emit(("Writing to RT Structure Set", 85))

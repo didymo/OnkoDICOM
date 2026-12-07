@@ -15,16 +15,16 @@ def convert_raw_data(ds, rescaled=True, is_ct=False):
     :param is_ct: Boolean to determine if data is CT for rescaling
     :return: np_pixels, a list of pixel arrays of all slices of the patient
     """
-    non_img_list = ['rtss', 'rtdose', 'rtplan', 'rtimage']
+    non_img_list = ["rtss", "rtdose", "rtplan", "rtimage"]
     np_pixels = []
 
     # Invert pixel colour of MONOCHROME1-style images
-    inverted = (ds[0].PhotometricInterpretation == "MONOCHROME1")
+    inverted = ds[0].PhotometricInterpretation == "MONOCHROME1"
 
     # Do the conversion to every slice (except RTSS, RTDOSE, RTPLAN)
     for key in ds:
         if key not in non_img_list:
-            if isinstance(key, str) and key[0:3] == 'sr-':
+            if isinstance(key, str) and key[0:3] == "sr-":
                 continue
             else:
                 # dataset of current slice
@@ -34,7 +34,7 @@ def convert_raw_data(ds, rescaled=True, is_ct=False):
                     # Perform the rescale
                     data_arr = np_tmp._pixel_array
                     slope, intercept = get_rescale(np_tmp, is_ct)
-                    data_arr = (data_arr * slope + intercept)
+                    data_arr = data_arr * slope + intercept
                     # Store the rescaled data
                     ds[key]._pixel_array = data_arr
                 np_pixels.append(np_tmp._pixel_array)
@@ -59,19 +59,16 @@ def get_rescale(np_tmp, is_ct):
     """
     slope = 1
     intercept = 0
-    if 'RescaleSlope' in np_tmp:
+    if "RescaleSlope" in np_tmp:
         if isinstance(np_tmp.RescaleSlope, pydicom.valuerep.DSfloat):
             slope = np_tmp.RescaleSlope
-        elif isinstance(np_tmp.RescaleSlope,
-                        pydicom.multival.MultiValue):
+        elif isinstance(np_tmp.RescaleSlope, pydicom.multival.MultiValue):
             slope = np_tmp.RescaleSlope[1]
 
-    if 'RescaleIntercept' in np_tmp:
-        if isinstance(np_tmp.RescaleIntercept,
-                      pydicom.valuerep.DSfloat):
+    if "RescaleIntercept" in np_tmp:
+        if isinstance(np_tmp.RescaleIntercept, pydicom.valuerep.DSfloat):
             intercept = int(np_tmp.RescaleIntercept)
-        elif isinstance(np_tmp.RescaleIntercept,
-                        pydicom.multival.MultiValue):
+        elif isinstance(np_tmp.RescaleIntercept, pydicom.multival.MultiValue):
             intercept = int(np_tmp.RescaleIntercept[1])
 
     if is_ct:
@@ -100,8 +97,7 @@ def get_img(pixel_array):
     return dict_img
 
 
-def scaled_pixmap(np_pixels, window, level, width, height,
-                  fusion=False, color=None):
+def scaled_pixmap(np_pixels, window, level, width, height, fusion=False, color=None):
     """
     Rescale the numpy pixels of image and convert to QPixmap for display.
 
@@ -115,11 +111,11 @@ def scaled_pixmap(np_pixels, window, level, width, height,
     :return: pixmap, a QPixmap of the slice
     """
 
-    ''' The numpy pixel array is converted to a signed int before any additional operations are applied.
+    """ The numpy pixel array is converted to a signed int before any additional operations are applied.
     This is due to the pydicom.dataset.Dataset.convert_pixel_data() function returning a numpy array of dtype uint16.
     The dtype is dependent on the DICOM elements: BitsAllocated and PixelRepresentation.
     dtype could theoretically return any combination of unsigned/signed 1, 8, 16, 32, or 64 bit values.
-    Undefined behaviour when np_pixels is any type other than uint16 or int16. '''
+    Undefined behaviour when np_pixels is any type other than uint16 or int16. """
     np_pixels = np_pixels.astype(np.int16)
     if window != 0 and level != 0:
         # Transformation applied to each individual pixel to unique
@@ -139,19 +135,13 @@ def scaled_pixmap(np_pixels, window, level, width, height,
 
     # Convert numpy array data to QImage for PySide6
     if color == "Heat":
-
         pixmap = QtGui.QPixmap(convert_pt_to_heatmap(np_pixels))
 
     else:
         # Generate a grayscale image and set pixmap to the image
         bytes_per_line = np_pixels.shape[1]
 
-        qimage = QtGui.QImage(
-            np_pixels,
-            np_pixels.shape[1],
-            np_pixels.shape[0],
-            bytes_per_line,
-            QtGui.QImage.Format_Indexed8)
+        qimage = QtGui.QImage(np_pixels, np_pixels.shape[1], np_pixels.shape[0], bytes_per_line, QtGui.QImage.Format_Indexed8)
 
         pixmap = QtGui.QPixmap(qimage)
 
@@ -160,8 +150,7 @@ def scaled_pixmap(np_pixels, window, level, width, height,
         height = constant.DEFAULT_WINDOW_SIZE
 
     # Rescale the image accordingly
-    pixmap = pixmap.scaled(width, height, QtCore.Qt.IgnoreAspectRatio,
-                           QtCore.Qt.SmoothTransformation)
+    pixmap = pixmap.scaled(width, height, QtCore.Qt.IgnoreAspectRatio, QtCore.Qt.SmoothTransformation)
     return pixmap
 
 
@@ -179,25 +168,19 @@ def convert_pt_to_heatmap(np_pixels):
     # Apply a colormap to the imageset (np array)
     heatmap = cv2.applyColorMap(arr8, cv2.COLORMAP_HOT)
 
-    # Convert the BGR colorspace to RGB, this is needed as cv2 works in BGR 
+    # Convert the BGR colorspace to RGB, this is needed as cv2 works in BGR
     # colorspace as opposed to RGB colorspace.
     heatmap = cv2.cvtColor(heatmap, cv2.COLOR_BGR2RGB)
 
     # Fix as colored images have 3*8 bits = 3 bytes instead of one
     bytes_per_line = np_pixels.shape[1] * 3
 
-    qimage = QtGui.QImage(
-        heatmap,
-        heatmap.shape[1],
-        heatmap.shape[0],
-        bytes_per_line,
-        QtGui.QImage.Format_RGB888)
+    qimage = QtGui.QImage(heatmap, heatmap.shape[1], heatmap.shape[0], bytes_per_line, QtGui.QImage.Format_RGB888)
 
     return qimage
 
 
-def get_pixmaps(pixel_array, window, level, pixmap_aspect,
-                fusion=False, color=None):
+def get_pixmaps(pixel_array, window, level, pixmap_aspect, fusion=False, color=None):
     """
     Get a dictionary of pixmaps.
 
@@ -217,46 +200,22 @@ def get_pixmaps(pixel_array, window, level, pixmap_aspect,
     dict_pixmaps_coronal = {}
     dict_pixmaps_sagittal = {}
 
-    axial_width, axial_height = scaled_size(
-        pixel_array_3d.shape[1] * pixmap_aspect["axial"],
-        pixel_array_3d.shape[2])
-    coronal_width, coronal_height = scaled_size(
-        pixel_array_3d.shape[1],
-        pixel_array_3d.shape[0] *
-        pixmap_aspect["coronal"])
-    sagittal_width, sagittal_height = scaled_size(
-        pixel_array_3d.shape[2] * pixmap_aspect["sagittal"],
-        pixel_array_3d.shape[0])
+    axial_width, axial_height = scaled_size(pixel_array_3d.shape[1] * pixmap_aspect["axial"], pixel_array_3d.shape[2])
+    coronal_width, coronal_height = scaled_size(pixel_array_3d.shape[1], pixel_array_3d.shape[0] * pixmap_aspect["coronal"])
+    sagittal_width, sagittal_height = scaled_size(pixel_array_3d.shape[2] * pixmap_aspect["sagittal"], pixel_array_3d.shape[0])
 
     for i in range(pixel_array_3d.shape[0]):
-        dict_pixmaps_axial[i] = scaled_pixmap(
-            pixel_array_3d[i, :, :],
-            window,
-            level,
-            axial_width,
-            axial_height,
-            fusion,
-            color)
+        dict_pixmaps_axial[i] = scaled_pixmap(pixel_array_3d[i, :, :], window, level, axial_width, axial_height, fusion, color)
 
     for i in range(pixel_array_3d.shape[1]):
         dict_pixmaps_coronal[i] = scaled_pixmap(
-            pixel_array_3d[:, i, :],
-            window,
-            level,
-            coronal_width,
-            coronal_height,
-            fusion,
-            color)
+            pixel_array_3d[:, i, :], window, level, coronal_width, coronal_height, fusion, color
+        )
 
     for i in range(pixel_array_3d.shape[2]):
         dict_pixmaps_sagittal[i] = scaled_pixmap(
-            pixel_array_3d[:, :, i],
-            window,
-            level,
-            sagittal_width,
-            sagittal_height,
-            fusion,
-            color)
+            pixel_array_3d[:, :, i], window, level, sagittal_width, sagittal_height, fusion, color
+        )
 
     return dict_pixmaps_axial, dict_pixmaps_coronal, dict_pixmaps_sagittal
 

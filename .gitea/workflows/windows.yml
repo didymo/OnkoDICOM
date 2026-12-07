@@ -46,7 +46,7 @@ jobs:
       # the paths of packages uv builds from source pass Windows' 260-character limit (nnunetv2's build fails).
       # enable-cache: false: no upload to Gitea's cache server, and no pruning.
       - name: uv, pinned
-        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
           version: "0.13.8"
           cache-local-path: C:\uvc
@@ -119,5 +119,22 @@ jobs:
           New-Item -ItemType Directory -Force $home_dir | Out-Null
           $env:USERPROFILE = $home_dir
           $env:HOME = $home_dir
-          .venv\Scripts\python -m pytest test/ -v --durations=10 --timeout=900 --timeout-method=thread
+          # Output goes straight to the log here, not to a file: this runner's log is not capped, and in Windows
+          # PowerShell 5.1 redirecting a native command's stderr turns each line into an error record, which can
+          # stop the step before pytest's own exit code is returned (connor-227743e6, #109).
+          .venv\Scripts\python -m pytest test/ -q --durations=10 --timeout=900 --timeout-method=thread `
+            --json-report --json-report-file="$env:RUNNER_TEMP\pytest-report.json"
           exit $LASTEXITCODE
+      # The log carries only this summary; the whole result is the JSON report, uploaded below for querying.
+      - name: Test summary (from the JSON report)
+        if: always()
+        run: |
+          .venv\Scripts\python .gitea/scripts/pytest_report_summary.py "$env:RUNNER_TEMP\pytest-report.json"
+          exit $LASTEXITCODE
+      - name: Upload the JSON test report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: pytest-report-windows
+          path: ${{ runner.temp }}\pytest-report.json
+          if-no-files-found: warn

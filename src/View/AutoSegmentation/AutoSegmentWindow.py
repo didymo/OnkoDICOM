@@ -31,11 +31,13 @@ class AutoSegmentWindow(QtWidgets.QWidget):
         super(AutoSegmentWindow, self).__init__()
         self.setProperty("WidgetClass", "widget-window")
         self.setMinimumSize(QSize(800, 600))
-        setup_window(self, "OnkoDICOM: Auto-Segmentation") # Setting Up Window
+        setup_window(self, "OnkoDICOM: Auto-Segmentation")  # Setting Up Window
 
         # Member Variables
         self._view_state = view_state
-        self._tree_selector: SegmentSelectorWidget = SegmentSelectorWidget(view_state.segmentation_list, update_callback=self.update_save_start_button_states)
+        self._tree_selector: SegmentSelectorWidget = SegmentSelectorWidget(
+            view_state.segmentation_list, update_callback=self.update_save_start_button_states
+        )
         self._start_button: QtWidgets.QPushButton = QtWidgets.QPushButton("Start")
         self._start_button.setEnabled(False)
         self._progress_text: QtWidgets.QTextEdit = QtWidgets.QTextEdit()
@@ -55,8 +57,9 @@ class AutoSegmentWindow(QtWidgets.QWidget):
         # Right Section of the Window
         tree_selector_label: QtWidgets.QLabel = QtWidgets.QLabel("Select Segments:")
         self._tree_selector.setMinimumWidth(400)
-        right_buttons: QtWidgets.QWidget = (
-            self._right_button_widget(self._right_select_buttons(self._tree_selector), self._close_button_widget()))
+        right_buttons: QtWidgets.QWidget = self._right_button_widget(
+            self._right_select_buttons(self._tree_selector), self._close_button_widget()
+        )
         splitter: QtWidgets.QSplitter = QtWidgets.QSplitter(QtCore.Qt.Orientation.Horizontal)
         splitter.setChildrenCollapsible(False)
 
@@ -128,17 +131,19 @@ class AutoSegmentWindow(QtWidgets.QWidget):
         msgbox = QMessageBox()
         msgbox.setStyleSheet(StyleSheetReader().get_stylesheet())
         msgbox.setIconPixmap(
-            QPixmap(resource_path('res/images/icon.icns'))
-            .scaledToHeight(100, QtCore.Qt.TransformationMode.SmoothTransformation)
+            QPixmap(resource_path("res/images/icon.icns")).scaledToHeight(
+                100, QtCore.Qt.TransformationMode.SmoothTransformation
+            )
         )
         if status:
             msgbox.setWindowTitle("Auto-Segmentation Successful")
-            msgbox.setText("Auto-Segmentation completed successfully.\n\n"
-                           "The new structures have been saved to the RTStruct file in the parent directory.")
+            msgbox.setText(
+                "Auto-Segmentation completed successfully.\n\n"
+                "The new structures have been saved to the RTStruct file in the parent directory."
+            )
         else:
             msgbox.setWindowTitle("Auto-Segmentation Failed")
-            msgbox.setText("Auto-Segmentation could not be completed.\n"
-                           "Please see the log file for more information.")
+            msgbox.setText("Auto-Segmentation could not be completed.\nPlease see the log file for more information.")
 
         msgbox.setStandardButtons(QMessageBox.StandardButton.Ok)
         msgbox.setDefaultButton(QMessageBox.StandardButton.Ok)
@@ -205,7 +210,9 @@ class AutoSegmentWindow(QtWidgets.QWidget):
 
         return button_widget
 
-    def _setup_left_widget(self, save_load_widget: QtWidgets.QWidget, text_start_widget: QtWidgets.QWidget) -> QtWidgets.QSplitter:
+    def _setup_left_widget(
+        self, save_load_widget: QtWidgets.QWidget, text_start_widget: QtWidgets.QWidget
+    ) -> QtWidgets.QSplitter:
         left_splitter: QtWidgets.QSplitter = QtWidgets.QSplitter(QtCore.Qt.Orientation.Vertical)
         left_splitter.addWidget(save_load_widget)
         left_splitter.addWidget(text_start_widget)
@@ -253,7 +260,9 @@ class AutoSegmentWindow(QtWidgets.QWidget):
 
         return close_button_widget
 
-    def _right_button_widget(self, selector_buttons: QtWidgets.QWidget, close_button_widget: QtWidgets.QWidget) -> QtWidgets.QWidget:
+    def _right_button_widget(
+        self, selector_buttons: QtWidgets.QWidget, close_button_widget: QtWidgets.QWidget
+    ) -> QtWidgets.QWidget:
         right_button_layout: QtWidgets.QLayout = QtWidgets.QHBoxLayout()
         right_button_layout.addWidget(selector_buttons)
         right_button_layout.addWidget(close_button_widget)
@@ -262,11 +271,9 @@ class AutoSegmentWindow(QtWidgets.QWidget):
 
         return right_button
 
-    def _right_setup_widget(self,
-                            label: QtWidgets.QLabel,
-                            tree: SegmentSelectorWidget,
-                            buttons: QtWidgets.QWidget
-                            ) -> QtWidgets.QWidget:
+    def _right_setup_widget(
+        self, label: QtWidgets.QLabel, tree: SegmentSelectorWidget, buttons: QtWidgets.QWidget
+    ) -> QtWidgets.QWidget:
         right_side_layout: QtWidgets.QLayout = QtWidgets.QVBoxLayout()
         right_side_layout.addWidget(label)
         right_side_layout.addWidget(tree)
@@ -348,12 +355,14 @@ class AutoSegmentWindow(QtWidgets.QWidget):
         """
         try:
             output: str = copy.deepcopy(self._get_list_text())
-            self._delete_window: ButtonInputBox = ButtonInputBox("Are You Sure You would like to Delete: {}". format(output),
-                                                                 self._delete_send,
-                                                                 self._delete_close,
-                                                                 text_box=False,
-                                                                 reversed_buttons=True,
-                                                                 delete_word=output)
+            self._delete_window: ButtonInputBox = ButtonInputBox(
+                "Are You Sure You would like to Delete: {}".format(output),
+                self._delete_send,
+                self._delete_close,
+                text_box=False,
+                reversed_buttons=True,
+                delete_word=output,
+            )
         except AttributeError:
             return
         self._delete_window.show()
@@ -393,10 +402,9 @@ class AutoSegmentWindow(QtWidgets.QWidget):
 
         :return: None
         """
-        self._save_window: ButtonInputBox = ButtonInputBox("Input Save Name:",
-                                                          self._save_send,
-                                                          self._save_close,
-                                                          text_box=True)
+        self._save_window: ButtonInputBox = ButtonInputBox(
+            "Input Save Name:", self._save_send, self._save_close, text_box=True
+        )
         self._save_window.show()
         self._save_window.raise_()
         self._save_window.activateWindow()
@@ -413,7 +421,6 @@ class AutoSegmentWindow(QtWidgets.QWidget):
         if not self._view_state.segmentation_list:
             self._save_button.setEnabled(False)
             self._start_button.setEnabled(False)
-
 
     def _load_button_clicked(self) -> None:
         """

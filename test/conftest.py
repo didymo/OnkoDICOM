@@ -11,6 +11,7 @@ import faulthandler, sys, threading
 
 from src.Model.Configuration import Configuration
 
+
 def qt_message_handler(msg_type, context, message):
     print(f"Qt Message - Type: {msg_type}")
     print(f"Context: {context}")
@@ -20,11 +21,11 @@ def qt_message_handler(msg_type, context, message):
 
 @pytest.fixture(scope="module", autouse=True)
 def init_config(request):
-    configuration = Configuration('TestConfig.db')
-    db_file_path = Path(os.environ['USER_ONKODICOM_HIDDEN']).joinpath('TestConfig.db')
+    configuration = Configuration("TestConfig.db")
+    db_file_path = Path(os.environ["USER_ONKODICOM_HIDDEN"]).joinpath("TestConfig.db")
     configuration.set_db_file_path(db_file_path)
     connection = sqlite3.connect(db_file_path)
-    configuration.update_default_directory(Path.cwd().joinpath('test', 'testdata'))
+    configuration.update_default_directory(Path.cwd().joinpath("test", "testdata"))
 
     def tear_down():
         connection.close()
@@ -70,7 +71,8 @@ def restore_dir(saved, target):
         raise RuntimeError(
             f"{old} is left from an earlier restore that failed, and may be the "
             f"only copy of what was in {target}. Nothing restored; the snapshot "
-            f"is kept in {saved}. Move {old} back or remove it, then run again.")
+            f"is kept in {saved}. Move {old} back or remove it, then run again."
+        )
     try:
         # A leftover staging copy is only a partial copy of a snapshot.
         if staging.exists():
@@ -102,8 +104,8 @@ def restore_mutable_dirs(tmp_path_factory):
         target = REPO_ROOT / rel
         if target.is_symlink():
             raise RuntimeError(
-                f"{target} is a symbolic link; the restore would replace "
-                "what it points at. Use a real directory.")
+                f"{target} is a symbolic link; the restore would replace what it points at. Use a real directory."
+            )
         if target.is_dir():
             shutil.copytree(target, snapshot / rel, symlinks=True)
             saved.append(rel)
@@ -112,8 +114,8 @@ def restore_mutable_dirs(tmp_path_factory):
         target = REPO_ROOT / rel
         if target.is_symlink():
             raise RuntimeError(
-                f"{target} became a symbolic link during the session; "
-                f"not restored. The snapshot is in {snapshot / rel}.")
+                f"{target} became a symbolic link during the session; not restored. The snapshot is in {snapshot / rel}."
+            )
         restore_dir(snapshot / rel, target)
     # data/csv/patientHash.csv can hold real identifier-to-hash pairs (Anon.py
     # appends to it), and pytest keeps old base temp directories, so no copy
@@ -132,4 +134,5 @@ def cleanup_after_test():
     """Cleanup after each test"""
     yield
     import gc
+
     gc.collect()
