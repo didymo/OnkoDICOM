@@ -22,7 +22,7 @@
     \centering
     \end{figure}
     \noindent Here the top DICOM study for the patient has been selected. If a collection of DICOM studies are available and wish to be considered together (e.g., fused, or ROIs interchanged), care must be taken to use the same identifiers on all image sets. \\ \newline
-    {\color{ocre}OnkoDICOM has a pseudo-anonymising function (``Anon``) but this will not produce the same identifiers for multiple studies. At the moment, CT \& MRI can be anonymised by dicompyler\footnote{\href{https://www.dicompyler.com/}{https://www.dicompyler.com/}} or Aliza\footnote{A capable and cheap DICOM viewer - \href{https://www.aliza-dicom-viewer.com/}{https://www.aliza-dicom-viewer.com/}}, and PET can be anonymised by Aliza.}
+    {\color{ocre}OnkoDICOM's pseudo-anonymising function (``Anon``, \textbf{Save as Anonymous}) gives every study with the same original Patient ID the same pseudonym, so anonymised studies can still be considered together. The pseudonyms depend on a secret value, the pepper, kept in \texttt{\textasciitilde/.OnkoDICOM/pseudonymisation.toml}. Studies anonymised on another computer, or after that file is lost or replaced, get different pseudonyms; to link them, the same file must be used.}
 
 
 \section{Main Screen}
@@ -348,7 +348,7 @@ The Icon strip contains 11 icons on the left and 3 on the right. The icons from 
     \end{enumerate}
 
     {\color{red} \rule{\linewidth}{0.5mm} \\%}
-    \textbf{Ensure that the CSV contents have no patient identifiers. Record durations rather than dates as entries are recorded in plain text.}\\
+    \textbf{The Patient ID column must match the image sets' Patient ID, so if those IDs identify patients, this file identifies them too: protect it as you protect the image sets. The other columns must contain no patient identifiers. Record durations rather than dates as entries are recorded in plain text.}\\
     %{\color{red} 
     \rule{\linewidth}{0.5mm} }\\
 

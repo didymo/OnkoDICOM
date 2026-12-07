@@ -53,7 +53,7 @@ The images can be windowed as with other views, however you will need to define 
 
 \subsubsection{Clinical Data Tab}
 The sixth tab displays the imported Clinical Data present in the ClinicalData-SR file. \\ \newline 
-The import of Clinical Data into OnkoDICOM is automatic if the required CSV file is present and structured properly. The first column of the CSV view is called ``\textbf{Patient\underline{ }ID}'' and must contain the same identifier as the DICOM files, and the second column is called ``\textbf{ICD10}'' and contains the diagnosis identifier (for cases with multiple diagnoses). The site of the ClinicalData.CSV file is entered into the configuration screen in Add-On Options.\\
+The import of Clinical Data into OnkoDICOM is automatic if the required CSV file is present and structured properly. The first column of the CSV view is called ``\textbf{Patient\underline{ }ID}'' and must contain the same identifier as the DICOM files, and the second column is called ``\textbf{ICD10}'' and contains the diagnosis identifier. Only the first row matching the patient's ID is imported, so use one row per patient; later rows for the same patient are ignored. Clinical Data is imported only if the image set includes an RTDOSE file. The site of the ClinicalData.CSV file is entered into the configuration screen in Add-On Options.\\
 
 \includegraphics[height=8cm]{Pictures/OnkoDICOM.MainWindow.ClinicalDataTab.png}
 
