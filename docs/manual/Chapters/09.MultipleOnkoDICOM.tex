@@ -79,7 +79,7 @@ This function runs PyRadiomics on the ROIs in each patient's RTSTRUCT file and s
 
 \section{CSV2ClinicalDataSR}
 
-This function will import properly configured Clinical Data from a selected CSV file. The first column [``\textbf{Patient\underline{ }ID}''] and second column [``\textbf{ICD10}''] are mandatory within the CSV file structure. This function provides for data updating. The user needs to define the CSV directory and the INPUT directory for the image sets.
+This function will import properly configured Clinical Data from a selected CSV file. The first column [``\textbf{Patient\underline{ }ID}''] and second column [``\textbf{ICD10}''] are mandatory within the CSV file structure. This function provides for data updating. The user needs to define the CSV directory and the INPUT directory for the image sets. An image set is processed only if it has CT or PET images and an RTDOSE file; other image sets are skipped. Only the first row matching each patient's ID is used.
 
 \begin{figure}[H]
 \includegraphics[scale=0.5,frame]{Pictures/OnkoDICOM.Batch.CSV2ClinicalSR.png}
