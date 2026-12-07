@@ -48,7 +48,7 @@ With its ability to collate clinical and imaging data, OnkoDICOM is uniquely pos
 
 OnkoDICOM has the ability to hold Clinical Data in a DICOM Structured Report format. It will automatically upload those data from a correctly specified CSV file held in a correctly specified site (see Add-On Options for the details). \\
 
-\textcolor{red}{\textbf{Please be cognisant of the need for patient confidentiality if you are using data sets identified with the patient's name}}. Personally I use a standard database report with a fixed MD5SUM algorithm to generate a new ID number, and then anonymise the patient's image files with that number. \\
+\textcolor{red}{\textbf{Please be cognisant of the need for patient confidentiality if you are using data sets identified with the patient's name}}. To de-identify an image set, use \textbf{Save as Anonymous} (described with the File menu), which replaces the patient identifiers with pseudonyms. Do not make new ID numbers by hashing patient IDs or names with a fixed algorithm such as MD5: anyone who can guess the original IDs can hash them and link the records back to the patients. \\
 
 When opening a patient in OnkoDICOM, the CSV file will be checked and if there is a line matching the patient ID, the DICOM-SR file will be automatically generated. \\
 
@@ -118,7 +118,7 @@ OnkoDICOM is based around imaging file sets of all types:
     \begin{itemize}
         \item the CT image files 
         \item one RTSTRUCT file \\
-        These files are either prefixed with `\textit{RT-}' or called `\textit{rtss}'. If it exists, there is \textbf{only ONE} such file for each image set. If you find an image set with 2 RTSTRUCT files, either discard the RTSTRUCT files, or copy the image set and separate the RTSTRUCT files. Within this file, the ROI names should be unique.
+        These files are either prefixed with `\textit{RT-}' or called `\textit{rtss}'. DICOM allows an image set to have more than one RTSTRUCT file, but OnkoDICOM works with \textbf{only ONE} at a time. If you find an image set with 2 or more RTSTRUCT files, do not discard any of them: copy the image set, and keep a different RTSTRUCT file with each copy. Within this file, the ROI names should be unique.
         \item one RTPLAN file \\
         This file contains the beam parameters for the machine which was to deliver the radiotherapy.
         \item one RTDOSE file \\ 
