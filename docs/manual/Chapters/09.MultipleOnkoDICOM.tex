@@ -47,7 +47,9 @@ This function will find any PT scan in the sub-directories and convert lines of 
 
 \section{DVH2CSV}
 
-This function will search for and export all of the DVH data stored in the RTDOSE files and output them to a single CSV file. The user needs to define the INPUT directory and the OUTPUT directory for the CSV file.
+This function will search for and export all of the DVH data stored in the RTDOSE files and output them to a single CSV file. The user needs to define the INPUT directory and the OUTPUT directory for the CSV file. \\
+
+Where an RTDOSE file has no stored DVH data, or its DVH data does not match the ROIs in the RTSTRUCT file, the DVH is calculated first. The DVH is then saved into the RTDOSE file, so \textbf{this function modifies the RTDOSE files in the INPUT directory}.
 
 \begin{figure}[H]
 \includegraphics[scale=0.5,frame]{Pictures/OnkoDICOM.Batch.DVH2CSV.png}
@@ -57,7 +59,7 @@ This function will search for and export all of the DVH data stored in the RTDOS
 
 \section{PyRad2CSV}
 
-This function searches for and will export all PyRadiomics data stored in the ClinicalData-SR files and output them to a single CSV file. The user needs to define the INPUT directory and the OUTPUT directory for the CSV file.
+This function searches for and will export all PyRadiomics data stored in the PyRadiomics-SR files (\textit{Pyradiomics-SR.dcm}) and output them to a single CSV file. A patient without a PyRadiomics-SR file is skipped. The user needs to define the INPUT directory and the OUTPUT directory for the CSV file.
 
 \begin{figure}[H]
 \includegraphics[scale=0.5,frame]{Pictures/OnkoDICOM.Batch.PyRad2SR.png}
@@ -67,7 +69,7 @@ This function searches for and will export all PyRadiomics data stored in the Cl
 
 \section{PyRad2PyRad-SR}
 
-This function searches for and will export all PyRadiomics data stored in the PyRadiomics CSV files and output them to a PyRad-SR file. PyRadiomics CSV files were the OnkoDICOM2019/2020 method for storing PyRadiomics data. The user needs only define the INPUT directory as the output are DICOM files.
+This function runs PyRadiomics on the ROIs in each patient's RTSTRUCT file and saves the results to a PyRad-SR file. PyRadiomics CSV files were the OnkoDICOM2019/2020 method for storing PyRadiomics data; this function does not read them, it calculates the features again. The user needs only define the INPUT directory as the output are DICOM files.
 
 \begin{figure}[H]
 \includegraphics[scale=0.38,frame]{Pictures/OnkoDICOM.Batch.PyRad2PyRadSR.png}
