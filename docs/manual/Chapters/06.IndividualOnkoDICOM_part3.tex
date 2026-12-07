@@ -1,0 +1,52 @@
+%% Image Fusion
+
+\subsubsection{Image Fusion Tab}
+The fourth tab addresses Image Fusion with ROI Transfer. \\
+
+In order to undertake an image fusion, you will require a second DICOM image set for overlay which has the same ID as the base image set. OnkoDICOM detects this automatically. \\
+
+Start with a base image. \\
+\includegraphics[height=8cm]{Pictures/Screenshot_20251021_213234.png}
+
+The \textbf{Image Fusion} icon is ninth icon in the icon strip. \includegraphics[height=0.75cm]{Pictures/Screenshot_20251021_213904.png}\\
+
+Click this icon, and select the overlay image set with the same Patient ID from the directory [it makes sense to have the image sets needed for fusion all under the same directory]. \\
+\includegraphics[height=5cm]{Pictures/Screenshot_20251021_214504.png}\\
+
+After selection, a new tab (\textit{Image Fusion}) appears \& fuses the second image set. The fourth window button (\textbf{Open ROI Transfer Options}) also appears and enables bilateral transfer of ROIs between the two fused image sets.\\
+
+\includegraphics[height=8cm]{Pictures/Screenshot_20251021_214739.png}\\
+
+The option is provided to use different pairings of colours (purple/green, red/cyan, blue/yellow). When anatomically areas overlap, the overlap area will appear white.\\
+
+\includegraphics[height=5cm]{Pictures/Screenshot_20251021_220255.png}
+\includegraphics[height=5cm]{Pictures/Screenshot_20251021_220322.png}
+\includegraphics[height=5cm]{Pictures/Screenshot_20251021_220345.png}\\
+
+Image Fusion can be achieved using gross movements with the Translate sliders which operate in the XYZ planes, or the Rotate sliders that operate in the PYR (Pitch-Yaw-Roll) axes.\\
+
+Fine movements can be achieved by clicking on the box with the 4 direction arrows (same movements as Translate) or the two rotation arrows  (same movements as Rotate). Clicking on the edge of the window will move the overlay image to towards the cursor in single steps.\\ 
+
+Fusions are rarely perfect, so it is prudent to focus on the area needing to be matched. This can be isolated with the cross hairs. When the cross hairs are activated, fine shifts are disabled as clicking just re-sites the cross hairs.\\
+
+The two image sets are displayed at 50\% transparency, but the proportionality can be altered with the \textbf{Opacity} slider. IN addition the last window icon activates a transparency window in the overlay image to that the accuracy of the fusion can be better examined.
+
+When you are satisfied with your fusion, you can save the spatial translation parameters by clicking \textbf{Save Fusion State}. This will save a DICOM file called Transform.dcm into the directory of the overlay image set.\\
+
+If you are opening a previously saved fusion, clicking the \textbf{Load Fusion State} button will open a file list from which you can select the Transform.dcm file\footnote{You can save multiple Transformations with different names,; it would be prudent to use a naming schema so that you can load the right files.}\\
+
+\textbf{Reset Transform} will remove any applied transformation parameters and return the overlap of the two images to the start point again. \textbf{Show Transform Matrix} displays the actual transform parameters, if that happens to be of interest to you.\\
+
+Should you wish to alter the windowing on the image sets, press the Windowing icon and select the scan to be altered.\\
+
+\includegraphics[height=8cm]{Pictures/Screenshot_20251021_221834.png}\\
+
+\subsubsection{Transfer ROI between Image Sets}
+
+Once the fusion is satisfactory, ROIs from either data set can be moved to the other. \\
+
+Select the \textbf{Open ROI Transfer Options} button, and 4 pane screen appears. The left panes list the ROIs of the base image set, and the right panes list the ROIs of the overlay image set. The upper panes deal with the ROIs found on the Base image set which can be transferred \textit{in toto}, or by double clicking each required individual ROI required for transfer from base to overlay. The lower panes provide the same process of transfer from overlay to base image sets.\\
+
+\includegraphics[height=8cm]{Pictures/Screenshot_20251021_222651.png}\\
+
+When the selections are completed, \textbf{Save} will initiate the transfer. If the requested ROI name is already in the ROI list of the receiving image set, the name will have a suffix (identical names are not permitted in a RTSTRUCT file, and cause mayhem when they occur; in OnkoDICOM, rename all identical files before trying to delete or manipulate ROIs).\\
