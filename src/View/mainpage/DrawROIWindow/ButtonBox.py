@@ -1,15 +1,18 @@
 from PySide6 import QtWidgets
 from typing import Optional
 from PySide6.QtWidgets import QGroupBox, QGridLayout, QPushButton, QButtonGroup, QMessageBox
-from PySide6.QtGui import QPixmap, QPixmap, QPainter, QPen, QColor,QCursor, QIcon
+from PySide6.QtGui import QPixmap, QPixmap, QPainter, QPen, QColor, QCursor, QIcon
 from PySide6.QtCore import Qt, Slot, Signal
 from src.View.mainpage.DrawROIWindow.SelectROIPopUp import SelectROIPopUp
 from src.Model.PatientDictContainer import PatientDictContainer
 
+
 class LeftPannel(QtWidgets.QWidget):
     """Holds the left pannels buttons"""
+
     roi_name_emit = Signal(str)
-    def __init__(self, parent = None, pen = None, canvas_label = None):
+
+    def __init__(self, parent=None, pen=None, canvas_label=None):
         super().__init__(parent)
         self.canvas_label = canvas_label
         self.parent = parent
@@ -26,7 +29,7 @@ class LeftPannel(QtWidgets.QWidget):
         Parm : none
         Return : None
         """
-        #Initalises the buttons
+        # Initalises the buttons
         self.button_group = QButtonGroup()
         self.button_group.setExclusive(True)
         self._grid_group_box = QGroupBox()
@@ -36,32 +39,34 @@ class LeftPannel(QtWidgets.QWidget):
 
         btn_cfgs = [
             # (icon,    tooltip,                            checkable, slot,                         property)
-            ("body-check.png",     "Select ROI Name",             False,     self.show_roi_type_options, None),
-            ("paint.png",          "Brush Tool",                  True,      self.brush_tool,           None),
-            ("pen-swirl.png",      "Laso Brush Tool",             True,      self.pen_tool,             None),
-            ("eraser.png",         "Trim ROI Tool",               True,      self.eraser_roi_tool,      None),
-            ("icons8-remove-image-24.png", "Erase Slice",        False,     self.eraser_draw_tool,     None),
-            ("fill.png",           "Fill Tool",                   True,      self.fill_tool,            None),
-            ("layer-plus.png",     "Multi Layer Contour Tool",    True,      self.multi_button,         None),
-            ("copy-alt.png",       "Copy current drawing...",     False,     self.copy_button,          None),
-            ("bolt.png",           "Zapper Tool",                 True,      self.zapper_button,        None),
-            ("broom.png",          "Erase Dags",                  False,     self.canvas_label.erase_dags, None),
-            ("icons8-save-48.png", "Save",                        False,     self.save_button,          "success-button"),
-            ("icons8-cancel-50.png","Cancel",                     False,     self.cancel_button,        "fail-button"),
+            ("body-check.png", "Select ROI Name", False, self.show_roi_type_options, None),
+            ("paint.png", "Brush Tool", True, self.brush_tool, None),
+            ("pen-swirl.png", "Laso Brush Tool", True, self.pen_tool, None),
+            ("eraser.png", "Trim ROI Tool", True, self.eraser_roi_tool, None),
+            ("icons8-remove-image-24.png", "Erase Slice", False, self.eraser_draw_tool, None),
+            ("fill.png", "Fill Tool", True, self.fill_tool, None),
+            ("layer-plus.png", "Multi Layer Contour Tool", True, self.multi_button, None),
+            ("copy-alt.png", "Copy current drawing...", False, self.copy_button, None),
+            ("bolt.png", "Zapper Tool", True, self.zapper_button, None),
+            ("broom.png", "Erase Dags", False, self.canvas_label.erase_dags, None),
+            ("icons8-save-48.png", "Save", False, self.save_button, "success-button"),
+            ("icons8-cancel-50.png", "Cancel", False, self.cancel_button, "fail-button"),
         ]
 
         for row, (icon, tip, checkable, slot, prop) in enumerate(btn_cfgs):
             btn = QPushButton()
             btn.setIcon(QIcon(f"res/images/DrawRoi-icons/{icon}"))
             btn.setToolTip(tip)
-            if checkable:    btn.setCheckable(True)
-            if prop:         btn.setProperty("QPushButtonClass", prop)
+            if checkable:
+                btn.setCheckable(True)
+            if prop:
+                btn.setProperty("QPushButtonClass", prop)
             self.button_group.addButton(btn)
             btn.clicked.connect(slot)
             layout.addWidget(btn, row, 0)
 
-        #adds the layout to the grid_group_box
-        #Bundles everything up yay!
+        # adds the layout to the grid_group_box
+        # Bundles everything up yay!
         self._grid_group_box.setLayout(layout)
         main_layout = QtWidgets.QVBoxLayout()  # Create main layout for the left panel
         main_layout.addWidget(self._grid_group_box)  # Add the group box to the main layout
@@ -74,8 +79,7 @@ class LeftPannel(QtWidgets.QWidget):
         Return : None
         """
         self.choose_roi_name_window = SelectROIPopUp()
-        self.choose_roi_name_window.signal_roi_name.connect(
-            self.set_selected_roi_name)
+        self.choose_roi_name_window.signal_roi_name.connect(self.set_selected_roi_name)
         self.choose_roi_name_window.show()
 
     def set_selected_roi_name(self, roi_name):
@@ -90,7 +94,7 @@ class LeftPannel(QtWidgets.QWidget):
 
         # Check to see if the ROI already exists
         for _, value in existing_rois.items():
-            if roi_name == value['name']:
+            if roi_name == value["name"]:
                 roi_exists = True
 
         if roi_exists:
@@ -99,7 +103,7 @@ class LeftPannel(QtWidgets.QWidget):
                 "ROI already exists in RTSS",
                 "ROI already exists in RTSS. Would you like to continue?",
                 QMessageBox.Yes | QMessageBox.No,
-                QMessageBox.No
+                QMessageBox.No,
             )
             if reply != QMessageBox.Yes:
                 return
@@ -136,8 +140,7 @@ class LeftPannel(QtWidgets.QWidget):
         Return : None
         """
         self.canvas_label.set_tool(1)
-        cursor = self.make_circle_cursor(self.canvas_label.pen.width(),\
-                                         QColor(Qt.black), fill=QColor(Qt.white))
+        cursor = self.make_circle_cursor(self.canvas_label.pen.width(), QColor(Qt.black), fill=QColor(Qt.white))
         self.canvas_label.setCursor(cursor)
         self.canvas_label.pen.setColor(Qt.transparent)
         self.was_erasor = True
@@ -156,7 +159,7 @@ class LeftPannel(QtWidgets.QWidget):
 
     def save_button(self):
         """
-        This fucntion saves the ROI drawing if they havent selected a name 
+        This fucntion saves the ROI drawing if they havent selected a name
         it promps them to select one
         """
         if self.canvas_label.roi_name is None:
@@ -179,8 +182,8 @@ class LeftPannel(QtWidgets.QWidget):
     def cancel_button(self):
         """
         This fucntion exists the ROI drawing
-        If the user has made a drawing they are prompted that 
-        the drawing will not be saved and asked if they want to contiue 
+        If the user has made a drawing they are prompted that
+        the drawing will not be saved and asked if they want to contiue
         Parms : None
         Return : None
         """
@@ -205,12 +208,12 @@ class LeftPannel(QtWidgets.QWidget):
         self.canvas_label.pen.setColor(Qt.transparent)
         self.canvas_label.set_tool(5)
 
-
-    #ChatGPT Code
-    def make_circle_cursor(self,
+    # ChatGPT Code
+    def make_circle_cursor(
+        self,
         size: int,
         outline: QColor = QColor("black"),
-        fill: Optional[QColor] = None,   # pass QColor("white") when you want it filled
+        fill: Optional[QColor] = None,  # pass QColor("white") when you want it filled
         outline_width: int = 3,
         hotspot_center: bool = True,
     ) -> QCursor:
@@ -234,17 +237,18 @@ class LeftPannel(QtWidgets.QWidget):
         p.drawEllipse(1, 1, size - 2, size - 2)
         p.end()
 
-        hx = size // 2 if hotspot_center else size - 2   # e.g., tip near bottom-right
+        hx = size // 2 if hotspot_center else size - 2  # e.g., tip near bottom-right
         hy = size // 2 if hotspot_center else size - 2
         return QCursor(pm, hx, hy)
-    #End of chat GPT code
+
+    # End of chat GPT code
 
     @Slot(QColor)
     def update_colour(self, v):
         """
         Used to update the colour of the cursor to refect the users choices
         Parm QColor : v
-        Return : None 
+        Return : None
         """
         self.last_colour = v
 
@@ -265,7 +269,8 @@ class LeftPannel(QtWidgets.QWidget):
         Return : None
         """
         if self.was_erasor:
-            self.canvas_label.setCursor(self.make_circle_cursor(self.canvas_label.pen.width(),\
-                                         QColor(Qt.black), fill=QColor(Qt.white)))
+            self.canvas_label.setCursor(
+                self.make_circle_cursor(self.canvas_label.pen.width(), QColor(Qt.black), fill=QColor(Qt.white))
+            )
         else:
             self.canvas_label.setCursor(self.make_circle_cursor(self.canvas_label.pen.width(), self.last_colour))

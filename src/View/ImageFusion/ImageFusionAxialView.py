@@ -4,21 +4,27 @@ from src.View.ImageFusion.BaseViewerGUI import BaseFusionView
 from src.Model.PatientDictContainer import PatientDictContainer
 from src.Model.DicomUtils import update_color_overlay_for_fusion
 
+
 class ImageFusionAxialView(BaseFusionView):
-    def __init__(self, roi_color=None,
-                 iso_color=None,
-                 metadata_formatted=False,
-                 cut_line_color=None,
-                 vtk_engine=None,
-                 translation_menu=None):
+    def __init__(
+        self,
+        roi_color=None,
+        iso_color=None,
+        metadata_formatted=False,
+        cut_line_color=None,
+        vtk_engine=None,
+        translation_menu=None,
+    ):
         """
-        metadata_formatted: whether the metadata needs to be formatted 
+        metadata_formatted: whether the metadata needs to be formatted
         (only metadata in the four view need to be formatted)
         """
         self.orientation = None
-        self.slice_view = 'axial'
+        self.slice_view = "axial"
         self.metadata_formatted = metadata_formatted
-        super().__init__('axial', roi_color, iso_color, cut_line_color, vtk_engine=vtk_engine, translation_menu=translation_menu)
+        super().__init__(
+            "axial", roi_color, iso_color, cut_line_color, vtk_engine=vtk_engine, translation_menu=translation_menu
+        )
 
         # Init metadata widgets
         self.metadata_layout = QtWidgets.QVBoxLayout(self.view)
@@ -33,23 +39,17 @@ class ImageFusionAxialView(BaseFusionView):
         # Only call update_view after all labels are created
         self.update_view()
 
-
     def init_metadata(self):
         """
         Create and place metadata on the view widget.
         """
         # Position of the labels on the DICOM view.
-        self.label_image_id.setAlignment(
-            QtCore.Qt.AlignTop | QtCore.Qt.AlignTop)
-        self.label_image_pos.setAlignment(
-            QtCore.Qt.AlignTop | QtCore.Qt.AlignTop)
+        self.label_image_id.setAlignment(QtCore.Qt.AlignTop | QtCore.Qt.AlignTop)
+        self.label_image_pos.setAlignment(QtCore.Qt.AlignTop | QtCore.Qt.AlignTop)
         self.label_wl.setAlignment(QtCore.Qt.AlignRight | QtCore.Qt.AlignRight)
-        self.label_image_size.setAlignment(
-            QtCore.Qt.AlignBottom | QtCore.Qt.AlignBottom)
-        self.label_zoom.setAlignment(
-            QtCore.Qt.AlignBottom | QtCore.Qt.AlignBottom)
-        self.label_patient_pos.setAlignment(
-            QtCore.Qt.AlignRight | QtCore.Qt.AlignRight)
+        self.label_image_size.setAlignment(QtCore.Qt.AlignBottom | QtCore.Qt.AlignBottom)
+        self.label_zoom.setAlignment(QtCore.Qt.AlignBottom | QtCore.Qt.AlignBottom)
+        self.label_patient_pos.setAlignment(QtCore.Qt.AlignRight | QtCore.Qt.AlignRight)
 
         # Set all labels to white
         stylesheet = "QLabel { color : white; font-size: 10px;}"
@@ -58,16 +58,13 @@ class ImageFusionAxialView(BaseFusionView):
         # Create a widget to contain the two top-left labels
         top_left_widget = QtWidgets.QWidget()
         top_left = QtWidgets.QVBoxLayout(top_left_widget)
-        top_left.addWidget(self.label_image_id,
-                           QtCore.Qt.AlignTop | QtCore.Qt.AlignTop)
-        top_left.addWidget(self.label_image_pos,
-                           QtCore.Qt.AlignTop | QtCore.Qt.AlignTop)
+        top_left.addWidget(self.label_image_id, QtCore.Qt.AlignTop | QtCore.Qt.AlignTop)
+        top_left.addWidget(self.label_image_pos, QtCore.Qt.AlignTop | QtCore.Qt.AlignTop)
 
         # Create a widget to contain the top-right label
         top_right_widget = QtWidgets.QWidget()
         top_right = QtWidgets.QVBoxLayout(top_right_widget)
-        top_right.addWidget(
-            self.label_wl, QtCore.Qt.AlignTop | QtCore.Qt.AlignTop)
+        top_right.addWidget(self.label_wl, QtCore.Qt.AlignTop | QtCore.Qt.AlignTop)
 
         # Create a widget to contain the two top widgets
         top_widget = QtWidgets.QWidget()
@@ -80,24 +77,19 @@ class ImageFusionAxialView(BaseFusionView):
             top.setSpacing(0)
         else:
             top_widget.setFixedHeight(100)
-        top.addWidget(top_left_widget, QtCore.Qt.AlignLeft |
-                      QtCore.Qt.AlignLeft)
-        top.addWidget(top_right_widget, QtCore.Qt.AlignRight |
-                      QtCore.Qt.AlignRight)
+        top.addWidget(top_left_widget, QtCore.Qt.AlignLeft | QtCore.Qt.AlignLeft)
+        top.addWidget(top_right_widget, QtCore.Qt.AlignRight | QtCore.Qt.AlignRight)
 
         # Create a widget to contain the two bottom-left labels
         bottom_left_widget = QtWidgets.QWidget()
         bottom_left = QtWidgets.QVBoxLayout(bottom_left_widget)
-        bottom_left.addWidget(self.label_image_size,
-                              QtCore.Qt.AlignBottom | QtCore.Qt.AlignBottom)
-        bottom_left.addWidget(
-            self.label_zoom, QtCore.Qt.AlignBottom | QtCore.Qt.AlignBottom)
+        bottom_left.addWidget(self.label_image_size, QtCore.Qt.AlignBottom | QtCore.Qt.AlignBottom)
+        bottom_left.addWidget(self.label_zoom, QtCore.Qt.AlignBottom | QtCore.Qt.AlignBottom)
 
         # Create a widget to contain the bottom-right label
         bottom_right_widget = QtWidgets.QWidget()
         bottom_right = QtWidgets.QVBoxLayout(bottom_right_widget)
-        bottom_right.addWidget(self.label_patient_pos,
-                               QtCore.Qt.AlignBottom | QtCore.Qt.AlignBottom)
+        bottom_right.addWidget(self.label_patient_pos, QtCore.Qt.AlignBottom | QtCore.Qt.AlignBottom)
 
         # Create a widget to contain the two bottom widgets
         bottom_widget = QtWidgets.QWidget()
@@ -110,11 +102,9 @@ class ImageFusionAxialView(BaseFusionView):
             bottom.setSpacing(0)
         else:
             bottom_widget.setFixedHeight(100)
-        bottom.addWidget(bottom_left_widget,
-                         QtCore.Qt.AlignLeft | QtCore.Qt.AlignLeft)
-        bottom.addWidget(bottom_right_widget,
-                         QtCore.Qt.AlignRight | QtCore.Qt.AlignRight)
-        
+        bottom.addWidget(bottom_left_widget, QtCore.Qt.AlignLeft | QtCore.Qt.AlignLeft)
+        bottom.addWidget(bottom_right_widget, QtCore.Qt.AlignRight | QtCore.Qt.AlignRight)
+
         # Make the widgets transparent to mouse events
         top_left_widget.setAttribute(QtCore.Qt.WA_TransparentForMouseEvents, True)
         top_right_widget.setAttribute(QtCore.Qt.WA_TransparentForMouseEvents, True)
@@ -124,11 +114,9 @@ class ImageFusionAxialView(BaseFusionView):
         bottom_widget.setAttribute(QtCore.Qt.WA_TransparentForMouseEvents, True)
 
         # Add the bottom and top widgets to the view
-        self.metadata_layout.addWidget(
-            top_widget, QtCore.Qt.AlignTop | QtCore.Qt.AlignTop)
+        self.metadata_layout.addWidget(top_widget, QtCore.Qt.AlignTop | QtCore.Qt.AlignTop)
         self.metadata_layout.addStretch()
-        self.metadata_layout.addWidget(
-            bottom_widget, QtCore.Qt.AlignBottom | QtCore.Qt.AlignBottom)
+        self.metadata_layout.addWidget(bottom_widget, QtCore.Qt.AlignBottom | QtCore.Qt.AlignBottom)
 
     def format_metadata_labels(self, stylesheet):
         """
@@ -143,7 +131,7 @@ class ImageFusionAxialView(BaseFusionView):
 
     def format_metadata_margin(self):
         """
-        Update the margin of the metadata depending on the size of the 
+        Update the margin of the metadata depending on the size of the
         view and the scene.
         """
         if self.metadata_formatted:
@@ -168,7 +156,7 @@ class ImageFusionAxialView(BaseFusionView):
 
     def format_metadata(self, size: QtCore.QSize):
         """
-        Update the font size of the meta data's labels depending on the 
+        Update the font size of the meta data's labels depending on the
         StackedWidget's size.
         :param size: size of the StackedWidget used in the MainPage.
         """
@@ -179,11 +167,11 @@ class ImageFusionAxialView(BaseFusionView):
             else:
                 stylesheet = "QLabel { color : white; }"
             self.format_metadata_labels(stylesheet)
-        
+
     def update_view(self, zoom_change=False):
         """
         Update the view of the DICOM Image.
-        :param zoom_change: Boolean indicating whether the user wants 
+        :param zoom_change: Boolean indicating whether the user wants
         to change the zoom. False by default.
         """
         super().update_view(zoom_change)
@@ -214,27 +202,24 @@ class ImageFusionAxialView(BaseFusionView):
         self.format_metadata_margin()
 
         # Information to display
-        self.current_slice_number = dataset['InstanceNumber'].value
+        self.current_slice_number = dataset["InstanceNumber"].value
         total_slices = len(self.patient_dict_container.get("pixmaps_axial"))
-        row_img = dataset['Rows'].value
-        col_img = dataset['Columns'].value
+        row_img = dataset["Rows"].value
+        col_img = dataset["Columns"].value
         window = self.patient_dict_container.get("fusion_window")
         level = self.patient_dict_container.get("fusion_level")
-        slice_pos = dataset['SliceLocation'].value
+        slice_pos = dataset["SliceLocation"].value
 
-        if hasattr(dataset, 'PatientPosition'):
-            patient_pos = dataset['PatientPosition'].value
+        if hasattr(dataset, "PatientPosition"):
+            patient_pos = dataset["PatientPosition"].value
             self.label_patient_pos.setText(f"Patient Position: {str(patient_pos)}")
 
         # Update labels
-        self.label_image_id.setText(
-            f"Image: {str(self.current_slice_number)} / {total_slices}"
-        )
+        self.label_image_id.setText(f"Image: {str(self.current_slice_number)} / {total_slices}")
         self.label_image_pos.setText(f"Position: {str(slice_pos)} mm")
         self.label_wl.setText(f"W/L: {str(window)}/{str(level)}")
         self.label_image_size.setText(f"Image Size: {str(row_img)}x{str(col_img)}px")
-        self.label_zoom.setText(
-            "Zoom: " + "{:.2f}".format(self.zoom * 100) + "%")
+        self.label_zoom.setText("Zoom: " + "{:.2f}".format(self.zoom * 100) + "%")
 
     def roi_display(self):
         """
@@ -246,11 +231,10 @@ class ImageFusionAxialView(BaseFusionView):
         selected_rois = self.patient_dict_container.get("selected_rois")
         rois = self.patient_dict_container.get("rois")
         selected_rois_name = []
-        selected_rois_name.extend(rois[roi]['name'] for roi in selected_rois)
+        selected_rois_name.extend(rois[roi]["name"] for roi in selected_rois)
         for roi in selected_rois:
-            roi_name = rois[roi]['name']
-            polygons = self.patient_dict_container.get("dict_polygons_axial")[
-                roi_name][curr_slice]
+            roi_name = rois[roi]["name"]
+            polygons = self.patient_dict_container.get("dict_polygons_axial")[roi_name][curr_slice]
             super().draw_roi_polygons(roi, polygons)
 
     def on_window_level_changed(self, window, level):
@@ -265,6 +249,6 @@ class ImageFusionAxialView(BaseFusionView):
 
     def update_color_overlay(self):
         """
-                  Called when window/level changes; refreshes the displayed fusion colors.
-              """
+        Called when window/level changes; refreshes the displayed fusion colors.
+        """
         update_color_overlay_for_fusion(self)

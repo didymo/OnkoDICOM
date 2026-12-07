@@ -11,28 +11,17 @@ class BatchProcessISO2ROI(BatchProcess):
     This class handles batch processing for the ISO2ROI process.
     Inherits from the BatchProcess class.
     """
+
     # Allowed classes for ISO2ROI
     allowed_classes = {
         # CT Image
-        "1.2.840.10008.5.1.4.1.1.2": {
-            "name": "ct",
-            "sliceable": True
-        },
+        "1.2.840.10008.5.1.4.1.1.2": {"name": "ct", "sliceable": True},
         # RT Structure Set
-        "1.2.840.10008.5.1.4.1.1.481.3": {
-            "name": "rtss",
-            "sliceable": False
-        },
+        "1.2.840.10008.5.1.4.1.1.481.3": {"name": "rtss", "sliceable": False},
         # RT Dose
-        "1.2.840.10008.5.1.4.1.1.481.2": {
-            "name": "rtdose",
-            "sliceable": False
-        },
+        "1.2.840.10008.5.1.4.1.1.481.2": {"name": "rtdose", "sliceable": False},
         # RT Plan
-        "1.2.840.10008.5.1.4.1.1.481.5": {
-            "name": "rtplan",
-            "sliceable": False
-        }
+        "1.2.840.10008.5.1.4.1.1.481.5": {"name": "rtplan", "sliceable": False},
     }
 
     def __init__(self, progress_callback, interrupt_flag, patient_files):
@@ -45,13 +34,11 @@ class BatchProcessISO2ROI(BatchProcess):
         :param patient_files: List of patient files.
         """
         # Call the parent class
-        super(BatchProcessISO2ROI, self).__init__(progress_callback,
-                                                  interrupt_flag,
-                                                  patient_files)
+        super(BatchProcessISO2ROI, self).__init__(progress_callback, interrupt_flag, patient_files)
 
         # Set class variables
         self.patient_dict_container = PatientDictContainer()
-        self.required_classes = ('ct', 'rtdose', 'rtplan')
+        self.required_classes = ("ct", "rtdose", "rtplan")
         self.ready = self.load_images(patient_files, self.required_classes)
 
     def start(self):
@@ -87,8 +74,7 @@ class BatchProcessISO2ROI(BatchProcess):
 
         # Check if the dataset is complete
         self.progress_callback.emit(("Checking dataset...", 40))
-        dataset_complete = ImageLoading.is_dataset_dicom_rt(
-            self.patient_dict_container.dataset)
+        dataset_complete = ImageLoading.is_dataset_dicom_rt(self.patient_dict_container.dataset)
 
         # Create ISO2ROI object
         iso2roi = ISO2ROI()
@@ -111,8 +97,7 @@ class BatchProcessISO2ROI(BatchProcess):
                 self.create_new_rtstruct(self.progress_callback)
 
         # Get isodose levels to turn into ROIs
-        isodose_levels = \
-            iso2roi.get_iso_levels(data_path('batch_isodoseRoi.csv'))
+        isodose_levels = iso2roi.get_iso_levels(data_path("batch_isodoseRoi.csv"))
 
         # Stop loading
         if self.interrupt_flag.is_set():

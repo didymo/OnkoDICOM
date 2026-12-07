@@ -52,10 +52,10 @@ class DicomTree(object):
         for k in dic:
             v = dic[k]
             if isinstance(v, dict):
-                item = QtGui.QStandardItem(k + ':' + str(v))
+                item = QtGui.QStandardItem(k + ":" + str(v))
                 parent.appendRow(self.recurse_dic_to_item(v, item))
             else:
-                item = QtGui.QStandardItem(k + ': ' + str(v))
+                item = QtGui.QStandardItem(k + ": " + str(v))
                 parent.appendRow(item)
         return parent
 
@@ -69,9 +69,9 @@ class DicomTree(object):
             dic[data_element.name] = items
             i = 0
             for dataset_item in data_element:
-                items['item ' + str(i)] = self.dataset_to_dic(dataset_item)
+                items["item " + str(i)] = self.dataset_to_dic(dataset_item)
                 i += 1
-        elif data_element.name != 'Pixel Data':
+        elif data_element.name != "Pixel Data":
             dic[data_element.name] = data_element.value
         return dic
 
@@ -95,7 +95,7 @@ class DicomTree(object):
 
 
 def main():
-    filename = '../dicom_sample/ct.0.dcm'
+    filename = "../dicom_sample/ct.0.dcm"
     dicomTree = DicomTree(filename)
     dicomTree.show_tree()
 

@@ -59,11 +59,12 @@ class TestDICOMTreeTab:
     """
     Class to set up the OnkoDICOM main window for testing the structures tab.
     """
+
     __test__ = False
 
     def __init__(self):
         # Load test DICOM files and set path variable
-        path = Path.cwd().joinpath('test', 'testdata')
+        path = Path.cwd().joinpath("test", "testdata")
         files = get_dicom_files(path)  # list of DICOM test files
         file_path = os.path.dirname(os.path.commonprefix(files))
         read_data_dict, file_names_dict = ImageLoading.get_datasets(files)
@@ -71,20 +72,18 @@ class TestDICOMTreeTab:
         # Create patient dict container object
         patient_dict_container = PatientDictContainer()
         patient_dict_container.clear()
-        patient_dict_container.set_initial_values(
-            file_path, read_data_dict, file_names_dict)
+        patient_dict_container.set_initial_values(file_path, read_data_dict, file_names_dict)
 
         # Set additional attributes in patient dict container
         # This prevents crashes
         if "rtss" in file_names_dict:
-            dataset_rtss = dcmread(file_names_dict['rtss'])
+            dataset_rtss = dcmread(file_names_dict["rtss"])
             self.rois = ImageLoading.get_roi_info(dataset_rtss)
             patient_dict_container.set("rois", self.rois)
 
         # Open the main window
         self.main_window = MainWindow()
-        self.main_window.right_panel.setCurrentWidget(
-            self.main_window.dicom_tree)
+        self.main_window.right_panel.setCurrentWidget(self.main_window.dicom_tree)
         self.dicom_tree = self.main_window.dicom_tree
 
 
@@ -107,7 +106,8 @@ def test_file_components(test_obj):
 
     # Test initial values are correct and initial tree is clear
     file_count = len(test_obj.dicom_tree.special_files) + len(
-        test_obj.main_window.dicom_tree.patient_dict_container.get("pixmaps_axial"))
+        test_obj.main_window.dicom_tree.patient_dict_container.get("pixmaps_axial")
+    )
     assert test_obj.dicom_tree.model_tree.rowCount() == 0
     assert test_obj.dicom_tree.selector.currentIndex() == 0
     current_text = test_obj.dicom_tree.selector.currentText()
@@ -118,7 +118,6 @@ def test_file_components(test_obj):
 
     # Loop through each file
     for i in range(1, file_count):
-
         # Set program to next file
         test_obj.dicom_tree.selector.setCurrentIndex(i)
         test_obj.dicom_tree.item_selected(i)
@@ -134,18 +133,15 @@ def test_file_components(test_obj):
             assert current_text == text
 
         elif test_obj.dicom_tree.special_files[i - 1] == "rtss":
-            dict_tree = test_obj.dicom_tree.patient_dict_container.get(
-                "dict_dicom_tree_rtss")
+            dict_tree = test_obj.dicom_tree.patient_dict_container.get("dict_dicom_tree_rtss")
             assert current_text == "RT Structure Set"
 
         elif test_obj.dicom_tree.special_files[i - 1] == "rtdose":
-            dict_tree = test_obj.dicom_tree.patient_dict_container.get(
-                "dict_dicom_tree_rtdose")
+            dict_tree = test_obj.dicom_tree.patient_dict_container.get("dict_dicom_tree_rtdose")
             assert current_text == "RT Dose"
 
         elif test_obj.dicom_tree.special_files[i - 1] == "rtplan":
-            dict_tree = test_obj.dicom_tree.patient_dict_container.get(
-                "dict_dicom_tree_rtplan")
+            dict_tree = test_obj.dicom_tree.patient_dict_container.get("dict_dicom_tree_rtplan")
             assert current_text == "RT Plan"
 
         else:

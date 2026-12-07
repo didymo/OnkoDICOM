@@ -11,6 +11,7 @@ from pydicom.tag import Tag
 from pydicom.uid import ImplicitVRLittleEndian
 from src import dicom_constants
 
+
 def generate_dicom_sr(file_path, img_ds, data, series_description):
     """
     Generates DICOM Structured Report files for the given file path.
@@ -28,15 +29,14 @@ def generate_dicom_sr(file_path, img_ds, data, series_description):
     # Create file meta
     file_meta = FileMetaDataset()
     file_meta.FileMetaInformationGroupLength = 238
-    file_meta.FileMetaInformationVersion = b'\x00\x01'
+    file_meta.FileMetaInformationVersion = b"\x00\x01"
     file_meta.MediaStorageSOPClassUID = dicom_constants.COMPREHENSIVE_SR
     file_meta.MediaStorageSOPInstanceUID = pydicom.uid.generate_uid()
     file_meta.TransferSyntaxUID = ImplicitVRLittleEndian
     validate_file_meta(file_meta)
 
     # Create dataset
-    dicom_sr = pydicom.dataset.FileDataset(file_path, {}, preamble=b"\0" * 128,
-                                        file_meta=file_meta)
+    dicom_sr = pydicom.dataset.FileDataset(file_path, {}, preamble=b"\0" * 128, file_meta=file_meta)
 
     # Get current date and time
     now = datetime.datetime.now()
@@ -44,26 +44,27 @@ def generate_dicom_sr(file_path, img_ds, data, series_description):
     dicom_time = now.strftime("%H%M")
 
     # List of tags to copy from CT/MR image
-    top_level_tags_to_copy: list = [Tag("PatientName"),
-                                    Tag("PatientID"),
-                                    Tag("PatientBirthDate"),
-                                    Tag("PatientSex"),
-                                    Tag("StudyDate"),
-                                    Tag("StudyTime"),
-                                    Tag("ReferringPhysicianName"),
-                                    Tag("StudyDescription"),
-                                    Tag("StudyInstanceUID"),
-                                    Tag("StudyID"),
-                                    Tag("RequestingService"),
-                                    Tag("PatientAge"),
-                                    Tag("PatientSize"),
-                                    Tag("PatientWeight"),
-                                    Tag("MedicalAlerts"),
-                                    Tag("Allergies"),
-                                    Tag("PregnancyStatus"),
-                                    Tag("InstitutionName"),
-                                    Tag("InstitutionAddress")
-                                    ]
+    top_level_tags_to_copy: list = [
+        Tag("PatientName"),
+        Tag("PatientID"),
+        Tag("PatientBirthDate"),
+        Tag("PatientSex"),
+        Tag("StudyDate"),
+        Tag("StudyTime"),
+        Tag("ReferringPhysicianName"),
+        Tag("StudyDescription"),
+        Tag("StudyInstanceUID"),
+        Tag("StudyID"),
+        Tag("RequestingService"),
+        Tag("PatientAge"),
+        Tag("PatientSize"),
+        Tag("PatientWeight"),
+        Tag("MedicalAlerts"),
+        Tag("Allergies"),
+        Tag("PregnancyStatus"),
+        Tag("InstitutionName"),
+        Tag("InstitutionAddress"),
+    ]
 
     # Copy tags from CT/MR image
     for tag in top_level_tags_to_copy:
@@ -79,8 +80,7 @@ def generate_dicom_sr(file_path, img_ds, data, series_description):
     dicom_sr.SeriesDescription = series_description
     # Can be empty
     referenced_performed_procedure_step_sequence = Sequence()
-    dicom_sr.ReferencedPerformedProcedureStepSequence = \
-        referenced_performed_procedure_step_sequence
+    dicom_sr.ReferencedPerformedProcedureStepSequence = referenced_performed_procedure_step_sequence
     dicom_sr.SeriesInstanceUID = pydicom.uid.generate_uid()
     dicom_sr.SeriesNumber = 1
 
@@ -107,8 +107,8 @@ def generate_dicom_sr(file_path, img_ds, data, series_description):
 
     # == SR Document Content Module
     referenced_sop_sequence = Sequence([Dataset()])
-    referenced_sop_sequence[0].ReferencedSOPClassUID = ''
-    referenced_sop_sequence[0].ReferencedSOPInstanceUID = ''
+    referenced_sop_sequence[0].ReferencedSOPClassUID = ""
+    referenced_sop_sequence[0].ReferencedSOPInstanceUID = ""
 
     dicom_sr.ReferencedSOPSequence = referenced_sop_sequence
     dicom_sr.ValueType = "CONTAINER"
@@ -123,13 +123,13 @@ def generate_dicom_sr(file_path, img_ds, data, series_description):
 
     # == Content Sequence
     content_sequence = Sequence([Dataset()])
-    content_sequence[0].RelationshipType = 'CONTAINS'
-    content_sequence[0].ValueType = 'TEXT'
+    content_sequence[0].RelationshipType = "CONTAINS"
+    content_sequence[0].ValueType = "TEXT"
 
     concept_name_code_sequence = Sequence([Dataset()])
-    concept_name_code_sequence[0].CodeValue = ''
-    concept_name_code_sequence[0].CodingSchemeDesignator = ''
-    concept_name_code_sequence[0].CodeMeaning = ''
+    concept_name_code_sequence[0].CodeValue = ""
+    concept_name_code_sequence[0].CodingSchemeDesignator = ""
+    concept_name_code_sequence[0].CodeMeaning = ""
     content_sequence[0].ConceptNameCodeSequence = concept_name_code_sequence
 
     content_sequence[0].TextValue = data
@@ -139,6 +139,5 @@ def generate_dicom_sr(file_path, img_ds, data, series_description):
     # == SOP Common Module
     dicom_sr.SOPClassUID = dicom_constants.COMPREHENSIVE_SR
     dicom_sr.SOPInstanceUID = file_meta.MediaStorageSOPInstanceUID
-
 
     return dicom_sr

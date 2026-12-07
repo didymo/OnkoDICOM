@@ -1,4 +1,3 @@
-
 from PySide6 import QtCore, QtWidgets, QtGui
 from PySide6.QtWidgets import QMessageBox
 
@@ -33,14 +32,14 @@ class FirstTimeWelcomeWindow(QtWidgets.QMainWindow, UIFirstTimeWelcomeWindow):
 
     def update_new_directory(self, new_directory):
         """
-            Function to update the default directory
+        Function to update the default directory
         """
         self.update_directory.emit(new_directory)
         self.go_open_patient_window()
 
     def go_open_patient_window(self):
         """
-            Function to progress to the OpenPatientWindow
+        Function to progress to the OpenPatientWindow
         """
         self.go_next_window.emit()
 
@@ -87,7 +86,7 @@ class OpenPatientWindow(QtWidgets.QMainWindow, UIOpenPatientWindow):
 
     def open_patient(self, progress_window):
         self.go_next_window.emit(progress_window)
-        
+
     def open_previous_window(self):
         """
         Function to go back to WelcomeWindow
@@ -114,7 +113,7 @@ class ImageFusionWindow(QtWidgets.QMainWindow, UIImageFusionWindow):
         patient = patient_dict_container.get("basic_info")
 
         # Compare local patient with previous instance of ImageFusion
-        if self.patient_id != patient['id']:
+        if self.patient_id != patient["id"]:
             self.update_patient()
 
     def open_patient(self, progress_window):
@@ -161,10 +160,8 @@ class MainWindow(QtWidgets.QMainWindow, UIMainWindow):
         QtWidgets.QMainWindow.__init__(self)
         create_initial_model()
         self.setup_ui(self)
-        self.action_handler.action_open.triggered.connect(
-            self.open_new_patient)
-        self.action_handler.action_image_fusion.triggered.connect(
-            self.open_image_fusion)
+        self.action_handler.action_open.triggered.connect(self.open_new_patient)
+        self.action_handler.action_image_fusion.triggered.connect(self.open_image_fusion)
         self.pyradi_trigger.connect(self.pyradiomics_handler)
         self.pet_ct_tab.load_pt_ct_signal.connect(self.initialise_pt_ct)
 
@@ -174,11 +171,9 @@ class MainWindow(QtWidgets.QMainWindow, UIMainWindow):
         self.setup_actions()
         self.add_on_options_controller.update_ui()
 
-        self.action_handler.action_open.triggered.connect(
-            self.open_new_patient)
+        self.action_handler.action_open.triggered.connect(self.open_new_patient)
 
-        self.action_handler.action_image_fusion.triggered.connect(
-            self.open_image_fusion)
+        self.action_handler.action_image_fusion.triggered.connect(self.open_image_fusion)
 
         self.pet_ct_tab.load_pt_ct_signal.connect(self.initialise_pt_ct)
 
@@ -196,10 +191,11 @@ class MainWindow(QtWidgets.QMainWindow, UIMainWindow):
         Function to handle the Open patient button being clicked
         """
         confirmation_dialog = QMessageBox.information(
-            self, 'Open new patient?',
-            'Opening a new patient will close the currently opened patient. '
-            'Would you like to continue?',
-            QMessageBox.Yes | QMessageBox.No)
+            self,
+            "Open new patient?",
+            "Opening a new patient will close the currently opened patient. Would you like to continue?",
+            QMessageBox.Yes | QMessageBox.No,
+        )
 
         if confirmation_dialog == QMessageBox.Yes:
             self.open_patient_window.emit()
@@ -217,14 +213,16 @@ class MainWindow(QtWidgets.QMainWindow, UIMainWindow):
         Sends signal to initiate pyradiomics analysis
         """
         if Plastimatch.executable() is not None:
-            if hashed_path == '':
+            if hashed_path == "":
                 confirm_pyradi = QMessageBox.information(
-                    self, "Confirmation",
+                    self,
+                    "Confirmation",
                     "Are you sure you want to perform pyradiomics? Once "
                     "started the process cannot be terminated until it "
                     "finishes.",
                     QMessageBox.Yes,
-                    QMessageBox.No)
+                    QMessageBox.No,
+                )
                 if confirm_pyradi == QMessageBox.Yes:
                     self.run_pyradiomics.emit(path, filepaths, hashed_path)
                 if confirm_pyradi == QMessageBox.No:
@@ -233,12 +231,14 @@ class MainWindow(QtWidgets.QMainWindow, UIMainWindow):
                 self.run_pyradiomics.emit(path, filepaths, hashed_path)
         else:
             exe_not_found = QMessageBox.information(
-                self, "Error",
+                self,
+                "Error",
                 "Plastimatch not installed. Please install Plastimatch "
                 "(https://sourceforge.net/projects/plastimatch/) to carry out "
                 "pyradiomics analysis. If using Windows, please ensure that "
                 "your system's PATH variable inlcudes the directory where "
-                "Plastimatch's executable is installed.")
+                "Plastimatch's executable is installed.",
+            )
 
     def cleanup(self):
         patient_dict_container = PatientDictContainer()
@@ -278,14 +278,13 @@ class MainWindow(QtWidgets.QMainWindow, UIMainWindow):
 
     def closeEvent(self, event: QtGui.QCloseEvent) -> None:
         patient_dict_container = PatientDictContainer()
-        if patient_dict_container.get("rtss_modified") \
-                and hasattr(self, "structures_tab"):
+        if patient_dict_container.get("rtss_modified") and hasattr(self, "structures_tab"):
             confirmation_dialog = QMessageBox.information(
                 self,
-                'Close without saving?',
-                'The RTSTRUCT file has been modified. Would you like to save '
-                'before exiting the program?',
-                QMessageBox.Save | QMessageBox.Discard | QMessageBox.Cancel)
+                "Close without saving?",
+                "The RTSTRUCT file has been modified. Would you like to save before exiting the program?",
+                QMessageBox.Save | QMessageBox.Discard | QMessageBox.Cancel,
+            )
 
             if confirmation_dialog == QMessageBox.Save:
                 self.structures_tab.save_new_rtss_to_fixed_image_set()
@@ -308,7 +307,7 @@ class BatchWindow(QtWidgets.QWidget, UIBatchProcessingWindow):
         QtWidgets.QWidget.__init__(self)
         self.setup_ui(self)
         self.back_button.clicked.connect(self.open_previous_window)
-        
+
     def open_previous_window(self):
         """
         Function to go back to WelcomeWindow
@@ -325,18 +324,13 @@ class PyradiProgressBar(QtWidgets.QWidget):
         self.w = QtWidgets.QWidget()
         self.setWindowTitle("Running Pyradiomics")
         self.setWindowFlags(
-            QtCore.Qt.Window
-            | QtCore.Qt.CustomizeWindowHint
-            | QtCore.Qt.WindowTitleHint
-            | QtCore.Qt.WindowMinimizeButtonHint
+            QtCore.Qt.Window | QtCore.Qt.CustomizeWindowHint | QtCore.Qt.WindowTitleHint | QtCore.Qt.WindowMinimizeButtonHint
         )
         qt_rectangle = self.w.frameGeometry()
-        center_point = QtGui.QScreen.availableGeometry(
-            QtWidgets.QApplication.primaryScreen()).center()
+        center_point = QtGui.QScreen.availableGeometry(QtWidgets.QApplication.primaryScreen()).center()
         qt_rectangle.moveCenter(center_point)
         self.w.move(qt_rectangle.topLeft())
-        self.setWindowIcon(QtGui.QIcon(
-            resource_path("res/images/btn-icons/onkodicom_icon.png")))
+        self.setWindowIcon(QtGui.QIcon(resource_path("res/images/btn-icons/onkodicom_icon.png")))
 
         self.setGeometry(300, 300, 460, 100)
         self.label = QtWidgets.QLabel(self)
@@ -383,7 +377,5 @@ class PyradiProgressBar(QtWidgets.QWidget):
         # progress bar. Text at 100 is what the task has to say instead of
         # success (#37: nothing to calculate).
         if value == 100:
-            completion = QMessageBox.information(
-                self, "Complete", text or "Task has been completed successfully"
-            )
+            completion = QMessageBox.information(self, "Complete", text or "Task has been completed successfully")
             self.progress_complete.emit()

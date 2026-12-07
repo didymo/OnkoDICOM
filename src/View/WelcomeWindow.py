@@ -3,11 +3,12 @@ from src.Controller.PathHandler import resource_path
 
 
 class UIWelcomeWindow(object):
-
     # the ui constructor function
     def setup_ui(self, welcome_window_instance):
         window_icon = QtGui.QIcon()
-        window_icon.addPixmap(QtGui.QPixmap(resource_path("res/images/icon.ico")), QtGui.QIcon.Normal, QtGui.QIcon.Off) # adding icon
+        window_icon.addPixmap(
+            QtGui.QPixmap(resource_path("res/images/icon.ico")), QtGui.QIcon.Normal, QtGui.QIcon.Off
+        )  # adding icon
         welcome_window_instance.setObjectName("WelcomeWindowInstance")
         welcome_window_instance.setWindowIcon(window_icon)
         welcome_window_instance.setFixedSize(840, 530)
@@ -54,10 +55,8 @@ class UIWelcomeWindow(object):
         # Button to start batch processing
         self.open_batch_button = QtWidgets.QPushButton()
         self.open_batch_button.setObjectName("OpenBatchProcessingButton")
-        self.open_batch_button.setCursor(
-            QtGui.QCursor(QtCore.Qt.PointingHandCursor))
-        self.open_batch_button.setSizePolicy(
-            QtWidgets.QSizePolicy(QSizePolicy.Minimum, QSizePolicy.Minimum))
+        self.open_batch_button.setCursor(QtGui.QCursor(QtCore.Qt.PointingHandCursor))
+        self.open_batch_button.setSizePolicy(QtWidgets.QSizePolicy(QSizePolicy.Minimum, QSizePolicy.Minimum))
         self.open_batch_button.resize(480, 261)
 
         # Setup button layout - empty QLabels to align buttons nicely
@@ -84,8 +83,11 @@ class UIWelcomeWindow(object):
         _translate = QtCore.QCoreApplication.translate
         welcome_window_instance.setWindowTitle(_translate("WelcomeWindowInstance", "OnkoDICOM"))
         self.welcome_window_label.setText(_translate("WelcomeWindowInstance", "Welcome to OnkoDICOM!"))
-        self.welcome_window_slogan.setText(_translate("WelcomeWindowInstance",
-                                        "OnkoDICOM - the solution for producing data for analysis from your oncology plans and scans."))
+        self.welcome_window_slogan.setText(
+            _translate(
+                "WelcomeWindowInstance",
+                "OnkoDICOM - the solution for producing data for analysis from your oncology plans and scans.",
+            )
+        )
         self.open_patient_button.setText(_translate("WelcomeWindowInstance", "Individual Patient Curation"))
-        self.open_batch_button.setText(_translate("WelcomeWindowInstance",
-                                                  "Batch Processing"))
+        self.open_batch_button.setText(_translate("WelcomeWindowInstance", "Batch Processing"))

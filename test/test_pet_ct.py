@@ -43,11 +43,12 @@ class TestPETCT:
     """
     Class to set up the OnkoDICOM main window for testing the structures tab.
     """
+
     __test__ = False
 
     def __init__(self):
         # Load test DICOM files and set path variable
-        path = Path.cwd().joinpath('test', 'testdata')
+        path = Path.cwd().joinpath("test", "testdata")
         files = get_dicom_files(path)  # list of DICOM test files
         file_path = os.path.dirname(os.path.commonprefix(files))
         read_data_dict, file_names_dict = ImageLoading.get_datasets(files)
@@ -55,20 +56,18 @@ class TestPETCT:
         # Create patient dict container object
         patient_dict_container = PatientDictContainer()
         patient_dict_container.clear()
-        patient_dict_container.set_initial_values(
-            file_path, read_data_dict, file_names_dict)
+        patient_dict_container.set_initial_values(file_path, read_data_dict, file_names_dict)
 
         # Set additional attributes in patient dict container
         # This prevents crashes
         if "rtss" in file_names_dict:
-            dataset_rtss = dcmread(file_names_dict['rtss'])
+            dataset_rtss = dcmread(file_names_dict["rtss"])
             self.rois = ImageLoading.get_roi_info(dataset_rtss)
             patient_dict_container.set("rois", self.rois)
 
         # Open the main window
         self.main_window = MainWindow()
-        self.main_window.right_panel.setCurrentWidget(
-            self.main_window.pet_ct_tab)
+        self.main_window.right_panel.setCurrentWidget(self.main_window.pet_ct_tab)
         self.pet_ct = self.main_window.pet_ct_tab
 
 
@@ -103,18 +102,20 @@ def test_color_image():
     # Check values map to their mirrored values
     for i in range(DEFAULT_WINDOW_SIZE):
         for j in range(DEFAULT_WINDOW_SIZE):
-            assert color_1.pixel(i, j) \
-                   == color_2.pixel(
-                       DEFAULT_WINDOW_SIZE-i-1, DEFAULT_WINDOW_SIZE-j-1)
+            assert color_1.pixel(i, j) == color_2.pixel(DEFAULT_WINDOW_SIZE - i - 1, DEFAULT_WINDOW_SIZE - j - 1)
 
     # Test end values are black and white
     for k in range(DEFAULT_WINDOW_SIZE):
-        assert QColor(color_1.pixel(0, k)).getRgb() \
-               == QColor(color_2.pixel(DEFAULT_WINDOW_SIZE-1, k)).getRgb() \
-               == (0, 0, 0, 255)
-        assert QColor(color_1.pixel(DEFAULT_WINDOW_SIZE-1, k)).getRgb() \
-               == QColor(color_2.pixel(0, k)).getRgb() \
-               == (255, 255, 255, 255)
+        assert (
+            QColor(color_1.pixel(0, k)).getRgb()
+            == QColor(color_2.pixel(DEFAULT_WINDOW_SIZE - 1, k)).getRgb()
+            == (0, 0, 0, 255)
+        )
+        assert (
+            QColor(color_1.pixel(DEFAULT_WINDOW_SIZE - 1, k)).getRgb()
+            == QColor(color_2.pixel(0, k)).getRgb()
+            == (255, 255, 255, 255)
+        )
 
 
 def grey_image(flipped):

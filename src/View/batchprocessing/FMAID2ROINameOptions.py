@@ -11,7 +11,7 @@ class FMAID2ROINameOptions(QtWidgets.QWidget):
         Initialise the class
         """
         QtWidgets.QWidget.__init__(self)
-        
+
         # Create the main layout
         self.main_layout = QtWidgets.QVBoxLayout()
 

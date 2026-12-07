@@ -16,9 +16,7 @@ class Pyrad2PyradSROptions(QtWidgets.QWidget):
         # Create the main layout
         self.main_layout = QtWidgets.QVBoxLayout()
 
-        label = QtWidgets.QLabel("The resulting Pyrad-SR files will be "
-                                 "located within the individual patient "
-                                 "directories.")
+        label = QtWidgets.QLabel("The resulting Pyrad-SR files will be located within the individual patient directories.")
 
         label.setStyleSheet(StyleSheetReader().get_stylesheet())
 

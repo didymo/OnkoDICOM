@@ -35,11 +35,12 @@ def find_DICOM_files(file_path):
 
 class TestOneViewAndFourViewsHandling:
     """Class to set up the OnkoDICOM main window for testing the structures tab."""
+
     __test__ = False
 
     def __init__(self):
         # Load test DICOM files
-        desired_path = Path.cwd().joinpath('test', 'testdata')
+        desired_path = Path.cwd().joinpath("test", "testdata")
         selected_files = find_DICOM_files(desired_path)  # list of DICOM test files
         file_path = os.path.dirname(os.path.commonprefix(selected_files))  # file path of DICOM files
         read_data_dict, file_names_dict = ImageLoading.get_datasets(selected_files)
@@ -51,7 +52,7 @@ class TestOneViewAndFourViewsHandling:
 
         # Set additional attributes in patient dict container (otherwise program will crash and test will fail)
         if "rtss" in file_names_dict:
-            dataset_rtss = dcmread(file_names_dict['rtss'])
+            dataset_rtss = dcmread(file_names_dict["rtss"])
             self.rois = ImageLoading.get_roi_info(dataset_rtss)
             dict_raw_contour_data, dict_numpoints = ImageLoading.get_raw_contour_data(dataset_rtss)
             dict_pixluts = ImageLoading.get_pixluts(read_data_dict)
@@ -63,6 +64,7 @@ class TestOneViewAndFourViewsHandling:
 
         # Open the main window
         self.main_window = MainWindow()
+
 
 @pytest.fixture(scope="module")
 def test_object():
@@ -82,11 +84,11 @@ def test_one_view_zoom(qtbot, test_object, init_config):
     test_object.main_window.show()
     test_object.main_window.action_handler.action_one_view.trigger()
     initial_zoom = test_object.main_window.dicom_single_view.zoom
-    assert (initial_zoom == INITIAL_ONE_VIEW_ZOOM)
+    assert initial_zoom == INITIAL_ONE_VIEW_ZOOM
     test_object.main_window.action_handler.action_zoom_in.trigger()
-    assert (test_object.main_window.dicom_single_view.zoom == 1.05 * initial_zoom)
+    assert test_object.main_window.dicom_single_view.zoom == 1.05 * initial_zoom
     test_object.main_window.action_handler.action_zoom_out.trigger()
-    assert (test_object.main_window.dicom_single_view.zoom == initial_zoom)
+    assert test_object.main_window.dicom_single_view.zoom == initial_zoom
 
 
 def test_four_view_handling(qtbot, test_object, init_config):
@@ -97,12 +99,12 @@ def test_four_view_handling(qtbot, test_object, init_config):
     assert isinstance(test_object.main_window.dicom_coronal_view, DicomView) is True
     assert isinstance(test_object.main_window.dicom_four_views_slider_layout, QGridLayout) is True
     assert test_object.main_window.dicom_view.currentWidget() == test_object.main_window.dicom_four_views_slider
-    assert test_object.main_window.dicom_axial_view.pos().x(), test_object.main_window.dicom_axial_view.pos().y() == (
-        0, 0)
-    assert test_object.main_window.dicom_sagittal_view.pos().x(), \
-        test_object.main_window.dicom_sagittal_view.pos().y() == (0, 1)
-    assert test_object.main_window.dicom_coronal_view.pos().x(), \
-        test_object.main_window.dicom_coronal_view.pos().y() == (1, 0)
+    assert test_object.main_window.dicom_axial_view.pos().x(), test_object.main_window.dicom_axial_view.pos().y() == (0, 0)
+    assert test_object.main_window.dicom_sagittal_view.pos().x(), test_object.main_window.dicom_sagittal_view.pos().y() == (
+        0,
+        1,
+    )
+    assert test_object.main_window.dicom_coronal_view.pos().x(), test_object.main_window.dicom_coronal_view.pos().y() == (1, 0)
 
 
 def test_four_view_zoom(qtbot, test_object, init_config):
@@ -113,19 +115,19 @@ def test_four_view_zoom(qtbot, test_object, init_config):
     initial_coronal_zoom = test_object.main_window.dicom_coronal_view.zoom
     initial_sagittal_zoom = test_object.main_window.dicom_sagittal_view.zoom
 
-    assert (initial_coronal_zoom == INITIAL_FOUR_VIEW_ZOOM)
-    assert (initial_sagittal_zoom == INITIAL_FOUR_VIEW_ZOOM)
-    assert (initial_axial_zoom == INITIAL_FOUR_VIEW_ZOOM)
+    assert initial_coronal_zoom == INITIAL_FOUR_VIEW_ZOOM
+    assert initial_sagittal_zoom == INITIAL_FOUR_VIEW_ZOOM
+    assert initial_axial_zoom == INITIAL_FOUR_VIEW_ZOOM
 
     test_object.main_window.action_handler.action_zoom_in.trigger()
-    assert (test_object.main_window.dicom_axial_view.zoom == initial_axial_zoom * 1.05)
-    assert (test_object.main_window.dicom_coronal_view.zoom == initial_coronal_zoom * 1.05)
-    assert (test_object.main_window.dicom_sagittal_view.zoom == initial_sagittal_zoom * 1.05)
+    assert test_object.main_window.dicom_axial_view.zoom == initial_axial_zoom * 1.05
+    assert test_object.main_window.dicom_coronal_view.zoom == initial_coronal_zoom * 1.05
+    assert test_object.main_window.dicom_sagittal_view.zoom == initial_sagittal_zoom * 1.05
 
     test_object.main_window.action_handler.action_zoom_out.trigger()
-    assert (test_object.main_window.dicom_axial_view.zoom == initial_axial_zoom)
-    assert (test_object.main_window.dicom_coronal_view.zoom == initial_coronal_zoom)
-    assert (test_object.main_window.dicom_sagittal_view.zoom == initial_sagittal_zoom)
+    assert test_object.main_window.dicom_axial_view.zoom == initial_axial_zoom
+    assert test_object.main_window.dicom_coronal_view.zoom == initial_coronal_zoom
+    assert test_object.main_window.dicom_sagittal_view.zoom == initial_sagittal_zoom
 
 
 def test_one_view_roi(qtbot, test_object, init_config):
@@ -138,5 +140,7 @@ def test_one_view_roi(qtbot, test_object, init_config):
     assert isinstance(test_object.main_window.dicom_single_view.scene.items()[0], QGraphicsPathItem)
 
     # Check if ROI color is correct
-    assert test_object.main_window.dicom_single_view.scene.items()[0].brush().color() == \
-           test_object.main_window.structures_tab.color_dict[fifth_roi_id]
+    assert (
+        test_object.main_window.dicom_single_view.scene.items()[0].brush().color()
+        == test_object.main_window.structures_tab.color_dict[fifth_roi_id]
+    )

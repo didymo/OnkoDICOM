@@ -24,21 +24,15 @@ class MLTestResultsWindow(QtWidgets.QDialog):
         self.setFixedSize(450, 450)
         self.setWindowTitle("Machine Learning Model Test Results")
         window_icon = QtGui.QIcon()
-        window_icon.addPixmap(
-            QtGui.QPixmap(resource_path("res/images/icon.ico")),
-            QtGui.QIcon.Normal, QtGui.QIcon.Off)
+        window_icon.addPixmap(QtGui.QPixmap(resource_path("res/images/icon.ico")), QtGui.QIcon.Normal, QtGui.QIcon.Off)
         self.setWindowIcon(window_icon)
 
         # Create widgets
         self.summary_label = QtWidgets.QLabel()
         self.summary_label.setWordWrap(True)
         self.scroll_area = QtWidgets.QScrollArea()
-        self.save_ml_predicted_txt = QtWidgets.QPushButton(
-            "Save Txt file with above information"
-            )
-        self.save_ml_predicted_csv = QtWidgets.QPushButton(
-            "Save CSV with predicted values"
-            )
+        self.save_ml_predicted_txt = QtWidgets.QPushButton("Save Txt file with above information")
+        self.save_ml_predicted_csv = QtWidgets.QPushButton("Save CSV with predicted values")
 
         # # Get stylesheet
         stylesheet = StyleSheetReader()
@@ -53,10 +47,8 @@ class MLTestResultsWindow(QtWidgets.QDialog):
         self.summary_label.setWordWrap(True)
 
         # Set scroll area properties
-        self.scroll_area.setVerticalScrollBarPolicy(
-            QtCore.Qt.ScrollBarAsNeeded)
-        self.scroll_area.setHorizontalScrollBarPolicy(
-            QtCore.Qt.ScrollBarAlwaysOff)
+        self.scroll_area.setVerticalScrollBarPolicy(QtCore.Qt.ScrollBarAsNeeded)
+        self.scroll_area.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarAlwaysOff)
         self.scroll_area.setWidgetResizable(True)
         self.scroll_area.setWidget(self.summary_label)
 
@@ -68,12 +60,8 @@ class MLTestResultsWindow(QtWidgets.QDialog):
         self.layout.addWidget(self.save_ml_predicted_csv)
 
         # Connect button to functions
-        self.save_ml_predicted_txt.clicked.connect(
-            self.save_ml_txt_with_predicted_values_clicked
-            )
-        self.save_ml_predicted_csv.clicked.connect(
-            self.save_ml_csv_with_predicted_values_clicked
-            )
+        self.save_ml_predicted_txt.clicked.connect(self.save_ml_txt_with_predicted_values_clicked)
+        self.save_ml_predicted_csv.clicked.connect(self.save_ml_csv_with_predicted_values_clicked)
 
         # Set layout of window
         self.setLayout(self.layout)
@@ -98,31 +86,20 @@ class MLTestResultsWindow(QtWidgets.QDialog):
         Saves a csv including the predicted values.
         """
         file_path = QtWidgets.QFileDialog.getExistingDirectory(
-            self,
-            "Open Directory",
-            "",
-            QtWidgets.QFileDialog.ShowDirsOnly
-            | QtWidgets.QFileDialog.DontResolveSymlinks
-            )
+            self, "Open Directory", "", QtWidgets.QFileDialog.ShowDirsOnly | QtWidgets.QFileDialog.DontResolveSymlinks
+        )
         if file_path:
-            self.ml_tester.save_into_csv(f'{file_path}/')
+            self.ml_tester.save_into_csv(f"{file_path}/")
 
     def save_ml_txt_with_predicted_values_clicked(self):
         """
         Saves a text file with the results_string.
         """
         file_path = QtWidgets.QFileDialog.getExistingDirectory(
-            self,
-            "Open Directory",
-            "",
-            QtWidgets.QFileDialog.ShowDirsOnly
-            | QtWidgets.QFileDialog.DontResolveSymlinks
-            )
+            self, "Open Directory", "", QtWidgets.QFileDialog.ShowDirsOnly | QtWidgets.QFileDialog.DontResolveSymlinks
+        )
         if file_path:
-            with open(
-                    f"{file_path}/Prediction_summary_"
-                    f"{self.create_timestamp()}.txt",
-                    "w") as output_file:
+            with open(f"{file_path}/Prediction_summary_{self.create_timestamp()}.txt", "w") as output_file:
                 output_file.write(self.summary_label.text())
 
     def create_timestamp(self):

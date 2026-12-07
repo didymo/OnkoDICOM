@@ -9,6 +9,7 @@ from PySide6.QtGui import QFont
 from src.Model.Configuration import Configuration
 from src.Controller.TopLevelController import Controller
 from src.View.util.RedirectStdOut import ConsoleOutputStream
+
 warnings.filterwarnings("ignore")
 
 QtWidgets.QApplication.setAttribute(QtCore.Qt.AA_EnableHighDpiScaling, True)
@@ -36,10 +37,10 @@ if __name__ == "__main__":
     sys.stdout = ConsoleOutputStream()
 
     # Set the font to Segoe UI, 9, when in windows OS
-    if platform.system() == 'Windows':
+    if platform.system() == "Windows":
         f = QFont("Segoe UI", 9)
         app.setFont(f)
-    elif platform.system() == 'Darwin':
+    elif platform.system() == "Darwin":
         f = QFont("Helvetica Neue", 13)
         app.setFont(f)
 

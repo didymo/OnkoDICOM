@@ -34,8 +34,7 @@ from src.View.PTCTFusion.PETCTView import PetCtView
 from src.View.ProgressWindow import ProgressWindow
 
 from src.View.ImageFusion.ImageFusionAxialView import ImageFusionAxialView
-from src.View.ImageFusion.ImageFusionSagittalView import \
-    ImageFusionSagittalView
+from src.View.ImageFusion.ImageFusionSagittalView import ImageFusionSagittalView
 from src.View.ImageFusion.ImageFusionCoronalView import ImageFusionCoronalView
 from src.Model.MovingDictContainer import MovingDictContainer
 from src.View.ImageFusion.TranslateRotateMenu import TranslateRotateMenu
@@ -45,7 +44,6 @@ from src.View.util.PatientDictContainerHelper import read_dicom_image_to_sitk
 from src.Controller.PathHandler import resource_path
 from src.constants import INITIAL_FOUR_VIEW_ZOOM
 from src._version import __version__
-
 
 
 class UIMainWindow:
@@ -66,6 +64,7 @@ class UIMainWindow:
     ActionHandler, then the instance of the ActionHandler itself can safely
     be passed into the class.
     """
+
     pyradi_trigger = QtCore.Signal(str, dict, str)
 
     # Connect to GUIController
@@ -82,8 +81,7 @@ class UIMainWindow:
         stylesheet = StyleSheetReader()
 
         window_icon = QIcon()
-        window_icon.addPixmap(QPixmap(resource_path(
-            "res/images/icon.ico")), QIcon.Normal, QIcon.Off)
+        window_icon.addPixmap(QPixmap(resource_path("res/images/icon.ico")), QIcon.Normal, QIcon.Off)
         self.main_window_instance.setMinimumSize(1080, 700)
         self.main_window_instance.setObjectName("MainOnkoDicomWindowInstance")
         self.main_window_instance.setWindowIcon(window_icon)
@@ -94,24 +92,20 @@ class UIMainWindow:
 
         # Create SUV2ROI object and connect signals
         self.suv2roi = SUV2ROI()
-        self.suv2roi_progress_window = \
-            ProgressWindow(self.main_window_instance,
-                           QtCore.Qt.WindowTitleHint |
-                           QtCore.Qt.WindowCloseButtonHint)
-        self.suv2roi_progress_window.signal_loaded.connect(
-            self.on_loaded_suv2roi)
+        self.suv2roi_progress_window = ProgressWindow(
+            self.main_window_instance, QtCore.Qt.WindowTitleHint | QtCore.Qt.WindowCloseButtonHint
+        )
+        self.suv2roi_progress_window.signal_loaded.connect(self.on_loaded_suv2roi)
 
     def setup_actions(self):
-        if hasattr(self, 'toolbar'):
+        if hasattr(self, "toolbar"):
             self.main_window_instance.removeToolBar(self.toolbar)
         self.action_handler = ActionHandler(self)
         self.menubar = MenuBar(self.action_handler)
         self.main_window_instance.setMenuBar(self.menubar)
         self.toolbar = Toolbar(self.action_handler)
-        self.main_window_instance.addToolBar(
-            QtCore.Qt.TopToolBarArea, self.toolbar)
-        self.windowing_slider.set_action_handler(
-            self.action_handler)
+        self.main_window_instance.addToolBar(QtCore.Qt.TopToolBarArea, self.toolbar)
+        self.windowing_slider.set_action_handler(self.action_handler)
         self.main_window_instance.setWindowTitle("OnkoDICOM")
 
     def setup_central_widget(self):
@@ -130,10 +124,9 @@ class UIMainWindow:
         self.left_panel.setMaximumWidth(500)
 
         # Add structures tab to left panel
-        if not hasattr(self, 'structures_tab'):
+        if not hasattr(self, "structures_tab"):
             self.structures_tab = StructureTab()
-            self.structures_tab.request_update_structures.connect(
-                self.update_views)
+            self.structures_tab.request_update_structures.connect(self.update_views)
             self.structures_tab.signal_roi_draw.connect(self.add_draw_roi_instance)
         else:
             self.structures_tab.update_ui()
@@ -141,12 +134,10 @@ class UIMainWindow:
 
         if patient_dict_container.has_modality("rtdose"):
             self.isodoses_tab = IsodoseTab()
-            self.isodoses_tab.request_update_isodoses.connect(
-                self.update_views)
-            self.isodoses_tab.request_update_ui.connect(
-                self.structures_tab.fixed_container_structure_modified)
+            self.isodoses_tab.request_update_isodoses.connect(self.update_views)
+            self.isodoses_tab.request_update_ui.connect(self.structures_tab.fixed_container_structure_modified)
             self.left_panel.addTab(self.isodoses_tab, "Isodoses")
-        elif hasattr(self, 'isodoses_tab'):
+        elif hasattr(self, "isodoses_tab"):
             del self.isodoses_tab
 
         # Right panel contains the different tabs of DICOM view, DVH,
@@ -156,21 +147,22 @@ class UIMainWindow:
         # Create a Dicom View containing single-slice and 3-slice views
         self.dicom_view = DicomStackedWidget(self.format_data)
 
-        roi_color_dict = self.structures_tab.color_dict if hasattr(
-            self, 'structures_tab') else None
-        iso_color_dict = self.isodoses_tab.color_dict if hasattr(
-            self, 'isodoses_tab') else None
-        self.dicom_single_view = DicomAxialView(
-            roi_color=roi_color_dict, iso_color=iso_color_dict)
+        roi_color_dict = self.structures_tab.color_dict if hasattr(self, "structures_tab") else None
+        iso_color_dict = self.isodoses_tab.color_dict if hasattr(self, "isodoses_tab") else None
+        self.dicom_single_view = DicomAxialView(roi_color=roi_color_dict, iso_color=iso_color_dict)
         self.dicom_axial_view = DicomAxialView(
-            is_four_view=True, roi_color=roi_color_dict, iso_color=iso_color_dict,
-            metadata_formatted=True, cut_line_color=QtGui.QColor(255, 0, 0))
+            is_four_view=True,
+            roi_color=roi_color_dict,
+            iso_color=iso_color_dict,
+            metadata_formatted=True,
+            cut_line_color=QtGui.QColor(255, 0, 0),
+        )
         self.dicom_sagittal_view = DicomSagittalView(
-            roi_color=roi_color_dict, iso_color=iso_color_dict,
-            cut_line_color=QtGui.QColor(0, 255, 0))
+            roi_color=roi_color_dict, iso_color=iso_color_dict, cut_line_color=QtGui.QColor(0, 255, 0)
+        )
         self.dicom_coronal_view = DicomCoronalView(
-            roi_color=roi_color_dict, iso_color=iso_color_dict,
-            cut_line_color=QtGui.QColor(0, 0, 255))
+            roi_color=roi_color_dict, iso_color=iso_color_dict, cut_line_color=QtGui.QColor(0, 0, 255)
+        )
         self.three_dimension_view = DicomView3D()
         self.windowing_slider = WindowingSlider(self.dicom_single_view)
 
@@ -222,7 +214,7 @@ class UIMainWindow:
         if patient_dict_container.has_modality("rtdose"):
             self.dvh_tab = DVHTab()
             self.right_panel.addTab(self.dvh_tab, "DVH")
-        elif hasattr(self, 'dvh_tab'):
+        elif hasattr(self, "dvh_tab"):
             del self.dvh_tab
 
         # Add DICOM Tree View tab
@@ -239,7 +231,7 @@ class UIMainWindow:
         self.splitter.addWidget(self.right_panel)
 
         # Add ML to right panel as a tab
-        self.MLTab= MLTab()
+        self.MLTab = MLTab()
         self.right_panel.addTab(self.MLTab, "Use ML Model")
 
         # Create footer
@@ -252,8 +244,7 @@ class UIMainWindow:
 
         # Create draw roi controller
         self.roi_draw_handler = ROIDrawOption(
-            self.structures_tab.fixed_container_structure_modified,
-            self.remove_draw_roi_instance
+            self.structures_tab.fixed_container_structure_modified, self.remove_draw_roi_instance
         )
 
         # Set layout
@@ -272,7 +263,7 @@ class UIMainWindow:
         layout_footer = QtWidgets.QHBoxLayout(self.footer)
         layout_footer.setContentsMargins(0, 0, 0, 0)
 
-        label_footer = QtWidgets.QLabel("@OnkoDICOM2021 v"+ __version__)
+        label_footer = QtWidgets.QLabel("@OnkoDICOM2021 v" + __version__)
         label_footer.setAlignment(QtCore.Qt.AlignRight | QtCore.Qt.AlignRight)
 
         layout_footer.addWidget(label_footer)
@@ -297,14 +288,14 @@ class UIMainWindow:
         if update_3d_window:
             self.three_dimension_view.update_view()
 
-        if hasattr(self, 'dvh_tab'):
+        if hasattr(self, "dvh_tab"):
             self.dvh_tab.update_plot()
 
-        if hasattr(self, 'pet_ct_tab'):
+        if hasattr(self, "pet_ct_tab"):
             if self.pet_ct_tab.initialised:
                 self.pet_ct_tab.update_view()
 
-        if hasattr(self, 'image_fusion_view'):
+        if hasattr(self, "image_fusion_view"):
             if self.image_fusion_view_axial is not None:
                 self.image_fusion_single_view.update_view()
                 self.image_fusion_view_axial.update_view()
@@ -320,7 +311,7 @@ class UIMainWindow:
                     if hasattr(view, "get_mouse_mode") and view.get_mouse_mode() == "interrogation":
                         view.refresh_overlay_now()
 
-        if hasattr(self, 'draw_roi'):
+        if hasattr(self, "draw_roi"):
             if self.draw_roi is not None:
                 self.draw_roi.update_draw_roi_pixmaps()
 
@@ -328,12 +319,14 @@ class UIMainWindow:
         """
         Helper method to toggle cut lines for a set of three orthogonal views.
         """
-        if axial_view.horizontal_view is None or \
-                axial_view.vertical_view is None or \
-                coronal_view.horizontal_view is None or \
-                coronal_view.vertical_view is None or \
-                sagittal_view.horizontal_view is None or \
-                sagittal_view.vertical_view is None:
+        if (
+            axial_view.horizontal_view is None
+            or axial_view.vertical_view is None
+            or coronal_view.horizontal_view is None
+            or coronal_view.vertical_view is None
+            or sagittal_view.horizontal_view is None
+            or sagittal_view.vertical_view is None
+        ):
             axial_view.set_views(coronal_view, sagittal_view)
             coronal_view.set_views(axial_view, sagittal_view)
             sagittal_view.set_views(axial_view, coronal_view)
@@ -343,10 +336,8 @@ class UIMainWindow:
             sagittal_view.set_views(None, None)
 
     def toggle_cut_lines(self):
-        self._toggle_cut_lines_for_views(
-            self.dicom_axial_view, self.dicom_coronal_view, self.dicom_sagittal_view
-        )
-        if hasattr(self, 'image_fusion_view') and self.image_fusion_view is not None:
+        self._toggle_cut_lines_for_views(self.dicom_axial_view, self.dicom_coronal_view, self.dicom_sagittal_view)
+        if hasattr(self, "image_fusion_view") and self.image_fusion_view is not None:
             self._toggle_cut_lines_for_views(
                 self.image_fusion_view_axial, self.image_fusion_view_coronal, self.image_fusion_view_sagittal
             )
@@ -357,7 +348,7 @@ class UIMainWindow:
         or the single view depending on what view is showing on screen.
         is_four_view: Whether the four view is showing
         """
-        if hasattr(self, 'draw_roi') and self.draw_roi:
+        if hasattr(self, "draw_roi") and self.draw_roi:
             self.draw_roi.onZoomInClicked()
         else:
             if is_four_view:
@@ -384,7 +375,7 @@ class UIMainWindow:
         views or the single view depending on what view is showing on screen.
         is_four_view: Whether the four view is showing
         """
-        if hasattr(self, 'draw_roi') and self.draw_roi:
+        if hasattr(self, "draw_roi") and self.draw_roi:
             self.draw_roi.onZoomOutClicked()
         else:
             if is_four_view:
@@ -413,7 +404,7 @@ class UIMainWindow:
         """
         self.dicom_axial_view.format_metadata(size)
 
-    #---- Create the Image fusion tab -------
+    # ---- Create the Image fusion tab -------
     def create_image_fusion_tab(self, manual=False):
         """
         Creates and configures the Image Fusion tab, including all fusion views, options, and callbacks.
@@ -424,11 +415,11 @@ class UIMainWindow:
 
     def _get_vtk_engine_from_images(self):
         """
-            Retrieve the VTK engine from self.images if available.
+        Retrieve the VTK engine from self.images if available.
 
-            Returns:
-                vtk_engine: The VTKEngine instance stored in `self.images["vtk_engine"]`
-                            or None if not found.
+        Returns:
+            vtk_engine: The VTKEngine instance stored in `self.images["vtk_engine"]`
+                        or None if not found.
         """
         # Ensure self.images always exists
         if not hasattr(self, "images"):
@@ -439,19 +430,18 @@ class UIMainWindow:
 
     def _init_fusion_views(self, vtk_engine):
         """
-            Initialize all fusion views and set their orientation.
+        Initialize all fusion views and set their orientation.
 
-            Creates the axial, sagittal, and coronal fusion views as well as a
-            container (QStackedWidget) for switching between the 4-view layout
-            and single-view mode.
+        Creates the axial, sagittal, and coronal fusion views as well as a
+        container (QStackedWidget) for switching between the 4-view layout
+        and single-view mode.
         """
         # Ensure fusion_options_tab exists as an attribute for all code paths
         if not hasattr(self, "fusion_options_tab"):
             self.fusion_options_tab = None
 
         # Single view (default axial orientation)
-        self.image_fusion_single_view = ImageFusionAxialView(
-            vtk_engine=vtk_engine, translation_menu=self.fusion_options_tab)
+        self.image_fusion_single_view = ImageFusionAxialView(vtk_engine=vtk_engine, translation_menu=self.fusion_options_tab)
 
         # Container that can switch between layouts (single vs. four-view)
         self.image_fusion_view = QStackedWidget()
@@ -461,43 +451,38 @@ class UIMainWindow:
             metadata_formatted=False,
             cut_line_color=QtGui.QColor(255, 0, 0),
             vtk_engine=vtk_engine,
-            translation_menu=self.fusion_options_tab)
+            translation_menu=self.fusion_options_tab,
+        )
         self.image_fusion_view_axial.orientation = "axial"
 
         self.image_fusion_view_sagittal = ImageFusionSagittalView(
-            cut_line_color=QtGui.QColor(0, 255, 0),
-            vtk_engine=vtk_engine,
-            translation_menu=self.fusion_options_tab)
+            cut_line_color=QtGui.QColor(0, 255, 0), vtk_engine=vtk_engine, translation_menu=self.fusion_options_tab
+        )
         self.image_fusion_view_sagittal.orientation = "sagittal"
 
         self.image_fusion_view_coronal = ImageFusionCoronalView(
-            cut_line_color=QtGui.QColor(0, 0, 255),
-            vtk_engine=vtk_engine,
-            translation_menu=self.fusion_options_tab)
+            cut_line_color=QtGui.QColor(0, 0, 255), vtk_engine=vtk_engine, translation_menu=self.fusion_options_tab
+        )
         self.image_fusion_view_coronal.orientation = "coronal"
 
         # Store references for iteration
-        self._fusion_views = [
-            self.image_fusion_view_axial,
-            self.image_fusion_view_sagittal,
-            self.image_fusion_view_coronal
-        ]
+        self._fusion_views = [self.image_fusion_view_axial, self.image_fusion_view_sagittal, self.image_fusion_view_coronal]
 
     def init_windowing_slider(self):
         """
-            Create and configure the global windowing slider for fusion views.
+        Create and configure the global windowing slider for fusion views.
 
-            The window/level settings are propagated to all fusion views to ensure
-            consistent visualization.
+        The window/level settings are propagated to all fusion views to ensure
+        consistent visualization.
         """
 
         def propagate_window_level_change(window, level):
             """
-                Propagate window/level changes to all fusion views.
+            Propagate window/level changes to all fusion views.
 
-                Args:
-                    window (int): The new window value.
-                    level (int): The new level value.
+            Args:
+                window (int): The new window value.
+                level (int): The new level value.
             """
 
             for view in [
@@ -517,54 +502,49 @@ class UIMainWindow:
 
     def init_roi_transfer_option_view(self):
         """
-           Initialize the ROI transfer option view.
+        Initialize the ROI transfer option view.
 
-           This provides controls for transferring ROIs between fixed and moving
-           images during fusion.
+        This provides controls for transferring ROIs between fixed and moving
+        images during fusion.
         """
         self.image_fusion_roi_transfer_option_view = ROITransferOptionView(
-            self.structures_tab.fixed_container_structure_modified,
-            self.structures_tab.moving_container_structure_modified
+            self.structures_tab.fixed_container_structure_modified, self.structures_tab.moving_container_structure_modified
         )
 
     def init_fusion_slice_tracking(self):
         """
-            Initialize variables for tracking the last interacted slice.
+        Initialize variables for tracking the last interacted slice.
 
-            These values are used for determining rotation axes and applying
-            transformations relative to the correct slice orientation/index.
-            """
+        These values are used for determining rotation axes and applying
+        transformations relative to the correct slice orientation/index.
+        """
         self.last_fusion_slice_orientation = "axial"
         self.last_fusion_slice_idx = 0
 
     def apply_transform_if_present(self, vtk_engine):
         """
-            Apply a saved transform (from ManualFusionLoader) if present.
+        Apply a saved transform (from ManualFusionLoader) if present.
 
-            Args:
-                vtk_engine: The VTK engine to apply the transform to.
+        Args:
+            vtk_engine: The VTK engine to apply the transform to.
 
-            The transform data is expected to be stored in self.images["transform_data"].
-            If found, applies the matrix, translation, and rotation to both the VTK
-            engine and the GUI controls.
+        The transform data is expected to be stored in self.images["transform_data"].
+        If found, applies the matrix, translation, and rotation to both the VTK
+        engine and the GUI controls.
         """
 
         if (
-                not hasattr(self, "images")
-                or not isinstance(self.images, dict)
-                or "transform_data" not in self.images
-                or self.images["transform_data"] is None
+            not hasattr(self, "images")
+            or not isinstance(self.images, dict)
+            or "transform_data" not in self.images
+            or self.images["transform_data"] is None
         ):
             return
         td = self.images["transform_data"]
         menu = self.fusion_options_tab
 
         self.apply_matrix_and_transform_to_engine(
-            vtk_engine=vtk_engine,
-            matrix=td["matrix"],
-            translation=td["translation"],
-            rotation=td["rotation"],
-            menu=menu
+            vtk_engine=vtk_engine, matrix=td["matrix"], translation=td["translation"], rotation=td["rotation"], menu=menu
         )
 
     def apply_matrix_and_transform_to_engine(self, vtk_engine, matrix, translation, rotation, menu):
@@ -612,29 +592,26 @@ class UIMainWindow:
 
     def connect_slider_callbacks(self):
         """
-            Connect slice slider callbacks to track orientation and index.
+        Connect slice slider callbacks to track orientation and index.
 
-            Ensures that interactions with slice sliders update the "last interacted"
-            orientation/index variables for use in transforms/rotations.
+        Ensures that interactions with slice sliders update the "last interacted"
+        orientation/index variables for use in transforms/rotations.
         """
 
         def on_slider_changed(orientation, value):
             self.last_fusion_slice_orientation = orientation
             self.last_fusion_slice_idx = value
 
-        self.image_fusion_view_axial.slider.valueChanged.connect(
-            lambda v: on_slider_changed("axial", v))
-        self.image_fusion_view_coronal.slider.valueChanged.connect(
-            lambda v: on_slider_changed("coronal", v))
-        self.image_fusion_view_sagittal.slider.valueChanged.connect(
-            lambda v: on_slider_changed("sagittal", v))
+        self.image_fusion_view_axial.slider.valueChanged.connect(lambda v: on_slider_changed("axial", v))
+        self.image_fusion_view_coronal.slider.valueChanged.connect(lambda v: on_slider_changed("coronal", v))
+        self.image_fusion_view_sagittal.slider.valueChanged.connect(lambda v: on_slider_changed("sagittal", v))
 
     def set_slider_ranges(self):
         """
-           Fall back to static overlays if no VTK engine is available.
+        Fall back to static overlays if no VTK engine is available.
 
-           Uses SimpleITK arrays converted to QPixmaps for overlay display.
-           This is a lightweight fallback when VTK is not in use.
+        Uses SimpleITK arrays converted to QPixmaps for overlay display.
+        This is a lightweight fallback when VTK is not in use.
         """
         for view in [self.image_fusion_view_axial, self.image_fusion_view_coronal, self.image_fusion_view_sagittal]:
             if hasattr(view, "set_slider_range_from_vtk"):
@@ -642,10 +619,10 @@ class UIMainWindow:
 
     def setup_static_overlays_if_no_vtk(self, vtk_engine):
         """
-            Fall back to static overlays if no VTK engine is available.
+        Fall back to static overlays if no VTK engine is available.
 
-            Uses SimpleITK arrays converted to QPixmaps for overlay display.
-            This is a lightweight fallback when VTK is not in use.
+        Uses SimpleITK arrays converted to QPixmaps for overlay display.
+        This is a lightweight fallback when VTK is not in use.
         """
         if vtk_engine is None and hasattr(self, "fixed_image_sitk") and hasattr(self, "moving_image_sitk"):
             import SimpleITK as sitk
@@ -658,7 +635,7 @@ class UIMainWindow:
                 filepaths = getattr(patient_dict_container, "filepaths", None)
                 if filepaths:
                     self.fixed_image_sitk = read_dicom_image_to_sitk(filepaths)
-                    
+
             if not hasattr(self, "moving_image_sitk") or self.moving_image_sitk is None:
                 moving_dict_container = MovingDictContainer()
                 filepaths = getattr(moving_dict_container, "filepaths", None)
@@ -675,6 +652,7 @@ class UIMainWindow:
 
             def numpy_to_qpixmap(arr):
                 from PySide6.QtGui import QImage, QPixmap
+
                 arr = np.clip(arr, 0, 255).astype(np.uint8)
                 h, w = arr.shape
                 qimg = QImage(arr.data, w, h, w, QImage.Format_Grayscale8)
@@ -690,12 +668,11 @@ class UIMainWindow:
             self.image_fusion_view_sagittal.overlay_images = sagittal_images
 
             # Connect sliders to update overlays
-            self.image_fusion_view_axial.slider.valueChanged.connect(
-                lambda: self.image_fusion_view_axial.image_display())
-            self.image_fusion_view_coronal.slider.valueChanged.connect(
-                lambda: self.image_fusion_view_coronal.image_display())
+            self.image_fusion_view_axial.slider.valueChanged.connect(lambda: self.image_fusion_view_axial.image_display())
+            self.image_fusion_view_coronal.slider.valueChanged.connect(lambda: self.image_fusion_view_coronal.image_display())
             self.image_fusion_view_sagittal.slider.valueChanged.connect(
-                lambda: self.image_fusion_view_sagittal.image_display())
+                lambda: self.image_fusion_view_sagittal.image_display()
+            )
 
             # Initial display
             self.image_fusion_view_axial.image_display()
@@ -704,9 +681,9 @@ class UIMainWindow:
 
     def rescale_and_update_fusion_views(self):
         """
-           Rescale the scene sizes and refresh all fusion views.
+        Rescale the scene sizes and refresh all fusion views.
 
-           Ensures consistent zoom factor and triggers a redraw of each slice view.
+        Ensures consistent zoom factor and triggers a redraw of each slice view.
         """
         self.image_fusion_view_axial.zoom = INITIAL_FOUR_VIEW_ZOOM
         self.image_fusion_view_sagittal.zoom = INITIAL_FOUR_VIEW_ZOOM
@@ -719,10 +696,10 @@ class UIMainWindow:
 
     def setup_fusion_four_views_layout(self):
         """
-            Set up the layout for the four fusion views.
+        Set up the layout for the four fusion views.
 
-            Arranges axial, sagittal, coronal views, and ROI transfer options
-            in a 2x2 grid layout. Adds this layout to the QStackedWidget.
+        Arranges axial, sagittal, coronal views, and ROI transfer options
+        in a 2x2 grid layout. Adds this layout to the QStackedWidget.
         """
         self.image_fusion_four_views = QWidget()
         self.image_fusion_four_views_layout = QGridLayout()
@@ -733,28 +710,22 @@ class UIMainWindow:
             self.image_fusion_four_views_layout.setRowStretch(i, 1)
 
         # Place views into a grid
-        self.image_fusion_four_views_layout.addWidget(
-            self.image_fusion_view_axial, 0, 0)
-        self.image_fusion_four_views_layout.addWidget(
-            self.image_fusion_view_sagittal, 0, 1)
-        self.image_fusion_four_views_layout.addWidget(
-            self.image_fusion_view_coronal, 1, 0)
-        self.image_fusion_four_views_layout.addWidget(
-            self.image_fusion_roi_transfer_option_view, 1, 1
-        )
+        self.image_fusion_four_views_layout.addWidget(self.image_fusion_view_axial, 0, 0)
+        self.image_fusion_four_views_layout.addWidget(self.image_fusion_view_sagittal, 0, 1)
+        self.image_fusion_four_views_layout.addWidget(self.image_fusion_view_coronal, 1, 0)
+        self.image_fusion_four_views_layout.addWidget(self.image_fusion_roi_transfer_option_view, 1, 1)
         # Finalize layout and add to stacked widget
-        self.image_fusion_four_views.setLayout(
-            self.image_fusion_four_views_layout)
+        self.image_fusion_four_views.setLayout(self.image_fusion_four_views_layout)
         self.image_fusion_view.addWidget(self.image_fusion_four_views)
         self.image_fusion_view.addWidget(self.image_fusion_single_view)
         self.image_fusion_view.setCurrentWidget(self.image_fusion_four_views)
 
     def finalize_fusion_tab(self):
         """
-            Add the completed Image Fusion tab to the right panel.
+        Add the completed Image Fusion tab to the right panel.
 
-            Also updates the Add-On Options controller so additional
-            features in the GUI can react to the presence of the fusion tab.
+        Also updates the Add-On Options controller so additional
+        features in the GUI can react to the presence of the fusion tab.
         """
         self.right_panel.addTab(self.image_fusion_view, "Image Fusion")
         self.right_panel.setCurrentWidget(self.image_fusion_view)
@@ -789,30 +760,32 @@ class UIMainWindow:
         """
         if self.suv2roi.suv2roi_status:
             patient_dict_container = PatientDictContainer()
-            self.structures_tab.fixed_container_structure_modified((
-                patient_dict_container.get('dataset_rtss'), {"draw": None}))
+            self.structures_tab.fixed_container_structure_modified(
+                (patient_dict_container.get("dataset_rtss"), {"draw": None})
+            )
         else:
             # Alert user that SUV2ROI failed and for what reason
             if self.suv2roi.failure_reason == "UNIT":
-                failure_reason = \
-                    "PET units are not Bq/mL. OnkoDICOM can currently only\n" \
+                failure_reason = (
+                    "PET units are not Bq/mL. OnkoDICOM can currently only\n"
                     "perform SUV2ROI on PET images stored in these units."
+                )
             elif self.suv2roi.failure_reason == "DECY":
-                failure_reason = \
-                    "PET is not decay corrected. OnkoDICOM can currently " \
-                    "only\nperform SUV2ROI on PET images that are decay " \
+                failure_reason = (
+                    "PET is not decay corrected. OnkoDICOM can currently "
+                    "only\nperform SUV2ROI on PET images that are decay "
                     "corrected."
+                )
             else:
                 failure_reason = "The SUV2ROI process has failed."
-            button_reply = \
-                QtWidgets.QMessageBox(
-                    QtWidgets.QMessageBox.Icon.Warning,
-                    "SUV2ROI Failed",
-                    failure_reason,
-                    QtWidgets.QMessageBox.StandardButton.Ok, self)
-            button_reply.button(
-                QtWidgets.QMessageBox.StandardButton.Ok).setStyleSheet(
-                StyleSheetReader().get_stylesheet())
+            button_reply = QtWidgets.QMessageBox(
+                QtWidgets.QMessageBox.Icon.Warning,
+                "SUV2ROI Failed",
+                failure_reason,
+                QtWidgets.QMessageBox.StandardButton.Ok,
+                self,
+            )
+            button_reply.button(QtWidgets.QMessageBox.StandardButton.Ok).setStyleSheet(StyleSheetReader().get_stylesheet())
             button_reply.exec()
 
         # Close progress window
@@ -834,7 +807,7 @@ class UIMainWindow:
 
         self.roi_draw_handler.remove_roi_draw_window()
         self.main_content.removeWidget(self.draw_roi)
-        delattr(self, 'draw_roi')
+        delattr(self, "draw_roi")
         self.draw_roi_toggle_toolbar_items(False)
         self.splitter.setVisible(True)
 

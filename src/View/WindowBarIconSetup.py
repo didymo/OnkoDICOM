@@ -4,6 +4,7 @@ from PySide6.QtGui import QIcon, QPixmap
 import src.View.StyleSheetReader as StyleSheetReader
 from src.Controller.PathHandler import resource_path
 
+
 def setup_window(window: QWidget, title: str) -> None:
     """
     For Setting up the window, with Title, StyleSheet, and Icon

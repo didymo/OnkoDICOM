@@ -21,12 +21,14 @@ class SUV2ROIOptions(QtWidgets.QWidget):
         # Create QLabel to display information, and text and font
         self.info_label = QtWidgets.QLabel()
         self.text_font = QtGui.QFont()
-        text_info = "SUV2ROI can currently only be performed on PET images " \
-                    "that are stored in units of Bq/mL and that are decay " \
-                    "corrected. For best results, please ensure only one set " \
-                    "of compliant PET images is present in each dataset that " \
-                    "you wish to perform SUV2ROI on. For more information " \
-                    "on SUV2ROI functionality, see the User Manual."
+        text_info = (
+            "SUV2ROI can currently only be performed on PET images "
+            "that are stored in units of Bq/mL and that are decay "
+            "corrected. For best results, please ensure only one set "
+            "of compliant PET images is present in each dataset that "
+            "you wish to perform SUV2ROI on. For more information "
+            "on SUV2ROI functionality, see the User Manual."
+        )
         self.text_font.setPointSize(12)
         self.info_label.setText(text_info)
         self.info_label.setFont(self.text_font)
@@ -44,28 +46,22 @@ class SUV2ROIOptions(QtWidgets.QWidget):
         """
         # Create table
         self.table_pet_weight = QtWidgets.QTableWidget(self)
-        self.table_pet_weight.setStyleSheet(
-            "background-color: rgb(255, 255, 255);")
+        self.table_pet_weight.setStyleSheet("background-color: rgb(255, 255, 255);")
         self.table_pet_weight.setColumnCount(2)
         self.table_pet_weight.verticalHeader().hide()
         # Note - "New Name" is only enabled if the option "Rename" is
         # selected.
-        self.table_pet_weight.setHorizontalHeaderLabels(
-            [" Patient ID (kg) ", " Weight "])
+        self.table_pet_weight.setHorizontalHeaderLabels([" Patient ID (kg) ", " Weight "])
 
-        self.table_pet_weight.horizontalHeaderItem(0).setTextAlignment(
-            QtCore.Qt.AlignLeft)
-        self.table_pet_weight.horizontalHeaderItem(1).setTextAlignment(
-            QtCore.Qt.AlignLeft)
+        self.table_pet_weight.horizontalHeaderItem(0).setTextAlignment(QtCore.Qt.AlignLeft)
+        self.table_pet_weight.horizontalHeaderItem(1).setTextAlignment(QtCore.Qt.AlignLeft)
 
         pet_weight_header = self.table_pet_weight.horizontalHeader()
         pet_weight_header.setSectionResizeMode(0, QtWidgets.QHeaderView.Stretch)
         pet_weight_header.setSectionResizeMode(1, QtWidgets.QHeaderView.Stretch)
 
         # Removing the ability to edit tables with immediate click
-        self.table_pet_weight.setEditTriggers(
-            QtWidgets.QTreeView.NoEditTriggers |
-            QtWidgets.QTreeView.NoEditTriggers)
+        self.table_pet_weight.setEditTriggers(QtWidgets.QTreeView.NoEditTriggers | QtWidgets.QTreeView.NoEditTriggers)
 
         # Add table to the main layout
         self.main_layout.addWidget(self.table_pet_weight)
@@ -86,8 +82,7 @@ class SUV2ROIOptions(QtWidgets.QWidget):
                 for image_series in image_serieses:
                     images = image_serieses[image_series].images
                     for image in images:
-                        if images[image].class_id == \
-                                '1.2.840.10008.5.1.4.1.1.128':
+                        if images[image].class_id == "1.2.840.10008.5.1.4.1.1.128":
                             pet_image_list.append(images[image].path)
                             break
 
@@ -101,7 +96,7 @@ class SUV2ROIOptions(QtWidgets.QWidget):
         for pet_image in pet_image_list:
             pet_data = dcmread(pet_image)
             if pet_data.PatientID not in patient_ids:
-                if not hasattr(pet_data, 'PatientWeight'):
+                if not hasattr(pet_data, "PatientWeight"):
                     patient_ids[pet_data.PatientID] = None
                 else:
                     patient_ids[pet_data.PatientID] = pet_data.PatientWeight
@@ -124,15 +119,13 @@ class SUV2ROIOptions(QtWidgets.QWidget):
 
             else:
                 # Create label
-                patient_weight_widget = \
-                    QtWidgets.QLabel(patient_ids[patient_id])
+                patient_weight_widget = QtWidgets.QLabel(patient_ids[patient_id])
             patient_weight_widget.setStyleSheet(StyleSheetReader().get_stylesheet())
 
             # Add row to table
             self.table_pet_weight.insertRow(i)
             self.table_pet_weight.setRowHeight(i, 50)
-            self.table_pet_weight.setItem(
-                i, 0, QtWidgets.QTableWidgetItem(patient_id))
+            self.table_pet_weight.setItem(i, 0, QtWidgets.QTableWidgetItem(patient_id))
             self.table_pet_weight.setCellWidget(i, 1, patient_weight_widget)
             i += 1
 
@@ -152,7 +145,7 @@ class SUV2ROIOptions(QtWidgets.QWidget):
             weight = self.table_pet_weight.cellWidget(i, 1).text()
 
             # Make sure weight is not empty and is a valid (> 0) number
-            if weight != '':
+            if weight != "":
                 try:
                     num = float(weight)
                     if num < 0:

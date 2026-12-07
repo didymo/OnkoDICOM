@@ -38,31 +38,29 @@ class TestClinicalDataView:
     Class to set up variables required for testing the Clinical Data
     view.
     """
+
     __test__ = False
 
     def __init__(self):
         # Load test DICOM files
-        desired_path = Path.cwd().joinpath('test', 'testdata')
+        desired_path = Path.cwd().joinpath("test", "testdata")
 
         # list of DICOM test files
         selected_files = find_DICOM_files(desired_path)
         # file path of DICOM files
         self.file_path = os.path.dirname(os.path.commonprefix(selected_files))
-        read_data_dict, file_names_dict = \
-            ImageLoading.get_datasets(selected_files)
+        read_data_dict, file_names_dict = ImageLoading.get_datasets(selected_files)
 
         # Create patient dict container object
         self.patient_dict_container = PatientDictContainer()
         self.patient_dict_container.clear()
-        self.patient_dict_container.set_initial_values(self.file_path,
-                                                       read_data_dict,
-                                                       file_names_dict)
+        self.patient_dict_container.set_initial_values(self.file_path, read_data_dict, file_names_dict)
 
         self.file_path = self.patient_dict_container.path
         self.file_path = Path(self.file_path).joinpath("Clinical-Data-SR.dcm")
 
         # Test data to write
-        self.data = [['123456789', 'Jim', 'Jimson']]
+        self.data = [["123456789", "Jim", "Jimson"]]
 
 
 @pytest.fixture(scope="module")
@@ -81,10 +79,10 @@ def test_import_clinical_data(test_object):
                         TestClinicalDataView object.
     """
     # Set patient ID
-    patient_id = '123456789'
+    patient_id = "123456789"
 
     # Create temporary CSV
-    file_path = Path.cwd().joinpath('test', 'testdata', 'ClinicalData.csv')
+    file_path = Path.cwd().joinpath("test", "testdata", "ClinicalData.csv")
     with open(file_path, "w") as csvFile:  # inserting the hash values
         writer = csv.writer(csvFile)
         for row in test_object.data:
@@ -117,13 +115,11 @@ def test_save_clinical_data(test_object):
     :param test_object: test_object function, for accessing the shared
                         TestClinicalDataView object.
     """
-    text = ','.join(test_object.data[0])
+    text = ",".join(test_object.data[0])
 
     # Get test data files
     ds = test_object.patient_dict_container.dataset[0]
-    dicom_sr = DICOMStructuredReport.generate_dicom_sr(test_object.file_path,
-                                                       ds, text,
-                                                       "CLINICAL-DATA")
+    dicom_sr = DICOMStructuredReport.generate_dicom_sr(test_object.file_path, ds, text, "CLINICAL-DATA")
     dicom_sr.save_as(test_object.file_path)
 
     # Assert that the new SR exists

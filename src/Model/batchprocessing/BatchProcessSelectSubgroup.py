@@ -9,17 +9,14 @@ class BatchProcessSelectSubgroup(BatchProcess):
     This class handles batch processing for the Selecting subgroup
     process. Inherits from the BatchProcessing class.
     """
+
     # Allowed classes for ClinicalDataSR2CSV
     allowed_classes = {
         # Comprehensive SR
-        "1.2.840.10008.5.1.4.1.1.88.33": {
-            "name": "sr",
-            "sliceable": False
-        }
+        "1.2.840.10008.5.1.4.1.1.88.33": {"name": "sr", "sliceable": False}
     }
 
-    def __init__(self, progress_callback, interrupt_flag, patient_files,
-                 selected_filters):
+    def __init__(self, progress_callback, interrupt_flag, patient_files, selected_filters):
         """
         Class initialiser function.
         :param progress_callback: A signal that receives the current
@@ -31,13 +28,11 @@ class BatchProcessSelectSubgroup(BatchProcess):
         to filter by in the patients clinical-data-sr file (if one exists)
         """
         # Call the parent class
-        super(BatchProcessSelectSubgroup, self).__init__(progress_callback,
-                                                         interrupt_flag,
-                                                         patient_files)
+        super(BatchProcessSelectSubgroup, self).__init__(progress_callback, interrupt_flag, patient_files)
 
         # Set class variables
         self.patient_dict_container = PatientDictContainer()
-        self.required_classes = ['sr']
+        self.required_classes = ["sr"]
         self.ready = self.load_images(patient_files, self.required_classes)
         self.within_filter = False
         self.selected_filters = selected_filters

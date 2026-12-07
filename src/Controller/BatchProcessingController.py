@@ -2,32 +2,20 @@ import datetime
 import threading
 from PySide6.QtCore import QThreadPool
 from src.Model.DICOM import DICOMDirectorySearch
-from src.Model.batchprocessing.BatchProcessClinicalDataSR2CSV import \
-    BatchProcessClinicalDataSR2CSV
-from src.Model.batchprocessing.BatchProcessCSV2ClinicalDataSR import \
-    BatchProcessCSV2ClinicalDataSR
+from src.Model.batchprocessing.BatchProcessClinicalDataSR2CSV import BatchProcessClinicalDataSR2CSV
+from src.Model.batchprocessing.BatchProcessCSV2ClinicalDataSR import BatchProcessCSV2ClinicalDataSR
 from src.Model.batchprocessing.BatchProcessDVH2CSV import BatchProcessDVH2CSV
 from src.Model.batchprocessing.BatchProcessISO2ROI import BatchProcessISO2ROI
-from src.Model.batchprocessing.BatchProcessPyRad2CSV import \
-    BatchProcessPyRad2CSV
-from src.Model.batchprocessing.BatchProcessPyrad2PyradSR import \
-    BatchProcessPyRad2PyRadSR
-from src.Model.batchprocessing.BatchProcessROIName2FMAID import \
-    BatchProcessROIName2FMAID
-from src.Model.batchprocessing.BatchProcessROINameCleaning import \
-    BatchProcessROINameCleaning
-from src.Model.batchprocessing.BatchProcessFMAID2ROIName import \
-    BatchProcessFMAID2ROIName
+from src.Model.batchprocessing.BatchProcessPyRad2CSV import BatchProcessPyRad2CSV
+from src.Model.batchprocessing.BatchProcessPyrad2PyradSR import BatchProcessPyRad2PyRadSR
+from src.Model.batchprocessing.BatchProcessROIName2FMAID import BatchProcessROIName2FMAID
+from src.Model.batchprocessing.BatchProcessROINameCleaning import BatchProcessROINameCleaning
+from src.Model.batchprocessing.BatchProcessFMAID2ROIName import BatchProcessFMAID2ROIName
 from src.Model.batchprocessing.BatchProcessSUV2ROI import BatchProcessSUV2ROI
-from src.Model.batchprocessing.BatchProcessKaplanMeier import \
-    BatchProcessKaplanMeier
-from src.Model.batchprocessing.BatchProcessSelectSubgroup import \
-    BatchProcessSelectSubgroup
-from src.Model.batchprocessing. \
-    BatchprocessMachineLearningDataSelection \
-    import BatchprocessMachineLearningDataSelection
-from src.Model.batchprocessing.BatchProcessMachineLearning import \
-    BatchProcessMachineLearning
+from src.Model.batchprocessing.BatchProcessKaplanMeier import BatchProcessKaplanMeier
+from src.Model.batchprocessing.BatchProcessSelectSubgroup import BatchProcessSelectSubgroup
+from src.Model.batchprocessing.BatchprocessMachineLearningDataSelection import BatchprocessMachineLearningDataSelection
+from src.Model.batchprocessing.BatchProcessMachineLearning import BatchProcessMachineLearning
 from src.Model.DICOM.Structure.DICOMSeries import Series
 from src.Model.DICOM.Structure.DICOMImage import Image
 from src.Model.PatientDictContainer import PatientDictContainer
@@ -92,13 +80,11 @@ class BatchProcessingController:
         Sets all the required paths
         :param file_paths: dict of directories
         """
-        self.batch_path = file_paths.get('batch_path')
-        self.dvh_output_path = file_paths.get('dvh_output_path')
-        self.pyrad_output_path = file_paths.get('pyrad_output_path')
-        self.clinical_data_input_path = \
-            file_paths.get('clinical_data_input_path')
-        self.clinical_data_output_path = \
-            file_paths.get('clinical_data_output_path')
+        self.batch_path = file_paths.get("batch_path")
+        self.dvh_output_path = file_paths.get("dvh_output_path")
+        self.pyrad_output_path = file_paths.get("pyrad_output_path")
+        self.clinical_data_input_path = file_paths.get("clinical_data_input_path")
+        self.clinical_data_output_path = file_paths.get("clinical_data_output_path")
 
     def set_processes(self, processes):
         """
@@ -123,16 +109,13 @@ class BatchProcessingController:
         self.progress_window = ProgressWindow(None)
 
         # Connect callbacks
-        self.progress_window.signal_error.connect(
-            self.error_processing)
-        self.progress_window.signal_loaded.connect(
-            self.completed_processing)
+        self.progress_window.signal_error.connect(self.error_processing)
+        self.progress_window.signal_loaded.connect(self.completed_processing)
 
         # Start performing processes on patient files
         self.progress_window.start(self.perform_processes)
 
-    def load_patient_files(self, path, progress_callback,
-                           search_complete_callback):
+    def load_patient_files(self, path, progress_callback, search_complete_callback):
         """
         Load the patient files from directory.
         """
@@ -147,10 +130,7 @@ class BatchProcessingController:
         self.interrupt_flag.clear()
 
         # Create new worker
-        worker = Worker(DICOMDirectorySearch.get_dicom_structure,
-                        path,
-                        self.interrupt_flag,
-                        progress_callback=True)
+        worker = Worker(DICOMDirectorySearch.get_dicom_structure, path, self.interrupt_flag, progress_callback=True)
 
         # Connect callbacks
         worker.signals.result.connect(search_complete_callback)
@@ -180,8 +160,10 @@ class BatchProcessingController:
         :param options: Dictionary of attributes with list of values
         to filter by in that column.
         """
-        logging.debug(f"{self.__class__.__name__} \
-        .set_subgroup_filter_options(options) called")
+        logging.debug(
+            f"{self.__class__.__name__} \
+        .set_subgroup_filter_options(options) called"
+        )
         logging.debug(f"'options' set to: {options}")
         self.subgroup_filter_options = options
 
@@ -194,8 +176,10 @@ class BatchProcessingController:
         "dvh_value": "",
         "pyrad_value": ""}
         """
-        logging.debug(f"{self.__class__.__name__} \
-        .set_ml_data_selection_options(options) called")
+        logging.debug(
+            f"{self.__class__.__name__} \
+        .set_ml_data_selection_options(options) called"
+        )
         logging.debug(f"'options' set to: {options}")
         self.ml_data_selection_options = options
 
@@ -237,7 +221,6 @@ class BatchProcessingController:
         for study in patient.studies.values():
             for series_type in study.series.values():
                 for series in series_type.values():
-
                     image = list(series.images.values())[0]
                     class_id = image.class_id
 
@@ -288,15 +271,10 @@ class BatchProcessingController:
 
             cur_patient_num += 1
 
-            progress_callback.emit(("Loading patient ({}/{}) .. ".format(
-                cur_patient_num, patient_count), 20))
+            progress_callback.emit(("Loading patient ({}/{}) .. ".format(cur_patient_num, patient_count), 20))
 
             if "select_subgroup" in self.processes:
-                in_subgroup = self.process_functions["select_subgroup"](
-                    interrupt_flag,
-                    progress_callback,
-                    patient
-                )
+                in_subgroup = self.process_functions["select_subgroup"](interrupt_flag, progress_callback, patient)
 
                 if not in_subgroup:
                     # dont complete processes on this patient
@@ -304,25 +282,22 @@ class BatchProcessingController:
 
             # Perform processes on patient
             for process in self.processes:
-                if process in ["roinamecleaning",
-                               "select_subgroup",
-                               "machine_learning",
-                               "machine_learning_data_selection",
-                               "kaplanmeier"]:
+                if process in [
+                    "roinamecleaning",
+                    "select_subgroup",
+                    "machine_learning",
+                    "machine_learning_data_selection",
+                    "kaplanmeier",
+                ]:
                     continue
 
-                self.process_functions[process](interrupt_flag,
-                                                progress_callback,
-                                                patient)
+                self.process_functions[process](interrupt_flag, progress_callback, patient)
 
         # Perform batch ROI Name Cleaning on all patients
-        if 'roinamecleaning' in self.processes:
+        if "roinamecleaning" in self.processes:
             if self.name_cleaning_options:
                 # Start the process
-                process = \
-                    BatchProcessROINameCleaning(progress_callback,
-                                                interrupt_flag,
-                                                self.name_cleaning_options)
+                process = BatchProcessROINameCleaning(progress_callback, interrupt_flag, self.name_cleaning_options)
                 process.start()
 
                 # Append process summary
@@ -334,19 +309,19 @@ class BatchProcessingController:
             "target": self.machine_learning_target,
             "type": self.machine_learning_type,
             "tune": self.machine_learning_tune,
-            "renameValues": self.machine_learning_rename
+            "renameValues": self.machine_learning_rename,
         }
         self.machine_learning_options = ml_data
 
         if "machine_learning" in self.processes:
-            self.machine_learning_process = \
-                BatchProcessMachineLearning(
-                    progress_callback,
-                    interrupt_flag,
-                    self.machine_learning_options,
-                    self.clinical_data_path,
-                    self.dvh_data_path,
-                    self.pyrad_data_path)
+            self.machine_learning_process = BatchProcessMachineLearning(
+                progress_callback,
+                interrupt_flag,
+                self.machine_learning_options,
+                self.clinical_data_path,
+                self.dvh_data_path,
+                self.pyrad_data_path,
+            )
             self.machine_learning_process.start()
             self.batch_summary[1] = self.machine_learning_process.summary
             progress_callback.emit(("Completed ML Training Cleaning", 100))
@@ -357,7 +332,8 @@ class BatchProcessingController:
                 self.ml_data_selection_options["dvh_path"],
                 self.ml_data_selection_options["pyrad_path"],
                 self.ml_data_selection_options["dvh_value"],
-                self.ml_data_selection_options["pyrad_value"])
+                self.ml_data_selection_options["pyrad_value"],
+            )
 
             process.start()
             self.batch_summary[1] = process.summary
@@ -372,30 +348,21 @@ class BatchProcessingController:
         :param patient: The patient with the newly-created RTSS.
         """
         # Get new RTSS
-        rtss = PatientDictContainer().dataset['rtss']
+        rtss = PatientDictContainer().dataset["rtss"]
 
         # Create a series and image from the RTSS
         rtss_series = Series(rtss.SeriesInstanceUID)
-        rtss_series.series_description = rtss.get(
-            "SeriesDescription")
-        rtss_image = Image(
-            PatientDictContainer().filepaths['rtss'],
-            rtss.SOPInstanceUID,
-            rtss.SOPClassUID,
-            rtss.Modality)
+        rtss_series.series_description = rtss.get("SeriesDescription")
+        rtss_image = Image(PatientDictContainer().filepaths["rtss"], rtss.SOPInstanceUID, rtss.SOPClassUID, rtss.Modality)
         rtss_series.add_image(rtss_image)
 
         # Add the new study to the patient
-        patient.studies[rtss.StudyInstanceUID].add_series(
-            rtss_series)
+        patient.studies[rtss.StudyInstanceUID].add_series(rtss_series)
 
         # Update the patient dict container
         PatientDictContainer().set("rtss_modified", False)
 
-    def batch_select_subgroup_handler(self,
-                                      interrupt_flag,
-                                      progress_callback,
-                                      patient):
+    def batch_select_subgroup_handler(self, interrupt_flag, progress_callback, patient):
         """
         Handles creating, starting, and processing the results of batch
         select_subgroup.
@@ -405,15 +372,11 @@ class BatchProcessingController:
                                   progress of the loading.
         :param patient: The patient to perform this process on.
         """
-        logging.debug(f"{self.__class__.__name__}"
-                      ".batch_select_subgroup_handler() called")
-        cur_patient_files = \
-            BatchProcessingController.get_patient_files(patient)
-        process = \
-            BatchProcessSelectSubgroup(progress_callback,
-                                       interrupt_flag,
-                                       cur_patient_files,
-                                       self.subgroup_filter_options)
+        logging.debug(f"{self.__class__.__name__}.batch_select_subgroup_handler() called")
+        cur_patient_files = BatchProcessingController.get_patient_files(patient)
+        process = BatchProcessSelectSubgroup(
+            progress_callback, interrupt_flag, cur_patient_files, self.subgroup_filter_options
+        )
         success = process.start()
 
         # Update summary
@@ -429,8 +392,7 @@ class BatchProcessingController:
 
         return process.within_filter
 
-    def batch_iso2roi_handler(self, interrupt_flag,
-                              progress_callback, patient):
+    def batch_iso2roi_handler(self, interrupt_flag, progress_callback, patient):
         """
         Handles creating, starting, and processing the results of batch
         ISO2ROI.
@@ -441,13 +403,10 @@ class BatchProcessingController:
         :param patient: The patient to perform this process on.
         """
         # Get current patient files
-        cur_patient_files = \
-            BatchProcessingController.get_patient_files(patient)
+        cur_patient_files = BatchProcessingController.get_patient_files(patient)
 
         # Create and start process
-        process = BatchProcessISO2ROI(progress_callback,
-                                      interrupt_flag,
-                                      cur_patient_files)
+        process = BatchProcessISO2ROI(progress_callback, interrupt_flag, cur_patient_files)
         success = process.start()
 
         # Add rtss to patient in case it is needed in future
@@ -465,8 +424,7 @@ class BatchProcessingController:
         self.batch_summary[0][patient]["iso2roi"] = reason
         progress_callback.emit(("Completed ISO2ROI", 100))
 
-    def batch_suv2roi_handler(self, interrupt_flag,
-                              progress_callback, patient):
+    def batch_suv2roi_handler(self, interrupt_flag, progress_callback, patient):
         """
         Handles creating, starting, and processing the results of batch
         SUV2ROI.
@@ -477,23 +435,18 @@ class BatchProcessingController:
         :param patient: The patient to perform this process on.
         """
         # Get patient files
-        cur_patient_files = \
-            BatchProcessingController.get_patient_files(patient)
+        cur_patient_files = BatchProcessingController.get_patient_files(patient)
 
         # Get patient weight
         if patient.patient_id in self.suv2roi_weights.keys():
             if self.suv2roi_weights[patient.patient_id] is None:
                 patient_weight = None
             else:
-                patient_weight = \
-                    self.suv2roi_weights[patient.patient_id] * 1000
+                patient_weight = self.suv2roi_weights[patient.patient_id] * 1000
         else:
             patient_weight = None
 
-        process = BatchProcessSUV2ROI(progress_callback,
-                                      interrupt_flag,
-                                      cur_patient_files,
-                                      patient_weight)
+        process = BatchProcessSUV2ROI(progress_callback, interrupt_flag, cur_patient_files, patient_weight)
         success = process.start()
 
         # Add rtss to patient in case it is needed in future
@@ -511,8 +464,7 @@ class BatchProcessingController:
         self.batch_summary[0][patient]["suv2roi"] = reason
         progress_callback.emit(("Completed SUV2ROI", 100))
 
-    def batch_dvh2csv_handler(self, interrupt_flag,
-                              progress_callback, patient):
+    def batch_dvh2csv_handler(self, interrupt_flag, progress_callback, patient):
         """
         Handles creating, starting, and processing the results of batch
         DVH2CSV.
@@ -523,15 +475,11 @@ class BatchProcessingController:
         :param patient: The patient to perform this process on.
         """
         # Get current patient files
-        cur_patient_files = \
-            BatchProcessingController.get_patient_files(patient)
+        cur_patient_files = BatchProcessingController.get_patient_files(patient)
 
         # Create and start process
-        process = BatchProcessDVH2CSV(progress_callback,
-                                      interrupt_flag,
-                                      cur_patient_files,
-                                      self.dvh_output_path)
-        process.set_filename('DVHs_' + self.timestamp + '.csv')
+        process = BatchProcessDVH2CSV(progress_callback, interrupt_flag, cur_patient_files, self.dvh_output_path)
+        process.set_filename("DVHs_" + self.timestamp + ".csv")
         success = process.start()
 
         # Set process summary
@@ -543,11 +491,10 @@ class BatchProcessingController:
         # Append process summary
         if patient not in self.batch_summary[0].keys():
             self.batch_summary[0][patient] = {}
-        self.batch_summary[0][patient]['dvh2csv'] = reason
+        self.batch_summary[0][patient]["dvh2csv"] = reason
         progress_callback.emit(("Completed DVH2CSV", 100))
 
-    def batch_pyrad2csv_handler(self, interrupt_flag,
-                                progress_callback, patient):
+    def batch_pyrad2csv_handler(self, interrupt_flag, progress_callback, patient):
         """
         Handles creating, starting, and processing the results of batch
         Pyrad2CSV.
@@ -558,13 +505,9 @@ class BatchProcessingController:
         :param patient: The patient to perform this process on.
         """
         # Get current files
-        cur_patient_files = \
-            BatchProcessingController.get_patient_files(patient)
-        process = BatchProcessPyRad2CSV(progress_callback,
-                                        interrupt_flag,
-                                        cur_patient_files,
-                                        self.pyrad_output_path)
-        process.set_filename('PyRadiomics_' + self.timestamp + '.csv')
+        cur_patient_files = BatchProcessingController.get_patient_files(patient)
+        process = BatchProcessPyRad2CSV(progress_callback, interrupt_flag, cur_patient_files, self.pyrad_output_path)
+        process.set_filename("PyRadiomics_" + self.timestamp + ".csv")
         success = process.start()
 
         # Set summary message
@@ -576,11 +519,10 @@ class BatchProcessingController:
         # Append process summary
         if patient not in self.batch_summary[0].keys():
             self.batch_summary[0][patient] = {}
-        self.batch_summary[0][patient]['pyrad2csv'] = reason
+        self.batch_summary[0][patient]["pyrad2csv"] = reason
         progress_callback.emit(("Completed PyRad-SR2CSV", 100))
 
-    def batch_pyrad2pyradsr_handler(self, interrupt_flag,
-                                    progress_callback, patient):
+    def batch_pyrad2pyradsr_handler(self, interrupt_flag, progress_callback, patient):
         """
         Handles creating, starting, and processing the results of batch
         PyRad2PyRad-SR.
@@ -591,11 +533,8 @@ class BatchProcessingController:
         :param patient: The patient to perform this process on.
         """
         # Get current files
-        cur_patient_files = \
-            BatchProcessingController.get_patient_files(patient)
-        process = BatchProcessPyRad2PyRadSR(progress_callback,
-                                            interrupt_flag,
-                                            cur_patient_files)
+        cur_patient_files = BatchProcessingController.get_patient_files(patient)
+        process = BatchProcessPyRad2PyRadSR(progress_callback, interrupt_flag, cur_patient_files)
         success = process.start()
 
         # Set summary message
@@ -607,11 +546,10 @@ class BatchProcessingController:
         # Append process summary
         if patient not in self.batch_summary[0].keys():
             self.batch_summary[0][patient] = {}
-        self.batch_summary[0][patient]['pyrad2pyradSR'] = reason
+        self.batch_summary[0][patient]["pyrad2pyradSR"] = reason
         progress_callback.emit(("Completed PyRad2PyRad-SR", 100))
 
-    def batch_csv2clinicaldatasr_handler(self, interrupt_flag,
-                                         progress_callback, patient):
+    def batch_csv2clinicaldatasr_handler(self, interrupt_flag, progress_callback, patient):
         """
         Handles creating, starting, and processing the results of batch
         CSV2ClinicalData-SR.
@@ -622,12 +560,10 @@ class BatchProcessingController:
         :param patient: The patient to perform this process on.
         """
         # Get current files
-        cur_patient_files = \
-            BatchProcessingController.get_patient_files(patient)
-        process = \
-            BatchProcessCSV2ClinicalDataSR(progress_callback, interrupt_flag,
-                                           cur_patient_files,
-                                           self.clinical_data_input_path)
+        cur_patient_files = BatchProcessingController.get_patient_files(patient)
+        process = BatchProcessCSV2ClinicalDataSR(
+            progress_callback, interrupt_flag, cur_patient_files, self.clinical_data_input_path
+        )
         success = process.start()
 
         # Update summary
@@ -641,8 +577,7 @@ class BatchProcessingController:
         self.batch_summary[0][patient]["csv2clinicaldatasr"] = reason
         progress_callback.emit(("Completed CSV2ClinicalData-SR", 100))
 
-    def batch_clinicaldatasr2csv_handler(self, interrupt_flag,
-                                         progress_callback, patient):
+    def batch_clinicaldatasr2csv_handler(self, interrupt_flag, progress_callback, patient):
         """
         Handles creating, starting, and processing the results of batch
         ClinicalData-SR2CSV.
@@ -652,12 +587,10 @@ class BatchProcessingController:
                                   progress of the loading.
         :param patient: The patient to perform this process on.
         """
-        cur_patient_files = \
-            BatchProcessingController.get_patient_files(patient)
-        process = \
-            BatchProcessClinicalDataSR2CSV(progress_callback, interrupt_flag,
-                                           cur_patient_files,
-                                           self.clinical_data_output_path)
+        cur_patient_files = BatchProcessingController.get_patient_files(patient)
+        process = BatchProcessClinicalDataSR2CSV(
+            progress_callback, interrupt_flag, cur_patient_files, self.clinical_data_output_path
+        )
         success = process.start()
 
         # Update summary
@@ -671,8 +604,7 @@ class BatchProcessingController:
         self.batch_summary[0][patient]["clinicaldatasr2csv"] = reason
         progress_callback.emit(("Completed ClinicalData-SR2CSV", 100))
 
-    def batch_roiname2fmaid_handler(self, interrupt_flag,
-                                    progress_callback, patient):
+    def batch_roiname2fmaid_handler(self, interrupt_flag, progress_callback, patient):
         """
         Handles creating, starting, and processing the results of batch
         ROIName2FMA-ID.
@@ -683,12 +615,8 @@ class BatchProcessingController:
         :param patient: The patient to perform this process on.
         """
         # Get patient files and start process
-        cur_patient_files = \
-            BatchProcessingController.get_patient_files(patient)
-        process = \
-            BatchProcessROIName2FMAID(progress_callback,
-                                      interrupt_flag,
-                                      cur_patient_files)
+        cur_patient_files = BatchProcessingController.get_patient_files(patient)
+        process = BatchProcessROIName2FMAID(progress_callback, interrupt_flag, cur_patient_files)
         process.start()
 
         # Append process summary
@@ -698,8 +626,7 @@ class BatchProcessingController:
         self.batch_summary[0][patient]["roiname2fmaid"] = reason
         progress_callback.emit(("Completed ROI Name to FMA ID", 100))
 
-    def batch_fmaid2roiname_handler(self, interrupt_flag,
-                                    progress_callback, patient):
+    def batch_fmaid2roiname_handler(self, interrupt_flag, progress_callback, patient):
         """
         Handles creating, starting, and processing the results of batch
         FMA-ID2ROIName.
@@ -710,12 +637,8 @@ class BatchProcessingController:
         :param patient: The patient to perform this process on.
         """
         # Get patient files and start process
-        cur_patient_files = \
-            BatchProcessingController.get_patient_files(patient)
-        process = \
-            BatchProcessFMAID2ROIName(progress_callback,
-                                      interrupt_flag,
-                                      cur_patient_files)
+        cur_patient_files = BatchProcessingController.get_patient_files(patient)
+        process = BatchProcessFMAID2ROIName(progress_callback, interrupt_flag, cur_patient_files)
         process.start()
 
         # Append process summary
@@ -747,36 +670,23 @@ class BatchProcessingController:
 
                 # create kaplanmeier plot
                 results = km.fit(time_event, censoring, y)
-                km.plot(results, cmap='Set1', cii_lines='dense',
-                        cii_alpha=0.10)
+                km.plot(results, cmap="Set1", cii_lines="dense", cii_alpha=0.10)
 
                 # specifies plot layout
                 plt.tight_layout()
-                plt.subplots_adjust(top=0.903,
-                                    bottom=0.423,
-                                    left=0.085,
-                                    right=0.965,
-                                    hspace=0.2,
-                                    wspace=0.2)
+                plt.subplots_adjust(top=0.903, bottom=0.423, left=0.085, right=0.965, hspace=0.2, wspace=0.2)
 
                 plt.show()
             except Exception as e:
                 logging.debug(e)
 
-        if self.machine_learning_process is not None \
-                and self.machine_learning_process. \
-                get_run_model_accept() is not False:
+        if self.machine_learning_process is not None and self.machine_learning_process.get_run_model_accept() is not False:
             # Create window to store ML results
             ml_results_window = BatchMLResultsWindow()
-            ml_results_window. \
-                set_results_values(self.machine_learning_process.
-                                   get_results_values())
-            ml_results_window.set_ml_model(self.machine_learning_process.
-                                           ml_model)
-            ml_results_window.set_df_parameters(self.machine_learning_process.
-                                                params)
-            ml_results_window.set_df_scaling(self.machine_learning_process.
-                                             scaling)
+            ml_results_window.set_results_values(self.machine_learning_process.get_results_values())
+            ml_results_window.set_ml_model(self.machine_learning_process.ml_model)
+            ml_results_window.set_df_parameters(self.machine_learning_process.params)
+            ml_results_window.set_df_scaling(self.machine_learning_process.scaling)
             ml_results_window.exec()
 
             self.machine_learning_process = None
@@ -801,19 +711,15 @@ class BatchProcessingController:
         :return: only unique values in a dictionary with keys as the
         column name and a list of values found
         """
-        logging.debug(f"{self.__class__.__name__}"
-                      ".get_all_clinical_data() called")
+        logging.debug(f"{self.__class__.__name__}.get_all_clinical_data() called")
 
         clinical_data_dict = {}
 
         for patient in self.dicom_structure.patients.values():
-            logging.debug(f"{len(self.dicom_structure.patients.values())}"
-                          "patient(s) in dicom_structure object")
+            logging.debug(f"{len(self.dicom_structure.patients.values())}patient(s) in dicom_structure object")
 
-            cur_patient_files = \
-                BatchProcessingController.get_patient_files(patient)
-            process = \
-                BatchProcessSelectSubgroup(None, None, cur_patient_files, None)
+            cur_patient_files = BatchProcessingController.get_patient_files(patient)
+            process = BatchProcessSelectSubgroup(None, None, cur_patient_files, None)
 
             cd_sr = process.find_clinical_data_sr()
 
@@ -855,8 +761,7 @@ class BatchProcessingController:
         min = cur_time.minute
         sec = cur_time.second
 
-        time_stamp = str(year) + str(month) + str(day) + str(hour) + \
-                     str(min) + str(sec)
+        time_stamp = str(year) + str(month) + str(day) + str(hour) + str(min) + str(sec)
 
         return time_stamp
 
@@ -876,19 +781,15 @@ class BatchProcessingController:
         :return: only unique values in a dictionary with keys as the
         column name and a list of values found
         """
-        logging.debug(f"{self.__class__.__name__}"
-                      ".get_all_clinical_data() called")
+        logging.debug(f"{self.__class__.__name__}.get_all_clinical_data() called")
 
         clinical_data_dict = {}
 
         for patient in self.dicom_structure.patients.values():
-            logging.debug(f"{len(self.dicom_structure.patients.values())}"
-                          "patient(s) in dicom_structure object")
+            logging.debug(f"{len(self.dicom_structure.patients.values())}patient(s) in dicom_structure object")
 
-            cur_patient_files = \
-                BatchProcessingController.get_patient_files(patient)
-            process = \
-                BatchProcessKaplanMeier(None, None, cur_patient_files)
+            cur_patient_files = BatchProcessingController.get_patient_files(patient)
+            process = BatchProcessKaplanMeier(None, None, cur_patient_files)
 
             cd_sr = process.find_clinical_data_sr()
 

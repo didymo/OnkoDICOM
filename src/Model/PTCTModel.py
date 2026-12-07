@@ -26,21 +26,19 @@ def create_pt_ct_model():
     ct_dataset = pt_ct_dict_container.ct_dataset
 
     # Set up PT images
-    if 'WindowWidth' in pt_dataset[0]:
+    if "WindowWidth" in pt_dataset[0]:
         if isinstance(pt_dataset[0].WindowWidth, pydicom.valuerep.DSfloat):
             window = int(pt_dataset[0].WindowWidth)
-        elif isinstance(pt_dataset[0].WindowWidth,
-                        pydicom.multival.MultiValue):
+        elif isinstance(pt_dataset[0].WindowWidth, pydicom.multival.MultiValue):
             window = int(pt_dataset[0].WindowWidth[1])
     else:
         window = int(400)
 
-    if 'WindowCenter' in pt_dataset[0]:
+    if "WindowCenter" in pt_dataset[0]:
         if isinstance(pt_dataset[0].WindowCenter, pydicom.valuerep.DSfloat):
-            level = int(pt_dataset[0].WindowCenter) - window/2
-        elif isinstance(pt_dataset[0].WindowCenter,
-                        pydicom.multival.MultiValue):
-            level = int(pt_dataset[0].WindowCenter[1]) - window/2
+            level = int(pt_dataset[0].WindowCenter) - window / 2
+        elif isinstance(pt_dataset[0].WindowCenter, pydicom.multival.MultiValue):
+            level = int(pt_dataset[0].WindowCenter[1]) - window / 2
     else:
         level = int(800)
 
@@ -60,12 +58,12 @@ def create_pt_ct_model():
     pt_pixmap_aspect["axial"] = pt_pixel_spacing[1] / pt_pixel_spacing[0]
     pt_pixmap_aspect["sagittal"] = pt_pixel_spacing[1] / pt_slice_thickness
     pt_pixmap_aspect["coronal"] = pt_slice_thickness / pt_pixel_spacing[0]
-    
+
     # Pass in "heat" into the get_pixmaps function to produce
     # a heatmap for the given images.
-    pt_pixmaps_axial, pt_pixmaps_coronal, pt_pixmaps_sagittal = \
-        get_pixmaps(pt_pixel_values, window, level, pt_pixmap_aspect,
-                    fusion=True, color="Heat")
+    pt_pixmaps_axial, pt_pixmaps_coronal, pt_pixmaps_sagittal = get_pixmaps(
+        pt_pixel_values, window, level, pt_pixmap_aspect, fusion=True, color="Heat"
+    )
     pt_ct_dict_container.set("pt_pixmaps_axial", pt_pixmaps_axial)
     pt_ct_dict_container.set("pt_pixmaps_coronal", pt_pixmaps_coronal)
     pt_ct_dict_container.set("pt_pixmaps_sagittal", pt_pixmaps_sagittal)
@@ -77,20 +75,18 @@ def create_pt_ct_model():
     pt_ct_dict_container.set("pt_dict_uid", dict_instance_uid(pt_dataset))
 
     # Set up CT images
-    if 'WindowWidth' in ct_dataset[0]:
+    if "WindowWidth" in ct_dataset[0]:
         if isinstance(ct_dataset[0].WindowWidth, pydicom.valuerep.DSfloat):
             window = int(ct_dataset[0].WindowWidth)
-        elif isinstance(ct_dataset[0].WindowWidth,
-                        pydicom.multival.MultiValue):
+        elif isinstance(ct_dataset[0].WindowWidth, pydicom.multival.MultiValue):
             window = int(ct_dataset[0].WindowWidth[1])
     else:
         window = int(400)
 
-    if 'WindowCenter' in ct_dataset[0]:
+    if "WindowCenter" in ct_dataset[0]:
         if isinstance(ct_dataset[0].WindowCenter, pydicom.valuerep.DSfloat):
             level = int(ct_dataset[0].WindowCenter) - window / 2
-        elif isinstance(ct_dataset[0].WindowCenter,
-                        pydicom.multival.MultiValue):
+        elif isinstance(ct_dataset[0].WindowCenter, pydicom.multival.MultiValue):
             level = int(ct_dataset[0].WindowCenter[1]) - window / 2
         level += CT_RESCALE_INTERCEPT
     else:
@@ -112,9 +108,9 @@ def create_pt_ct_model():
     ct_pixmap_aspect["axial"] = ct_pixel_spacing[1] / ct_pixel_spacing[0]
     ct_pixmap_aspect["sagittal"] = ct_pixel_spacing[1] / ct_slice_thickness
     ct_pixmap_aspect["coronal"] = ct_slice_thickness / ct_pixel_spacing[0]
-    ct_pixmaps_axial, ct_pixmaps_coronal, ct_pixmaps_sagittal = \
-        get_pixmaps(ct_pixel_values, window, level, ct_pixmap_aspect,
-                    fusion=True)
+    ct_pixmaps_axial, ct_pixmaps_coronal, ct_pixmaps_sagittal = get_pixmaps(
+        ct_pixel_values, window, level, ct_pixmap_aspect, fusion=True
+    )
 
     pt_ct_dict_container.set("ct_pixmaps_axial", ct_pixmaps_axial)
     pt_ct_dict_container.set("ct_pixmaps_coronal", ct_pixmaps_coronal)

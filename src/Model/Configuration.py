@@ -1,4 +1,3 @@
-
 import platform
 import ctypes
 import sqlite3
@@ -17,13 +16,13 @@ def set_up_hidden_dir(directory: str) -> None:
     :param directory: str
     :return: None
     """
-    path = Path.home().joinpath('.OnkoDICOM')
-    os.environ['USER_ONKODICOM_HIDDEN'] = str(path)
+    path = Path.home().joinpath(".OnkoDICOM")
+    os.environ["USER_ONKODICOM_HIDDEN"] = str(path)
 
     # Create and hide the hidden directory
     if not os.path.exists(path):
         os.mkdir(path)
-        if platform.system() == 'Windows':
+        if platform.system() == "Windows":
             # Hide the directory for Windows machines. ctypes converts only
             # str to LPCWSTR; a Path raises ctypes.ArgumentError.
             ctypes.windll.kernel32.SetFileAttributesW(str(path), 2)
@@ -54,12 +53,13 @@ def error_handling(function):
             return result
         except (sqlite3.Error, sqlite3.OperationalError) as e:
             try:
-                if os.path.exists(os.environ['USER_ONKODICOM_HIDDEN']):
-                    os.remove(os.environ['USER_ONKODICOM_HIDDEN'])
+                if os.path.exists(os.environ["USER_ONKODICOM_HIDDEN"]):
+                    os.remove(os.environ["USER_ONKODICOM_HIDDEN"])
                 set_up_hidden_dir()
                 raise SqlError()
             except OSError:
                 raise SqlError()
+
     return wrapper
 
 
@@ -80,11 +80,10 @@ class Configuration(metaclass=Singleton):
     instance of this class is created.
     """
 
-    def __init__(self, db_file='OnkoDICOM.db'):
+    def __init__(self, db_file="OnkoDICOM.db"):
         self.directory: str = ".OnkoDICOM"
         set_up_hidden_dir(self.directory)
-        self.db_file_path = Path(
-            os.environ['USER_ONKODICOM_HIDDEN']).joinpath(db_file)
+        self.db_file_path = Path(os.environ["USER_ONKODICOM_HIDDEN"]).joinpath(db_file)
         self.set_up_config_db()
         self.copy_data_folder()
 
@@ -110,7 +109,7 @@ class Configuration(metaclass=Singleton):
         # Walk through data folder, get list of data files
         data_file_tree = []
         data_file_absolute_tree = []
-        for root, dirs, files in os.walk('data', topdown=True):
+        for root, dirs, files in os.walk("data", topdown=True):
             for name in files:
                 data_file_tree.append(name)
                 data_file_absolute_tree.append(os.path.join(root, name))
@@ -141,7 +140,7 @@ class Configuration(metaclass=Singleton):
         :param new_file: The file name of the file to copy to.
         """
         # Make new data folder if it does not exist
-        new_data_folder = str(Path.home().joinpath(self.directory, 'data'))
+        new_data_folder = str(Path.home().joinpath(self.directory, "data"))
         if not os.path.exists(new_data_folder):
             os.mkdir(new_data_folder)
 
@@ -150,7 +149,7 @@ class Configuration(metaclass=Singleton):
 
         # Skip the pickle file
         # TODO: find out what this is
-        if new_path[-3:] == 'pkl':
+        if new_path[-3:] == "pkl":
             return
 
         # Copy each line from the old file into the new file
@@ -184,12 +183,18 @@ class Configuration(metaclass=Singleton):
             result = cursor.fetchone()
             if result[0] == 0:
                 # insert a new default directory if there is none
-                connection.execute("""INSERT INTO configuration (id, default_dir)
-                                    VALUES (1, ?);""", (str(new_dir),))
+                connection.execute(
+                    """INSERT INTO configuration (id, default_dir)
+                                    VALUES (1, ?);""",
+                    (str(new_dir),),
+                )
             else:
-                connection.execute("""UPDATE CONFIGURATION
+                connection.execute(
+                    """UPDATE CONFIGURATION
                                 SET default_dir = ?
-                                WHERE id = 1;""", (str(new_dir),))
+                                WHERE id = 1;""",
+                    (str(new_dir),),
+                )
             connection.commit()
 
     @error_handling
@@ -205,7 +210,7 @@ class Configuration(metaclass=Singleton):
         attribs = list(map(lambda x: x[0], cursor.description))
 
         # Add the column
-        if 'csv_dir' not in attribs:
+        if "csv_dir" not in attribs:
             cursor.execute("ALTER TABLE CONFIGURATION ADD COLUMN csv_dir TEXT")
 
     @error_handling
@@ -248,12 +253,18 @@ class Configuration(metaclass=Singleton):
             # Close the connection if no CSV dir set
             if result[0] == 0:
                 # insert a new CSV dir if there is none
-                cursor.execute("""INSERT INTO configuration (id, csv_dir)
-                                                VALUES (1, ?);""", (str(new_dir),))
+                cursor.execute(
+                    """INSERT INTO configuration (id, csv_dir)
+                                                VALUES (1, ?);""",
+                    (str(new_dir),),
+                )
             else:
-                cursor.execute("""UPDATE CONFIGURATION
+                cursor.execute(
+                    """UPDATE CONFIGURATION
                                         SET csv_dir = ?
-                                        WHERE id = 1;""", (str(new_dir),))
+                                        WHERE id = 1;""",
+                    (str(new_dir),),
+                )
             connection.commit()
 
     def set_db_file_path(self, new_path):

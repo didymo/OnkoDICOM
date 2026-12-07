@@ -4,6 +4,7 @@ from src.Model.Singleton import Singleton
 
 logger = logging.getLogger(__name__)
 
+
 def _communication_debug(word: str, member: Callable[[str], None] | Callable[[str, list[str]], None]) -> None:
     """
     Debug statement to log any potential issues
@@ -22,15 +23,16 @@ class AutoSegmentViewState(metaclass=Singleton):
     To allow all data to be passed to view in a single object
     Allowing Construction in any object while having the same data.
     """
+
     def __init__(self) -> None:
         """
         initialising members for struct class.
         """
         # callback list in format Start, Save, Load, Delete function pointers
-        self._start: Callable[[str], None] | None = None # Start
-        self._save: Callable[[str, list[str]], None] | None = None # Save
-        self._load: Callable[[str], None] | None = None # Load
-        self._delete: Callable[[str], None] | None = None # Delete
+        self._start: Callable[[str], None] | None = None  # Start
+        self._save: Callable[[str, list[str]], None] | None = None  # Save
+        self._load: Callable[[str], None] | None = None  # Load
+        self._delete: Callable[[str], None] | None = None  # Delete
 
         self.segmentation_list: list[str] = []
 
@@ -62,8 +64,7 @@ class AutoSegmentViewState(metaclass=Singleton):
         """
         self._start = start_function
 
-
-    def save_button_connection(self, save_name:str) -> None:
+    def save_button_connection(self, save_name: str) -> None:
         """
         To communicate to controller the save button was clicked and
         to transfer information such as the save name and the saved data list

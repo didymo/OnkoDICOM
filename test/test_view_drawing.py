@@ -33,30 +33,26 @@ def find_DICOM_files(file_path):
 
 class TestDrawingMock:
     """Function to set up a Drawing window."""
+
     __test__ = False
 
     def __init__(self):
         # Load test DICOM files
-        desired_path = Path.cwd().joinpath('test', 'testdata')
-        selected_files = find_DICOM_files(
-            desired_path)  # list of DICOM test files
-        file_path = os.path.dirname(os.path.commonprefix(
-            selected_files))  # file path of DICOM files
-        read_data_dict, file_names_dict = ImageLoading.get_datasets(
-            selected_files)
+        desired_path = Path.cwd().joinpath("test", "testdata")
+        selected_files = find_DICOM_files(desired_path)  # list of DICOM test files
+        file_path = os.path.dirname(os.path.commonprefix(selected_files))  # file path of DICOM files
+        read_data_dict, file_names_dict = ImageLoading.get_datasets(selected_files)
 
         # Create patient dict container object
         patient_dict_container = PatientDictContainer()
         patient_dict_container.clear()
-        patient_dict_container.set_initial_values(
-            file_path, read_data_dict, file_names_dict)
+        patient_dict_container.set_initial_values(file_path, read_data_dict, file_names_dict)
 
         # Set additional attributes in patient dict container (otherwise program will crash and test will fail)
         if "rtss" in file_names_dict:
-            dataset_rtss = dcmread(file_names_dict['rtss'])
+            dataset_rtss = dcmread(file_names_dict["rtss"])
             self.rois = ImageLoading.get_roi_info(dataset_rtss)
-            dict_raw_contour_data, dict_numpoints = ImageLoading.get_raw_contour_data(
-                dataset_rtss)
+            dict_raw_contour_data, dict_numpoints = ImageLoading.get_raw_contour_data(dataset_rtss)
             dict_pixluts = ImageLoading.get_pixluts(read_data_dict)
 
             patient_dict_container.set("rois", self.rois)
@@ -79,8 +75,7 @@ def test_object():
 def test_draw_roi_window_displayed(qtbot, test_object):
     """Function to test that the draw_roi_window is displayed
     within the main window when the draw ROI button is clicked"""
-    qtbot.mouseClick(
-        test_object.main_window.structures_tab.button_roi_draw, Qt.LeftButton)
+    qtbot.mouseClick(test_object.main_window.structures_tab.button_roi_draw, Qt.LeftButton)
     assert test_object.main_window.splitter.isHidden() is True
     assert test_object.main_window.draw_roi.isHidden() is False
 
@@ -92,7 +87,7 @@ def test_draw_roi_window_displayed(qtbot, test_object):
         test_object.main_window.action_handler.action_one_view,
         test_object.main_window.action_handler.action_four_views,
         test_object.main_window.action_handler.action_show_cut_lines,
-        test_object.main_window.action_handler.action_image_fusion
+        test_object.main_window.action_handler.action_image_fusion,
     ]
 
     for item in menu_items:
@@ -111,12 +106,11 @@ def test_draw_roi_window_displayed(qtbot, test_object):
     for item in menu_items:
         assert item.isEnabled() is True
 
+
 def test_change_transparency_slider_value(qtbot, test_object, init_config):
     """Test that the transparency slider affects the alpha of newly drawn pixels."""
     # Trigger the draw window
-    qtbot.mouseClick(
-        test_object.main_window.structures_tab.button_roi_draw, Qt.LeftButton
-    )
+    qtbot.mouseClick(test_object.main_window.structures_tab.button_roi_draw, Qt.LeftButton)
     draw_roi_window = test_object.main_window.draw_roi
     assert draw_roi_window is not None
 
@@ -132,10 +126,8 @@ def test_change_transparency_slider_value(qtbot, test_object, init_config):
 
     draw_roi_window.canvas_labal.flood(mid_point, paint_bucket)
     # Update the pixmap so pixel reading is correct
-    draw_roi_window.canvas_labal.setPixmap(
-        draw_roi_window.canvas_labal.canvas[draw_roi_window.canvas_labal.slice_num])
-    before_alpha = draw_roi_window.canvas_labal.pixmap(
-    ).toImage().pixelColor(*mid_point).alpha()
+    draw_roi_window.canvas_labal.setPixmap(draw_roi_window.canvas_labal.canvas[draw_roi_window.canvas_labal.slice_num])
+    before_alpha = draw_roi_window.canvas_labal.pixmap().toImage().pixelColor(*mid_point).alpha()
 
     # Second flood with alpha = 50
     draw_roi_window._toolbar.update_transparency(50)
@@ -144,10 +136,8 @@ def test_change_transparency_slider_value(qtbot, test_object, init_config):
     draw_roi_window.pen.setColor(color)
 
     draw_roi_window.canvas_labal.flood(mid_point, paint_bucket)
-    draw_roi_window.canvas_labal.setPixmap(
-        draw_roi_window.canvas_labal.canvas[draw_roi_window.canvas_labal.slice_num])
-    after_alpha = draw_roi_window.canvas_labal.pixmap(
-    ).toImage().pixelColor(*mid_point).alpha()
+    draw_roi_window.canvas_labal.setPixmap(draw_roi_window.canvas_labal.canvas[draw_roi_window.canvas_labal.slice_num])
+    after_alpha = draw_roi_window.canvas_labal.pixmap().toImage().pixelColor(*mid_point).alpha()
 
     # Assert that the two floods produced different alpha values
     assert before_alpha != after_alpha
@@ -158,12 +148,12 @@ def test_change_transparency_slider_value(qtbot, test_object, init_config):
     # Closing the roi window
     draw_roi_window.close_window()
 
+
 def test_manual_drawing(qtbot, test_object, init_config):
     """Test that manual drawing changes the canvas where previously empty."""
 
     # Trigger draw window
-    qtbot.mouseClick(
-        test_object.main_window.structures_tab.button_roi_draw, Qt.LeftButton)
+    qtbot.mouseClick(test_object.main_window.structures_tab.button_roi_draw, Qt.LeftButton)
     draw_roi_window = test_object.main_window.draw_roi
     assert draw_roi_window is not None
 
@@ -179,16 +169,21 @@ def test_manual_drawing(qtbot, test_object, init_config):
 
     # Simulate drawing: press, move, release
 
-    press_event = QMouseEvent(QMouseEvent.MouseButtonPress, QPoint(
-        *test_point), Qt.LeftButton, Qt.LeftButton, Qt.NoModifier)
+    press_event = QMouseEvent(QMouseEvent.MouseButtonPress, QPoint(*test_point), Qt.LeftButton, Qt.LeftButton, Qt.NoModifier)
     draw_roi_window.canvas_labal.mousePressEvent(press_event)
 
-    move_event = QMouseEvent(QMouseEvent.MouseMove, QPoint(
-        test_point[0]+5, test_point[1]+5), Qt.LeftButton, Qt.LeftButton, Qt.NoModifier)
+    move_event = QMouseEvent(
+        QMouseEvent.MouseMove, QPoint(test_point[0] + 5, test_point[1] + 5), Qt.LeftButton, Qt.LeftButton, Qt.NoModifier
+    )
     draw_roi_window.canvas_labal.mouseMoveEvent(move_event)
 
-    release_event = QMouseEvent(QMouseEvent.MouseButtonRelease, QPoint(
-        test_point[0]+5, test_point[1]+5), Qt.LeftButton, Qt.LeftButton, Qt.NoModifier)
+    release_event = QMouseEvent(
+        QMouseEvent.MouseButtonRelease,
+        QPoint(test_point[0] + 5, test_point[1] + 5),
+        Qt.LeftButton,
+        Qt.LeftButton,
+        Qt.NoModifier,
+    )
     draw_roi_window.canvas_labal.mouseReleaseEvent(release_event)
 
     # Assert the spot is now drawn on
@@ -206,9 +201,7 @@ def test_roi_windowing(qtbot, test_object):
     """Tests that the windowing action items update the draw ROI windowing display."""
 
     # Open the Draw ROI window
-    qtbot.mouseClick(
-        test_object.main_window.structures_tab.button_roi_draw, Qt.LeftButton
-    )
+    qtbot.mouseClick(test_object.main_window.structures_tab.button_roi_draw, Qt.LeftButton)
     draw_roi_window = test_object.main_window.draw_roi
     assert draw_roi_window is not None
 

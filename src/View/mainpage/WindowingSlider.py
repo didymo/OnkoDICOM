@@ -83,9 +83,7 @@ class WindowingSlider(QWidget):
         self.histogram_view.windowing_slider = self
         self.histogram = QChart()
         self.histogram_view.setChart(self.histogram)
-        self.histogram.setPlotArea(
-            QtCore.QRectF(0, 0, self.fixed_width - 10, self.height())
-        )
+        self.histogram.setPlotArea(QtCore.QRectF(0, 0, self.fixed_width - 10, self.height()))
 
         self.histogram_view.resize(self.fixed_width, self.height())
         self.histogram_view.setMouseTracking(True)
@@ -153,18 +151,14 @@ class WindowingSlider(QWidget):
         self.dicom_view.windowing_slider = self
 
     def resizeEvent(self, event):
-        self.histogram.setPlotArea(
-            QtCore.QRectF(0, 0, self.fixed_width - 10, event.size().height())
-        )
+        self.histogram.setPlotArea(QtCore.QRectF(0, 0, self.fixed_width - 10, event.size().height()))
 
     def height_to_index(self, pos):
         """
         Converts graph coordinates to a slider index
         :param pos: a local coordinate on the graph
         """
-        index = (
-            self.slider_density - 1 - int(pos / (self.height() / self.slider_density))
-        )
+        index = self.slider_density - 1 - int(pos / (self.height() / self.slider_density))
         if index < 0:
             return 0
         return self.slider_density - 1 if index >= self.slider_density else index
@@ -274,14 +268,10 @@ class WindowingSlider(QWidget):
         else:
             # Ensure the bottom bar is actually rendered
             # Functionally the bar will still be correct
-            self.slider_bars[
-                max(self.bottom, WindowingSlider.MIN_BOTTOM_INDEX)
-                ].setColor("white")
+            self.slider_bars[max(self.bottom, WindowingSlider.MIN_BOTTOM_INDEX)].setColor("white")
 
             self.bottom = index
-            self.slider_bars[max(index, WindowingSlider.MIN_BOTTOM_INDEX)].setColor(
-                "red"
-            )
+            self.slider_bars[max(index, WindowingSlider.MIN_BOTTOM_INDEX)].setColor("red")
 
     def set_bars(self, top_index, bottom_index):
         """
@@ -371,7 +361,7 @@ class WindowingSlider(QWidget):
                 fusion_views = [
                     self.action_handler.main_window.image_fusion_view_axial,
                     self.action_handler.main_window.image_fusion_view_coronal,
-                    self.action_handler.main_window.image_fusion_view_sagittal
+                    self.action_handler.main_window.image_fusion_view_sagittal,
                 ]
                 for view in fusion_views:
                     orientation = view.orientation  # 'axial', 'coronal', 'sagittal'

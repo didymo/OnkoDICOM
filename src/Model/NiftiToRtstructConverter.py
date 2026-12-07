@@ -10,8 +10,9 @@ from src.Controller.PathHandler import data_path
 from src.Model.PatientDictContainer import PatientDictContainer
 
 # Configure logging
-logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
+
 
 # Function loads a dicom series at dir as SimpleITK image
 def _load_dicom_series_as_sitk(dicom_folder: str) -> sitk.Image:
@@ -28,6 +29,7 @@ def _load_dicom_series_as_sitk(dicom_folder: str) -> sitk.Image:
         raise FileNotFoundError(f"No valid Dicom series found in {dicom_folder}")
     reader.SetFileNames(dicom_names)
     return reader.Execute()
+
 
 # Resample segment to match dicom series
 def _resample_seg_to_ct(ct_image: sitk.Image, seg_image: sitk.Image) -> sitk.Image:
@@ -47,6 +49,7 @@ def _resample_seg_to_ct(ct_image: sitk.Image, seg_image: sitk.Image) -> sitk.Ima
     resample.SetTransform(sitk.Transform())
     return resample.Execute(seg_image)
 
+
 def _validate_inputs(nifti_path: str, dicom_path: str, output_path: str) -> None:
     """Validates the input paths."""
     nifti_dir = Path(nifti_path)
@@ -61,6 +64,7 @@ def _validate_inputs(nifti_path: str, dicom_path: str, output_path: str) -> None
     if not output_file.parent.is_dir():
         raise ValueError(f"Invalid output directory: {output_file.parent}")
 
+
 def _load_segment_name_mapping() -> dict[str, str]:
     """Loads a mapping from Nifti filenames to ROI names.
 
@@ -74,14 +78,14 @@ def _load_segment_name_mapping() -> dict[str, str]:
         values are corresponding ROI names.  Returns an empty dictionary if
         the CSV file is not found or if an error occurs during parsing.
     """
-    csv_path = data_path('segmentation_lists.csv')
+    csv_path = data_path("segmentation_lists.csv")
     if not os.path.exists(csv_path):
         logger.warning(f"Segmentation name mapping file not found: {csv_path}")
         return {}
 
     mapping = {}
     try:
-        with open(csv_path, 'r', encoding='utf-8') as csvfile:
+        with open(csv_path, "r", encoding="utf-8") as csvfile:
             reader = csv.reader(csvfile)
             next(reader, None)  # Skip header row if present
             for row in reader:
@@ -96,6 +100,7 @@ def _load_segment_name_mapping() -> dict[str, str]:
         return {}
 
     return mapping
+
 
 def _valid_nifti_data(nifti_image_name: str, nifti_img: sitk.Image, nifti_array: np.ndarray) -> bool:
     """Checks if the Nifti image data is valid for conversion.
@@ -123,7 +128,10 @@ def _valid_nifti_data(nifti_image_name: str, nifti_img: sitk.Image, nifti_array:
 
     return True
 
-def _process_nifti_file(nifti_image_path: str, dicom_img: sitk.Image, rtstruct: RTStruct, segment_name_map: dict[str, str]) -> None:
+
+def _process_nifti_file(
+    nifti_image_path: str, dicom_img: sitk.Image, rtstruct: RTStruct, segment_name_map: dict[str, str]
+) -> None:
     """
     Processes a single Nifti segmentation file by orienting and resampling it to match
     the provided DICOM image, then adds the resulting mask as a new ROI to the given RTStruct.
@@ -136,7 +144,7 @@ def _process_nifti_file(nifti_image_path: str, dicom_img: sitk.Image, rtstruct: 
     Returns:
         None
     """
-    nifti_image_name =Path(nifti_image_path).name.replace(".nii.gz", "").replace(".nii", "")
+    nifti_image_name = Path(nifti_image_path).name.replace(".nii.gz", "").replace(".nii", "")
 
     # Remap structure naming
     structure_name = segment_name_map.get(nifti_image_name, nifti_image_name)
@@ -158,7 +166,7 @@ def _process_nifti_file(nifti_image_path: str, dicom_img: sitk.Image, rtstruct: 
         next_roi_num = 1
 
     # Load & orient Nifti image
-    nifti_img = sitk.DICOMOrient(sitk.ReadImage(nifti_image_path), 'LPS')
+    nifti_img = sitk.DICOMOrient(sitk.ReadImage(nifti_image_path), "LPS")
 
     # Check nifti data is valid before saving to rtstruct
     if not _valid_nifti_data(nifti_image_name, nifti_img, sitk.GetArrayFromImage(nifti_img)):
@@ -182,8 +190,8 @@ def _process_nifti_file(nifti_image_path: str, dicom_img: sitk.Image, rtstruct: 
     rtstruct_ds.ROIContourSequence[-1].ReferencedROINumber = next_roi_num
     rtstruct_ds.RTROIObservationsSequence[-1].ReferencedROINumber = next_roi_num
 
-def nifti_to_rtstruct_conversion(nifti_path: str, dicom_path: str, output_path: str) -> bool:
 
+def nifti_to_rtstruct_conversion(nifti_path: str, dicom_path: str, output_path: str) -> bool:
     """Converts Nifti image files to an RT Struct file based on the corresponding
     DICOM series.
 
@@ -204,18 +212,18 @@ def nifti_to_rtstruct_conversion(nifti_path: str, dicom_path: str, output_path: 
     _validate_inputs(nifti_path, dicom_path, output_path)
 
     # Orientate the Dicom image to LPS (Left, Posterior, Superior) standard
-    dicom_img = sitk.DICOMOrient(_load_dicom_series_as_sitk(dicom_path), 'LPS')
+    dicom_img = sitk.DICOMOrient(_load_dicom_series_as_sitk(dicom_path), "LPS")
 
     patient_dict_container = PatientDictContainer()
-    rtss_path = patient_dict_container.filepaths['rtss']
+    rtss_path = patient_dict_container.filepaths["rtss"]
 
     # Load the rtstruct from patient dictionary if it exists, else create file
     if os.path.exists(rtss_path):
-        rtstruct = RTStructBuilder.create_from(rt_struct_path=rtss_path,dicom_series_path=dicom_path)
+        rtstruct = RTStructBuilder.create_from(rt_struct_path=rtss_path, dicom_series_path=dicom_path)
     else:
         rtstruct = RTStructBuilder.create_new(dicom_series_path=dicom_path)
-        rtss_path = output_path # Change to default "rtss.dcm"
-        patient_dict_container.filepaths['rtss'] = rtss_path
+        rtss_path = output_path  # Change to default "rtss.dcm"
+        patient_dict_container.filepaths["rtss"] = rtss_path
 
     # Get the list of nifti files from path (handles .nii and .nii.gz for robustness)
     nifti_files_list: list[str] = glob.glob(os.path.join(nifti_path, "*.nii.gz"))

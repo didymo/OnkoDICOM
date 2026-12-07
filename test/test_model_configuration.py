@@ -8,8 +8,8 @@ from src.Model.Configuration import Configuration, SqlError
 
 @pytest.fixture(scope="function", autouse=True)
 def init_sqlite_config(request):
-    configuration = Configuration('TestSqliteConfig.db')
-    db_file_path = Path(os.environ['USER_ONKODICOM_HIDDEN']).joinpath('TestSqliteConfig.db')
+    configuration = Configuration("TestSqliteConfig.db")
+    db_file_path = Path(os.environ["USER_ONKODICOM_HIDDEN"]).joinpath("TestSqliteConfig.db")
     configuration.set_db_file_path(db_file_path)
     connection = sqlite3.connect(db_file_path)
 
@@ -51,8 +51,11 @@ def test_get_default_directory(init_sqlite_config):
     configuration = Configuration()
     new_default_dir = "/home/test/dir"
     # Insert new default dir
-    init_sqlite_config.execute("""INSERT INTO configuration (id, default_dir) 
-                                    VALUES (1, "%s");""" % new_default_dir)
+    init_sqlite_config.execute(
+        """INSERT INTO configuration (id, default_dir)
+                                    VALUES (1, "%s");"""
+        % new_default_dir
+    )
     init_sqlite_config.commit()
 
     # Get default dir from configuration object
@@ -73,15 +76,18 @@ def test_error_handling(init_sqlite_config):
     with pytest.raises(SqlError):
         configuration.get_default_directory()
     with pytest.raises(SqlError):
-        configuration.update_default_directory('')
+        configuration.update_default_directory("")
 
 
-@pytest.mark.parametrize("call,args", [
-    ("get_default_directory", ()),
-    ("update_default_directory", ("/tmp/new_dir",)),
-    ("get_clinical_data_csv_dir", ()),
-    ("update_clinical_data_csv_dir", ("/tmp/csv_dir",)),
-])
+@pytest.mark.parametrize(
+    "call,args",
+    [
+        ("get_default_directory", ()),
+        ("update_default_directory", ("/tmp/new_dir",)),
+        ("get_clinical_data_csv_dir", ()),
+        ("update_clinical_data_csv_dir", ("/tmp/csv_dir",)),
+    ],
+)
 def test_sqlite_connections_are_closed_on_error(init_sqlite_config, monkeypatch, call, args):
     """The #19 regression: a query that raises (a locked database) must not leak
     its connection open, or Windows cannot delete the file (WinError 32). Each
@@ -134,8 +140,10 @@ def test_sqlite_connections_are_closed_on_error(init_sqlite_config, monkeypatch,
     finally:
         cursor.execute("ROLLBACK;")
 
-    assert not open_connections, \
+    assert not open_connections, (
         "a connection opened by a query must be closed even when the SQL raises (WinError 32 on Windows)"
+    )
+
 
 # Paths are stored as given, whatever characters they hold. Before the values were passed as
 # query parameters, a '"' made the statement fail, and a crafted path set other columns.

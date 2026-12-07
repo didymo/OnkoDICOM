@@ -43,8 +43,7 @@ class CSV2ClinicalDataSROptions(QtWidgets.QWidget):
         self.main_layout.addLayout(self.directory_layout)
         self.setLayout(self.main_layout)
 
-    def set_csv_input_location(self, path, enable=True,
-                               change_if_modified=False):
+    def set_csv_input_location(self, path, enable=True, change_if_modified=False):
         """
         Set the location for the input CSV file for ClinicalData2DICOM-SR.
         :param path: desired path.
@@ -70,9 +69,9 @@ class CSV2ClinicalDataSROptions(QtWidgets.QWidget):
         Show the file browser for selecting a file for the input CSV.
         """
         # Open a file dialog and return chosen directory
-        csv_path = QtWidgets.QFileDialog.getOpenFileName(
-            None, "Open Clinical Data File", "",
-            "CSV data files (*.csv *.CSV)")[0]
+        csv_path = QtWidgets.QFileDialog.getOpenFileName(None, "Open Clinical Data File", "", "CSV data files (*.csv *.CSV)")[
+            0
+        ]
 
         # Update file path
         self.set_csv_input_location(csv_path, change_if_modified=True)

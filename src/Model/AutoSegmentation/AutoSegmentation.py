@@ -10,7 +10,7 @@ from src.Model.NiftiToRtstructConverter import nifti_to_rtstruct_conversion
 from src.Model.AutoSegmentation.DeviceSelection import select_segmentation_device
 from src.View.util.RedirectStdOut import ConsoleOutputStream, redirect_output_to_gui, setup_logging
 
-logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
 
 # Spline order TotalSegmentator uses to resample the input CT to the model's spacing. Up to 2.14 it
@@ -42,7 +42,9 @@ class AutoSegmentation:
         patient_dict_container = PatientDictContainer()
         self.dicom_dir = patient_dict_container.path  # Get the current loaded dir to DICOM series
         self.dicom_temp_dir = None
-        self.file_paths = patient_dict_container.filepaths # dict, where keys = slice number/RT modality and values = filepaths
+        self.file_paths = (
+            patient_dict_container.filepaths
+        )  # dict, where keys = slice number/RT modality and values = filepaths
 
         self.signals = SegmentationWorkerSignals()
 
@@ -107,13 +109,13 @@ class AutoSegmentation:
 
     def _copy_temp_dicom_dir(self) -> None:
         """
-            Copies the file paths from patient dict to a temporary location for processing.
-            This method creates a temporary directory and copies the DICOM files paths
-            into it, excludes rtdose, rtplan, and rtstruct files.
+        Copies the file paths from patient dict to a temporary location for processing.
+        This method creates a temporary directory and copies the DICOM files paths
+        into it, excludes rtdose, rtplan, and rtstruct files.
 
-            Raises:
-                ValueError: If the DICOM directory is not set or copying fails.
-         """
+        Raises:
+            ValueError: If the DICOM directory is not set or copying fails.
+        """
         if not self.file_paths:
             raise ValueError(f"No dicom files found in {self.file_paths}")
         # Create temporary directory
@@ -121,9 +123,8 @@ class AutoSegmentation:
 
         # Copy each source file to the temporary directory
         for name, src_file_path in self.file_paths.items():
-
             # Exclude files
-            if name in ['rtdose', 'rtss', 'rtplan']:
+            if name in ["rtdose", "rtss", "rtplan"]:
                 continue
             # Create new file path
             dest_file_path = os.path.join(self.dicom_temp_dir.name, os.path.basename(src_file_path))
@@ -131,7 +132,6 @@ class AutoSegmentation:
                 shutil.copyfile(src_file_path, dest_file_path)
             except Exception as e:
                 self.signals.error.emit(str(e))
-
 
     def _run_totalsegmentation(self, task, roi_subset, output_dir) -> None:
         """
@@ -177,7 +177,7 @@ class AutoSegmentation:
             input=self.dicom_temp_dir.name,
             output=output_dir,
             task=task,
-            roi_subset=list(set(copy.deepcopy(roi_subset))), # Deep copy to prevent changing to the selection after starting
+            roi_subset=list(set(copy.deepcopy(roi_subset))),  # Deep copy to prevent changing to the selection after starting
             output_type="nifti",
             device=device,
             # Set explicitly, not left to TotalSegmentator's default, so an upstream default change

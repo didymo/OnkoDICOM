@@ -7,6 +7,7 @@ import logging
 
 logger = logging.getLogger(__name__)
 
+
 def resource_path(relative_path, sanitizing=False):
     """
     Get absolute path to resource, works for dev and for PyInstaller
@@ -20,9 +21,10 @@ def resource_path(relative_path, sanitizing=False):
         base_path = os.path.abspath(".")
     path: str = str(os.path.join(base_path, relative_path))
 
-    if sanitizing: # to Remove anything not ^. _0-9a-zA-Z
+    if sanitizing:  # to Remove anything not ^. _0-9a-zA-Z
         path: Path = path_sanitizer(path)
     return path
+
 
 def path_sanitizer(path: str | Path) -> Path:
     """
@@ -39,6 +41,7 @@ def path_sanitizer(path: str | Path) -> Path:
         filtered_path: Path = Path(filtered_path).joinpath(text_sanitiser(word))
     return filtered_path
 
+
 def text_sanitiser(text: str) -> str:
     """
     Removes all characters which are not . (fullstop),  (space), _(underscore), 0 to 9, a to z, or A to Z
@@ -48,6 +51,7 @@ def text_sanitiser(text: str) -> str:
     :return: str
     """
     return re.sub(r"[!@#$%^&*(){}|';:?/><~`=\[\]\\]", "", text)
+
 
 def data_path(relative_path):
     """
@@ -59,7 +63,7 @@ def data_path(relative_path):
     """
     # Get the absolute path (hidden directory)
     home_dir = Path.home()
-    hidden_dir = home_dir.joinpath('.OnkoDICOM', 'data')
+    hidden_dir = home_dir.joinpath(".OnkoDICOM", "data")
     absolute_path = hidden_dir.joinpath(relative_path)
 
     # Check to see if the file exists in the hidden directory. Return if it
@@ -77,6 +81,7 @@ def data_path(relative_path):
             if name == relative_path:
                 return os.path.join(root, name)
 
+
 def database_path() -> Path:
     """
     To get the path of the database.
@@ -84,7 +89,8 @@ def database_path() -> Path:
     :return: Path
     """
 
-    return Path.home().joinpath('.OnkoDICOM', 'OnkoDICOM.db')
+    return Path.home().joinpath(".OnkoDICOM", "OnkoDICOM.db")
+
 
 def delete_files(file_list: list) -> list:
     """

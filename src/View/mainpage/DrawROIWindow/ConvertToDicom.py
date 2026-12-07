@@ -4,17 +4,19 @@ from PySide6.QtCore import Qt
 import numpy as np
 import cv2
 
-#AI Generated class ChatGPT 5.0 Thinking
+
+# AI Generated class ChatGPT 5.0 Thinking
 class ConvertPixmapToDicom(QtWidgets.QGraphicsPixmapItem):
     """
     Takes a DICOM image dataset (self.ds) and a drawn QPixmap (self.p),
     extracts polygon rings from the pixmap, maps them to patient space,
     and returns a per-slice roi_list: [(ContourData, image_dataset), ...]
     """
+
     def __init__(self, ds, pixmap: QPixmap):
         super().__init__()
-        self.ds = ds              # DICOM *image* dataset for THIS slice
-        self.p = pixmap           # Painted overlay pixmap aligned to ds
+        self.ds = ds  # DICOM *image* dataset for THIS slice
+        self.p = pixmap  # Painted overlay pixmap aligned to ds
 
     # ---- PUBLIC ENTRYPOINT -------------------------------------------------
     def start(self, include_holes: bool = False, simplify_tol_px: float = 1.0):
@@ -25,17 +27,17 @@ class ConvertPixmapToDicom(QtWidgets.QGraphicsPixmapItem):
         mask = self.qpixmap_to_mask(self.p)
 
         # 2) Mask -> ordered rings in (row, col)
-        keep_mode = 'ccomp' if include_holes else 'external'
+        keep_mode = "ccomp" if include_holes else "external"
         rings = self.mask_to_contours(mask, keep=keep_mode, simplify_tol_px=simplify_tol_px)
 
         # 3) (row, col) rings -> RTSTRUCT-ready roi_list entries for THIS slice
         roi_list = []
         for ring in rings:
-            if ring['is_hole'] and not include_holes:
+            if ring["is_hole"] and not include_holes:
                 continue
-            pts_rc = ring['points_rc']               # (N,2) (row, col)
+            pts_rc = ring["points_rc"]  # (N,2) (row, col)
             contour_data, sop_uid, npts = self.contourdata_from_points_rc(pts_rc, self.ds)
-            roi_list.append({"coords": contour_data, "ds": self.ds}) # <- what your create/add expects
+            roi_list.append({"coords": contour_data, "ds": self.ds})  # <- what your create/add expects
 
         return roi_list
 
@@ -45,11 +47,11 @@ class ConvertPixmapToDicom(QtWidgets.QGraphicsPixmapItem):
         qimg = pixmap.toImage().convertToFormat(QImage.Format_ARGB32)
 
         w, h = qimg.width(), qimg.height()
-        bpl = qimg.bytesPerLine()          # bytes per scanline (may include padding)
+        bpl = qimg.bytesPerLine()  # bytes per scanline (may include padding)
         nbytes = bpl * h
 
-        buf = qimg.constBits()             # PySide6: memoryview
-        buf = buf[:nbytes]                 # trim to exact length (no copy)
+        buf = qimg.constBits()  # PySide6: memoryview
+        buf = buf[:nbytes]  # trim to exact length (no copy)
 
         # Build array with row padding respected, then crop to width
         arr = np.frombuffer(buf, dtype=np.uint8).reshape((h, bpl // 4, 4))[:, :w, :]
@@ -60,17 +62,17 @@ class ConvertPixmapToDicom(QtWidgets.QGraphicsPixmapItem):
         return (alpha > 0).astype(np.uint8)
 
     # ---- MASK -> RINGS (row,col) ------------------------------------------
-    def mask_to_contours(self, mask: np.ndarray, keep='ccomp', simplify_tol_px=1.0, min_area_px=9):
+    def mask_to_contours(self, mask: np.ndarray, keep="ccomp", simplify_tol_px=1.0, min_area_px=9):
         if mask.dtype != np.uint8:
             mask_u8 = (mask > 0).astype(np.uint8) * 255
         else:
             mask_u8 = (mask > 0).astype(np.uint8) * 255
 
-        mask_u8 = np.pad(mask_u8, 1, mode='constant', constant_values=0)
+        mask_u8 = np.pad(mask_u8, 1, mode="constant", constant_values=0)
 
-        if keep == 'external':
+        if keep == "external":
             mode = cv2.RETR_EXTERNAL
-        elif keep == 'tree':
+        elif keep == "tree":
             mode = cv2.RETR_TREE
         else:
             mode = cv2.RETR_CCOMP
@@ -98,18 +100,18 @@ class ConvertPixmapToDicom(QtWidgets.QGraphicsPixmapItem):
                 continue
 
             parent = hierarchy[0, i, 3]
-            is_hole = (parent != -1) and (keep in ('ccomp', 'tree'))
-            out.append({'points_rc': pts_rc, 'is_hole': is_hole})
+            is_hole = (parent != -1) and (keep in ("ccomp", "tree"))
+            out.append({"points_rc": pts_rc, "is_hole": is_hole})
         return out
 
     # ---- RC -> XYZ & CONTOURDATA (patient space) --------------------------
     @staticmethod
     def _get_rc_vectors(ds):
         iop = np.asarray(ds.ImageOrientationPatient, dtype=float)  # [r_x,r_y,r_z, c_x,c_y,c_z]
-        R = iop[:3]                              # row dir
-        C = iop[3:6]                              # col dir
+        R = iop[:3]  # row dir
+        C = iop[3:6]  # col dir
         IPP = np.asarray(ds.ImagePositionPatient, dtype=float)
-        dr, dc = map(float, ds.PixelSpacing)      # row, col spacing (mm/px)
+        dr, dc = map(float, ds.PixelSpacing)  # row, col spacing (mm/px)
         return R, C, IPP, dr, dc
 
     @staticmethod
@@ -118,13 +120,15 @@ class ConvertPixmapToDicom(QtWidgets.QGraphicsPixmapItem):
         if pts.ndim != 2 or pts.shape[1] != 2:
             raise ValueError("points_rc must be (N,2) [row, col]")
         R, C, IPP, dr, dc = ConvertPixmapToDicom._get_rc_vectors(ds)
-        r = pts[:, 0]; c = pts[:, 1]
-        return (IPP + np.outer(c * dc, C) + np.outer(r * dr, R))  # (N,3)
+        r = pts[:, 0]
+        c = pts[:, 1]
+        return IPP + np.outer(c * dc, C) + np.outer(r * dr, R)  # (N,3)
 
     @staticmethod
     def check_planarity(points_xyz, ds, tol_mm=1e-2):
         iop = np.asarray(ds.ImageOrientationPatient, dtype=float)
-        R = iop[0:3]; C = iop[3:6]
+        R = iop[0:3]
+        C = iop[3:6]
         N = np.cross(R, C)
         IPP = np.asarray(ds.ImagePositionPatient, dtype=float)
         d = (points_xyz - IPP) @ N

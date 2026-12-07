@@ -38,9 +38,7 @@ logger = logging.getLogger(__name__)
 # The pseudonymisation keywords: the identifying keywords other than sequences (whose
 # contents are pseudonymised instead, pymedphys issue #1034), plus the identifying UIDs.
 PSEUDONYMISATION_KEYWORDS: tuple[str, ...] = tuple(
-    sorted(
-        {k for k in IDENTIFYING_KEYWORDS if not k.endswith("Sequence")} | set(IDENTIFYING_UIDS)
-    )
+    sorted({k for k in IDENTIFYING_KEYWORDS if not k.endswith("Sequence")} | set(IDENTIFYING_UIDS))
 )
 
 SOP_CLASS_NAME_FILENAME_PREFIXES = {
@@ -142,9 +140,7 @@ def _location(path: tuple[str, ...], keyword: str) -> str:
     return " > ".join((*path, keyword))
 
 
-def _pseudonymise_elements(
-    ds: pydicom.Dataset, keywords: list[str], path: tuple[str, ...] = (), source: str = ""
-) -> None:
+def _pseudonymise_elements(ds: pydicom.Dataset, keywords: list[str], path: tuple[str, ...] = (), source: str = "") -> None:
     """Replace each listed element of ``ds`` that has a value, then do the same inside every sequence.
 
     A value that is not valid for its VR (for example a date that is not a date) cannot be

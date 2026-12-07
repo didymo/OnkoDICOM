@@ -67,11 +67,10 @@ class BatchProcess:
                     files.extend(value[i].get_files())
 
                 # Get the modality name
-                modality_name = cls.allowed_classes.get(key).get('name')
+                modality_name = cls.allowed_classes.get(key).get("name")
 
                 # If the modality name is not found_classes, add it
-                if modality_name not in found_classes \
-                        and modality_name in required_classes:
+                if modality_name not in found_classes and modality_name in required_classes:
                     found_classes.add(modality_name)
 
         # Get the difference between required classes and found classes
@@ -79,8 +78,7 @@ class BatchProcess:
 
         # If the dataset is missing required files, pass on it
         if len(class_diff) > 0:
-            print("Skipping dataset. Missing required file(s) {}"
-                  .format(class_diff))
+            print("Skipping dataset. Missing required file(s) {}".format(class_diff))
             return False
 
         # Try to get the datasets from the selected files
@@ -89,8 +87,7 @@ class BatchProcess:
             for i, file in enumerate(files):
                 files[i] = Path(file).as_posix()
             read_data_dict, file_names_dict = cls.get_datasets(files)
-            path = os.path.dirname(
-                os.path.commonprefix(list(file_names_dict.values())))
+            path = os.path.dirname(os.path.commonprefix(list(file_names_dict.values())))
         # Otherwise raise an exception (OnkoDICOM does not support the
         # selected file type)
         except ImageLoading.NotAllowedClassError:
@@ -99,16 +96,14 @@ class BatchProcess:
         # Populate the initial values in the PatientDictContainer
         patient_dict_container = PatientDictContainer()
         patient_dict_container.clear()
-        patient_dict_container.set_initial_values(path, read_data_dict,
-                                                  file_names_dict)
+        patient_dict_container.set_initial_values(path, read_data_dict, file_names_dict)
 
         # If an RT Struct is included, set relevant values in the
         # PatientDictContainer
-        if 'rtss' in file_names_dict:
-            dataset_rtss = dcmread(file_names_dict['rtss'])
+        if "rtss" in file_names_dict:
+            dataset_rtss = dcmread(file_names_dict["rtss"])
             rois = ImageLoading.get_roi_info(dataset_rtss)
-            dict_raw_contour_data, dict_numpoints = \
-                ImageLoading.get_raw_contour_data(dataset_rtss)
+            dict_raw_contour_data, dict_numpoints = ImageLoading.get_raw_contour_data(dataset_rtss)
             dict_pixluts = ImageLoading.get_pixluts(read_data_dict)
 
             # Add RT Struct values to PatientDictContainer
@@ -152,12 +147,11 @@ class BatchProcess:
                     slice_count += 1
                 else:
                     # Add one (the first) clinical data SR
-                    if allowed_class["name"] == 'sr':
+                    if allowed_class["name"] == "sr":
                         sr_type = read_file.SeriesDescription
-                        if sr_type == "CLINICAL-DATA" \
-                                and 'sr' not in list(read_data_dict.keys()):
-                            read_data_dict['sr'] = read_file
-                            file_names_dict['sr'] = file
+                        if sr_type == "CLINICAL-DATA" and "sr" not in list(read_data_dict.keys()):
+                            read_data_dict["sr"] = read_file
+                            file_names_dict["sr"] = file
                             continue
                         else:
                             continue
@@ -167,8 +161,8 @@ class BatchProcess:
                 # Here we keep track of what PET images we have found,
                 # as if we have 2 sets and one is CTAC, we want to use the
                 # one that is CTAC.
-                if read_file.SOPClassUID == '1.2.840.10008.5.1.4.1.1.128':
-                    if 'CorrectedImage' in read_file:
+                if read_file.SOPClassUID == "1.2.840.10008.5.1.4.1.1.128":
+                    if "CorrectedImage" in read_file:
                         # If it is a CTAC, add it straight into the
                         # dictionaries
                         if "ATTN" in read_file.CorrectedImage:
@@ -182,7 +176,7 @@ class BatchProcess:
                             nac_count += 1
                             continue
 
-                if slice_name == 'rtss':
+                if slice_name == "rtss":
                     rt_structs[file] = read_file
                     continue
 
@@ -191,11 +185,12 @@ class BatchProcess:
                 # TODO: allow selection of which set of images (CT, PET,
                 #       etc.) to open (by description). Currently only
                 #       opens first set of each found + matching RTSS
-                if len(read_data_dict) > 0 \
-                        and isinstance(slice_name, int) \
-                        and 0 in list(read_data_dict.keys()) \
-                        and read_file.SeriesInstanceUID \
-                        != read_data_dict[0].SeriesInstanceUID:
+                if (
+                    len(read_data_dict) > 0
+                    and isinstance(slice_name, int)
+                    and 0 in list(read_data_dict.keys())
+                    and read_file.SeriesInstanceUID != read_data_dict[0].SeriesInstanceUID
+                ):
                     continue
 
                 read_data_dict[slice_name] = read_file
@@ -227,16 +222,15 @@ class BatchProcess:
 
             # If we have no images
             if len(read_data_dict) <= 0:
-                read_data_dict['rtss'] = rt_structs[rtss]
-                file_names_dict['rtss'] = rtss
+                read_data_dict["rtss"] = rt_structs[rtss]
+                file_names_dict["rtss"] = rtss
                 break
             # If we have images
             elif 0 in list(read_data_dict.keys()):
                 # If the RTSTRUCT matches the image, add it
-                if ref_image_series_uid \
-                        == read_data_dict[0].SeriesInstanceUID:
-                    read_data_dict['rtss'] = rt_structs[rtss]
-                    file_names_dict['rtss'] = rtss
+                if ref_image_series_uid == read_data_dict[0].SeriesInstanceUID:
+                    read_data_dict["rtss"] = rt_structs[rtss]
+                    file_names_dict["rtss"] = rtss
                     break
                 # If it doesn't continue
                 else:
@@ -245,13 +239,12 @@ class BatchProcess:
             # add the RTSTRUCT. This will only be reached if there are other
             # items in the read_data_dict, but they are not images.
             else:
-                read_data_dict['rtss'] = rt_structs[rtss]
-                file_names_dict['rtss'] = rtss
+                read_data_dict["rtss"] = rt_structs[rtss]
+                file_names_dict["rtss"] = rtss
                 break
 
         # Get and return read data dict and file names dict
-        sorted_read_data_dict, sorted_file_names_dict = \
-            ImageLoading.image_stack_sort(read_data_dict, file_names_dict)
+        sorted_read_data_dict, sorted_file_names_dict = ImageLoading.image_stack_sort(read_data_dict, file_names_dict)
         return sorted_read_data_dict, sorted_file_names_dict
 
     @classmethod
@@ -270,30 +263,26 @@ class BatchProcess:
 
         # Create RT Struct file
         progress_callback.emit(("Generating RT Structure Set", 60))
-        ct_uid_list = ImageLoading.get_image_uid_list(
-            patient_dict_container.dataset)
-        ds = ROI.create_initial_rtss_from_ct(
-            patient_dict_container.dataset[0], file_path, ct_uid_list)
+        ct_uid_list = ImageLoading.get_image_uid_list(patient_dict_container.dataset)
+        ds = ROI.create_initial_rtss_from_ct(patient_dict_container.dataset[0], file_path, ct_uid_list)
         ds.save_as(file_path)
 
         # Add RT Struct file path to patient dict container
-        patient_dict_container.filepaths['rtss'] = file_path
+        patient_dict_container.filepaths["rtss"] = file_path
         filepaths = patient_dict_container.filepaths
 
         # Add RT Struct dataset to patient dict container
-        patient_dict_container.dataset['rtss'] = ds
+        patient_dict_container.dataset["rtss"] = ds
         dataset = patient_dict_container.dataset
 
         # Set some patient dict container attributes
-        patient_dict_container.set("file_rtss", filepaths['rtss'])
-        patient_dict_container.set("dataset_rtss", dataset['rtss'])
+        patient_dict_container.set("file_rtss", filepaths["rtss"])
+        patient_dict_container.set("dataset_rtss", dataset["rtss"])
 
-        dicom_tree_rtss = DicomTree(filepaths['rtss'])
-        patient_dict_container.set("dict_dicom_tree_rtss",
-                                   dicom_tree_rtss.dict)
+        dicom_tree_rtss = DicomTree(filepaths["rtss"])
+        patient_dict_container.set("dict_dicom_tree_rtss", dicom_tree_rtss.dict)
 
-        dict_pixluts = ImageLoading.get_pixluts(
-            patient_dict_container.dataset)
+        dict_pixluts = ImageLoading.get_pixluts(patient_dict_container.dataset)
         patient_dict_container.set("pixluts", dict_pixluts)
 
         rois = ImageLoading.get_roi_info(ds)

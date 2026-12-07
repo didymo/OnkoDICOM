@@ -7,8 +7,7 @@ from PySide6 import QtWidgets, QtCore
 
 from src.Controller.GUIController import MainWindow
 from src.Model.PatientDictContainer import PatientDictContainer
-from src.Model.ROI import get_contour_pixel, calc_roi_polygon, \
-    create_initial_rtss_from_ct, create_roi
+from src.Model.ROI import get_contour_pixel, calc_roi_polygon, create_initial_rtss_from_ct, create_roi
 from src.Model import ImageLoading
 from src.View.mainpage.StructureTab import StructureTab
 
@@ -39,31 +38,28 @@ def find_DICOM_files(file_path):
 
 class TestStructureTab:
     """Class to set up the OnkoDICOM main window for testing the structures tab."""
+
     __test__ = False
 
     def __init__(self):
         # Load test DICOM files
-        desired_path = Path.cwd().joinpath('test', 'testdata')
+        desired_path = Path.cwd().joinpath("test", "testdata")
         selected_files = find_DICOM_files(desired_path)  # list of DICOM test files
         file_path = os.path.dirname(os.path.commonprefix(selected_files))  # file path of DICOM files
-        read_data_dict, file_names_dict = ImageLoading.get_datasets(
-            selected_files)
+        read_data_dict, file_names_dict = ImageLoading.get_datasets(selected_files)
 
         # Create patient dict container object
         patient_dict_container = PatientDictContainer()
         patient_dict_container.clear()
-        patient_dict_container.set_initial_values(file_path, read_data_dict,
-                                                  file_names_dict)
+        patient_dict_container.set_initial_values(file_path, read_data_dict, file_names_dict)
 
         # Set additional attributes in patient dict container (otherwise
         # program will crash and test will fail)
         if "rtss" in file_names_dict:
-            self.dataset_rtss = dcmread(file_names_dict['rtss'])
-            patient_dict_container.set("existing_rtss_files",
-                                       [file_names_dict['rtss']])
+            self.dataset_rtss = dcmread(file_names_dict["rtss"])
+            patient_dict_container.set("existing_rtss_files", [file_names_dict["rtss"]])
             self.rois = ImageLoading.get_roi_info(self.dataset_rtss)
-            dict_raw_contour_data, dict_numpoints = \
-                ImageLoading.get_raw_contour_data(self.dataset_rtss)
+            dict_raw_contour_data, dict_numpoints = ImageLoading.get_raw_contour_data(self.dataset_rtss)
             dict_pixluts = ImageLoading.get_pixluts(read_data_dict)
 
             patient_dict_container.set("rois", self.rois)
@@ -102,10 +98,12 @@ def test_structure_tab_check_checkboxes(test_object):
         # Calculate what the dict_polygons_axial dictionary should be
         name = test_object.rois[roi]["name"]
         test_object.new_polygons[name] = {}
-        dict_rois_contours = get_contour_pixel(test_object.dicom_view.patient_dict_container.get("raw_contour"),
-                                               [name],
-                                               test_object.dicom_view.patient_dict_container.get("pixluts"),
-                                               test_object.curr_slice)
+        dict_rois_contours = get_contour_pixel(
+            test_object.dicom_view.patient_dict_container.get("raw_contour"),
+            [name],
+            test_object.dicom_view.patient_dict_container.get("pixluts"),
+            test_object.curr_slice,
+        )
         polygons = calc_roi_polygon(name, test_object.curr_slice, dict_rois_contours)
         test_object.new_polygons[name][test_object.curr_slice] = polygons
 
@@ -132,10 +130,8 @@ def test_structure_tab_check_checkboxes(test_object):
         for key in new_polygons:
             for uid in new_polygons[key]:
                 for polygon in range(0, len(new_polygons[key][uid])):
-                    for point in \
-                            range(0, len(new_polygons[key][uid][polygon])):
-                        assert new_polygons[key][uid][polygon][point] == \
-                               view_polygons[key][uid][polygon][point]
+                    for point in range(0, len(new_polygons[key][uid][polygon])):
+                        assert new_polygons[key][uid][polygon][point] == view_polygons[key][uid][polygon][point]
 
 
 def test_structure_tab_uncheck_checkboxes(test_object):
@@ -178,10 +174,8 @@ def test_merge_rtss(qtbot, test_object):
 
     # Create a new rtss
     dataset = patient_dict_container.dataset[0]
-    rtss_path = Path(patient_dict_container.path).joinpath('rtss.dcm')
-    new_rtss = create_initial_rtss_from_ct(
-        dataset, rtss_path, ImageLoading.get_image_uid_list(
-            patient_dict_container.dataset))
+    rtss_path = Path(patient_dict_container.path).joinpath("rtss.dcm")
+    new_rtss = create_initial_rtss_from_ct(dataset, rtss_path, ImageLoading.get_image_uid_list(patient_dict_container.dataset))
 
     # Set ROIs
     rois = ImageLoading.get_roi_info(new_rtss)
@@ -191,19 +185,16 @@ def test_merge_rtss(qtbot, test_object):
     # the old rtss
     roi_name = test_object.rois.get(1)["name"]
     roi_coordinates = [0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0]
-    new_rtss = create_roi(new_rtss, roi_name,
-                          [{'coords': roi_coordinates, 'ds': dataset}])
+    new_rtss = create_roi(new_rtss, roi_name, [{"coords": roi_coordinates, "ds": dataset}])
 
     # Add a new ROI with a new name
     roi_name = "NewTestROI"
-    new_rtss = create_roi(new_rtss, roi_name,
-                          [{'coords': roi_coordinates, 'ds': dataset}])
+    new_rtss = create_roi(new_rtss, roi_name, [{"coords": roi_coordinates, "ds": dataset}])
 
     # Set ROIs
     rois = ImageLoading.get_roi_info(new_rtss)
     patient_dict_container.set("rois", rois)
-    patient_dict_container.set("existing_file_rtss",
-                               patient_dict_container.get("file_rtss"))
+    patient_dict_container.set("existing_file_rtss", patient_dict_container.get("file_rtss"))
     patient_dict_container.set("dataset_rtss", new_rtss)
 
     # Merge the old and new rtss
@@ -223,4 +214,4 @@ def test_merge_rtss(qtbot, test_object):
 
     merged_rtss = pydicom.dcmread(patient_dict_container.get("file_rtss"))
     merged_rois = ImageLoading.get_roi_info(merged_rtss)
-    assert (len(test_object.rois) + 1 == len(merged_rois))
+    assert len(test_object.rois) + 1 == len(merged_rois)

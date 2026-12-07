@@ -40,9 +40,7 @@ def test_check_specific_csv_file_exists():
             test_path = test_path.joinpath(tmpdir)
             os.chdir(test_path)
             csv_filename = "patientHash.csv"
-            was_file_present, full_path_to_file = _check_identity_mapping_file_exists(
-                csv_filename
-            )
+            was_file_present, full_path_to_file = _check_identity_mapping_file_exists(csv_filename)
             assert not was_file_present
             assert not os.path.exists(full_path_to_file)
             expected_path = test_path.joinpath("data", "csv", csv_filename)
@@ -56,9 +54,7 @@ def test_check_specific_csv_file_exists():
             os.makedirs(os.path.dirname(specified_path))
             f = open(specified_path, mode="x")
             f.close()
-            was_file_present, full_path_to_file = _check_identity_mapping_file_exists(
-                csv_filename
-            )
+            was_file_present, full_path_to_file = _check_identity_mapping_file_exists(csv_filename)
             assert was_file_present
             assert os.path.exists(full_path_to_file)
             os.chdir(orig_cwd_path)
@@ -81,9 +77,7 @@ def test_create_hash_csv():
             csv_filename = "test_identifier_map.csv"
             os.chdir(test_path)
             with pytest.raises(Exception) as e_info:
-                _create_reidentification_spreadsheet(
-                    patient_identifier, anonymised_identifier, csv_filename
-                )
+                _create_reidentification_spreadsheet(patient_identifier, anonymised_identifier, csv_filename)
             # print(str(e_info))
 
             csv_filename = "patientHash.csv"
@@ -94,17 +88,13 @@ def test_create_hash_csv():
             os.makedirs(os.path.dirname(expected_path))
             assert os.path.exists(os.path.dirname(expected_path))
             # test that the file will be created if it is not there
-            _create_reidentification_spreadsheet(
-                patient_identifier, anonymised_identifier, csv_filename
-            )
+            _create_reidentification_spreadsheet(patient_identifier, anonymised_identifier, csv_filename)
             assert os.path.exists(expected_path)
             f = open(expected_path, mode="a")
             f.close()
             # test that the file will be appended if it is already there
             assert os.path.exists(expected_path)
-            _create_reidentification_spreadsheet(
-                patient_two_identifier, patient_two_anonymised_id, csv_filename
-            )
+            _create_reidentification_spreadsheet(patient_two_identifier, patient_two_anonymised_id, csv_filename)
             f = open(expected_path, mode="r")
             lines = f.readlines()
             # header plus first row plus second row makes for three rows
@@ -112,9 +102,7 @@ def test_create_hash_csv():
             # print(f"Found {len(lines)} rows including header in {expected_path}")
             f.close()
             # make sure duplicate entries are not created
-            _create_reidentification_spreadsheet(
-                patient_two_identifier, patient_two_anonymised_id, csv_filename
-            )
+            _create_reidentification_spreadsheet(patient_two_identifier, patient_two_anonymised_id, csv_filename)
             f = open(expected_path, mode="r")
             lines = f.readlines()
             f.close()
@@ -123,6 +111,7 @@ def test_create_hash_csv():
             os.chdir(orig_cwd_path)
     finally:
         os.chdir(orig_cwd_path)
+
 
 def test_anon_file_name():
     hashed_patient_id = r"./mybad\@:;filename$with%problematic~chara&ters"
