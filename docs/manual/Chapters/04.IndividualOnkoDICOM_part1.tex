@@ -66,7 +66,7 @@ The File item has 4 choices: \\
     If you try to open a New Patient and have unsaved RTSTRUCT changes, you will be asked to confirm saving or losing of the RTSTRUCT changes.
     \item \textbf{Save as Anonymous}\\
     If you wish to de-identify the image set, the ANON process  will change the patient identifiers in all of the files , and ask if you wish to undertake PyRadiomics after the identity change. If you have run PyRadiomics before de-identification, you so not need to run it again.\\
-    The ANON process replaces a defined list of identifying values with pseudonyms. It deliberately leaves PatientSex, PatientWeight and PatientSize unchanged, and it does not alter the image pixels, so any name or date burned into an image remains. It makes no claim of conformance to a DICOM de-identification profile. \textbf{Check the anonymised files before you share them.}\\
+    The ANON process replaces a defined list of identifying values with pseudonyms. It deliberately leaves PatientSex, PatientWeight and PatientSize unchanged (and, in structured reports (SR), SeriesDescription, which OnkoDICOM uses to identify them), and it does not alter the image pixels, so any name or date burned into an image remains. It makes no claim of conformance to a DICOM de-identification profile. \textbf{Check the anonymised files before you share them.}\\
     The ANON process will also write the old and new identifiers into a CSV file which is displayed in Add On Options under the \textbf{Patient ID - Hash ID} tab
     \item \textbf{Exit} \\
     This choice will close OnkoDICOM.
