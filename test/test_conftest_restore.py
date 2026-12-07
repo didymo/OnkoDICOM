@@ -1,4 +1,5 @@
 """The session restore of the directories the tests change (Gitea #7)."""
+
 import re
 import subprocess
 
@@ -9,8 +10,7 @@ from conftest import MUTABLE_DIRS, REPO_ROOT, restore_dir
 
 def tree(root):
     """Every file under root, as {relative path: text}."""
-    return {str(p.relative_to(root)): p.read_text()
-            for p in sorted(root.rglob("*")) if p.is_file()}
+    return {str(p.relative_to(root)): p.read_text() for p in sorted(root.rglob("*")) if p.is_file()}
 
 
 @pytest.fixture
@@ -75,7 +75,5 @@ def test_what_a_failed_restore_leaves_is_ignored_by_git(rel, suffix):
     """data/.csv.replaced can hold patientHash.csv: it must never be committed."""
     target = REPO_ROOT / rel
     leftover = target.with_name(f".{target.name}.{suffix}") / "patientHash.csv"
-    result = subprocess.run(
-        ["git", "-C", str(REPO_ROOT), "check-ignore", "-q",
-         str(leftover.relative_to(REPO_ROOT))])
+    result = subprocess.run(["git", "-C", str(REPO_ROOT), "check-ignore", "-q", str(leftover.relative_to(REPO_ROOT))])
     assert result.returncode == 0, f"{leftover} is not ignored by git"

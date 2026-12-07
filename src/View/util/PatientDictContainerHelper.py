@@ -7,8 +7,7 @@ def get_dict_slice_to_uid(patient_dict_container):
     dict_uid from patient dict container to create new dictionary for
     slice lookup.
     """
-    return dict(
-        (v, k) for k, v in patient_dict_container.get("dict_uid").items())
+    return dict((v, k) for k, v in patient_dict_container.get("dict_uid").items())
 
 
 def read_dicom_image_to_sitk(filepaths):

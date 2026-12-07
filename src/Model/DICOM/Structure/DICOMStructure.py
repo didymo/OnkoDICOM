@@ -1,6 +1,8 @@
 """
 DICOMStructure outlines the parent structure of a given DICOM File
 """
+
+
 class DICOMStructure:
     """
     A class representing the structure of the given DICOM files. Used by the
@@ -45,7 +47,7 @@ class DICOMStructure:
         """
         filepaths = []
         for patient_id, patient in self.patients.items():
-            filepaths += (patient.get_files())
+            filepaths += patient.get_files()
 
         return filepaths
 
@@ -53,5 +55,4 @@ class DICOMStructure:
         """
         :return: A list of QTreeWidgetItems based on the DICOMStructure object.
         """
-        return [patient.get_widget_item()
-                for patient_id, patient in self.patients.items()]
+        return [patient.get_widget_item() for patient_id, patient in self.patients.items()]

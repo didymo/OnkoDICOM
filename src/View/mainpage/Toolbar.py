@@ -7,7 +7,6 @@ from src.Model.PatientDictContainer import PatientDictContainer
 
 
 class Toolbar(QToolBar):
-
     def __init__(self, action_handler: ActionHandler):
         QToolBar.__init__(self)
         self.action_handler = action_handler
@@ -56,5 +55,5 @@ class Toolbar(QToolBar):
         self.addWidget(spacer)
         self.addWidget(self.button_export)
         self.addAction(self.action_handler.action_save_as_anonymous)
-        if self.patient_dict_container.has_modality('rtss'):
+        if self.patient_dict_container.has_modality("rtss"):
             self.addAction(self.action_handler.action_save_structure)

@@ -18,14 +18,15 @@ class SavedSegmentDatabase:
     Default Table Name if `AutoSegmentation` and the Key column is "save_name"
     """
 
-    def __init__(self,
-                 table_name: str = "AutoSegmentationSaves",
-                 key_column: str = "save_name",
-                 feed_back: Callable[[str], None] = None,
-                 max_retry: int = 3,
-                 min_retry_interval: float = 1.0,
-                 max_retry_interval: float = 5.0
-                 ) -> None:
+    def __init__(
+        self,
+        table_name: str = "AutoSegmentationSaves",
+        key_column: str = "save_name",
+        feed_back: Callable[[str], None] = None,
+        max_retry: int = 3,
+        min_retry_interval: float = 1.0,
+        max_retry_interval: float = 5.0,
+    ) -> None:
         """
         Initialize the Database engine to save/get data from persistent storage
         This class is specific to the AutoSegmentation Database handling.
@@ -54,15 +55,13 @@ class SavedSegmentDatabase:
         # Database Column List
         self._column_list: list[str] = []
 
-        logger.debug(
-            "Setting value for self.database_location and creating Table"
-        )
+        logger.debug("Setting value for self.database_location and creating Table")
         self._database_location: pathlib.Path = database_path()
 
         self._create_table()
         self.get_save_list(key_column)
 
-# Database Methods
+    # Database Methods
     def get_columns(self) -> list[str]:
         """
         Initiates Async method to get column list
@@ -90,7 +89,7 @@ class SavedSegmentDatabase:
         """
         # Ensuring all inputs are with in the set [. _0-9a-zA-Z]
         save_name: str = text_sanitiser(save_name)
-        return asyncio.run(self._insert_row_execution(save_name , copy.deepcopy(values)))
+        return asyncio.run(self._insert_row_execution(save_name, copy.deepcopy(values)))
 
     def select_entry(self, save_name: str) -> list[str]:
         """
@@ -114,7 +113,7 @@ class SavedSegmentDatabase:
         save_name: str = text_sanitiser(save_name)
         return asyncio.run(self._delete_entry_execution(copy.deepcopy(save_name)))
 
-# Internal use Only
+    # Internal use Only
     def _send_feedback(self, text: str) -> None:
         """
         Giving the new test feed back to the Controller for
@@ -172,7 +171,7 @@ class SavedSegmentDatabase:
         column_info: list[sqlite3.Row] = await self._running_read_statement(statement, map_obj=True)
 
         logger.debug("Converting Column names from {} to list")
-        return [column[1] for column in column_info] # 1 is the column name column
+        return [column[1] for column in column_info]  # 1 is the column name column
 
     async def _get_column_execution(self, column_name: str) -> list[str]:
         """
@@ -203,20 +202,17 @@ class SavedSegmentDatabase:
         may not need to be running the entire time.
         :return: bool
         """
-        logger.debug("Creating table {} with column {} in {}"
-                     .format(self._table_name,
-                             self._key_column,
-                             self._database_location
-                             )
-                     )
+        logger.debug(
+            "Creating table {} with column {} in {}".format(self._table_name, self._key_column, self._database_location)
+        )
         # Creating table statement and cleaning it
         statement: str = (
-                # NOT NULL: Column to find save
-                # DEFAULT NULL: So we forced to put in value
-                # PRIMARY KEY: Is the main way we are finding the save
-                "CREATE TABLE IF NOT EXISTS {} ({} VARCHAR(25) NOT NULL DEFAULT NULL PRIMARY KEY);"
-                .format(self._table_name, self._key_column.strip())
-                .strip()
+            # NOT NULL: Column to find save
+            # DEFAULT NULL: So we forced to put in value
+            # PRIMARY KEY: Is the main way we are finding the save
+            "CREATE TABLE IF NOT EXISTS {} ({} VARCHAR(25) NOT NULL DEFAULT NULL PRIMARY KEY);".format(
+                self._table_name, self._key_column.strip()
+            ).strip()
         )
 
         logger.debug("Executing Create Table")
@@ -234,18 +230,12 @@ class SavedSegmentDatabase:
         :return: bool
         """
 
-        logger.debug("Adding column {} in {}, {}"
-                     .format(column_name,
-                             self._table_name,
-                             self._database_location
-                             )
-                     )
+        logger.debug("Adding column {} in {}, {}".format(column_name, self._table_name, self._database_location))
         statement: str = (
-                    # BOOLEAN: as we only need to store if it is saved
-                    # NOT NULL: as it is Binary State
-                    # DEFAULT FALSE: As it will always be unsaved unless it is saved
-                    "ALTER TABLE {} ADD COLUMN {} BOOLEAN NOT NULL DEFAULT FALSE;"
-                    .format(self._table_name, column_name.strip())
+            # BOOLEAN: as we only need to store if it is saved
+            # NOT NULL: as it is Binary State
+            # DEFAULT FALSE: As it will always be unsaved unless it is saved
+            "ALTER TABLE {} ADD COLUMN {} BOOLEAN NOT NULL DEFAULT FALSE;".format(self._table_name, column_name.strip())
         )
         logger.debug("Executing Add Column")
         return await self._running_write_statement(statement)
@@ -287,14 +277,12 @@ class SavedSegmentDatabase:
         logger.debug("Inserting Row in {}".format(self._table_name))
         if not await self._extend_table(column_values):
             logger.debug("Failed to update Table Columns for current Input")
-        statement: str = (
-            "INSERT INTO {} ({}, {}) VALUES ('{}', {});"
-            .format(self._table_name,
-                    self._key_column,
-                    ", ".join(item for item in column_values),
-                    save_name,
-                    ", ".join("True" for _ in column_values)
-                    )
+        statement: str = "INSERT INTO {} ({}, {}) VALUES ('{}', {});".format(
+            self._table_name,
+            self._key_column,
+            ", ".join(item for item in column_values),
+            save_name,
+            ", ".join("True" for _ in column_values),
         )
         logger.debug(statement)
         logger.debug("Executing Insert Row")
@@ -312,16 +300,13 @@ class SavedSegmentDatabase:
         :return: dict
         """
         logger.debug("Selecting entry in {}".format(self._table_name))
-        statement: str = (
-            "SELECT * FROM {} WHERE save_name='{}';"
-            .format(self._table_name.strip(), save_name)
-        )
+        statement: str = "SELECT * FROM {} WHERE save_name='{}';".format(self._table_name.strip(), save_name)
         logger.debug(statement)
         logger.debug("Executing Select")
         # to keep the select generalized returning a list of objects is preferable even though
         # it is only ever going to have one
         column_values: list[sqlite3.Row] = await self._running_read_statement(statement, map_obj=True)
-        column_values: sqlite3.Row = column_values[0] # to dereference out of the array
+        column_values: sqlite3.Row = column_values[0]  # to dereference out of the array
         column_list: list[str] = self._row_to_list(column_values)
 
         logger.debug("Select Dict: {}".format(column_list))
@@ -339,10 +324,7 @@ class SavedSegmentDatabase:
         """
         logger.debug("Deleting entry in {}".format(self._table_name))
 
-        statement: str = (
-            "DELETE FROM {} WHERE save_name='{}';"
-            .format(self._table_name, save_name)
-        )
+        statement: str = "DELETE FROM {} WHERE save_name='{}';".format(self._table_name, save_name)
         logger.debug("Executing Delete Column")
         return await self._running_write_statement(statement)
 
@@ -421,10 +403,8 @@ class SavedSegmentDatabase:
                     connection.commit()
                     return
             except Exception as transaction_issue:
-                if (transaction_issue.args[0] == sqlite3.OperationalError
-                        and attempt < self._max_attempts):
-                    output = ("Write Error: Attempt #{}"
-                              .format(attempt+1))
+                if transaction_issue.args[0] == sqlite3.OperationalError and attempt < self._max_attempts:
+                    output = "Write Error: Attempt #{}".format(attempt + 1)
                     logger.debug(output)
                     self._send_feedback(output)
                     await asyncio.sleep(random.uniform(self._min_retry_interval, self._max_retry_interval))
@@ -432,7 +412,7 @@ class SavedSegmentDatabase:
                     raise transaction_issue
 
     # Reading From Table
-    async def _running_read_statement(self, statement: str , map_obj:bool = True) -> list[sqlite3.Row] | tuple:
+    async def _running_read_statement(self, statement: str, map_obj: bool = True) -> list[sqlite3.Row] | tuple:
         """
         Fetching information from the Database Table
         This function primarily deals with checking
@@ -495,10 +475,8 @@ class SavedSegmentDatabase:
                         connection.row_factory = sqlite3.Row
                     results: list[sqlite3.Row] | tuple = connection.execute(statement).fetchall()
             except Exception as transaction_issue:
-                if (transaction_issue.args[0] == sqlite3.OperationalError
-                        and attempt < self._max_attempts):
-                    output = ("Read Error: Attempt #{}"
-                              .format(attempt + 1))
+                if transaction_issue.args[0] == sqlite3.OperationalError and attempt < self._max_attempts:
+                    output = "Read Error: Attempt #{}".format(attempt + 1)
                     logger.debug(output)
                     self._send_feedback(output)
                     await asyncio.sleep(random.uniform(self._min_retry_interval, self._max_retry_interval))

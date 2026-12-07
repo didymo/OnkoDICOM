@@ -35,31 +35,29 @@ def find_DICOM_files(file_path):
 class TestManipulateROI:
     """Class to set up the OnkoDICOM main window for testing the Manipulate ROI
     window."""
+
     __test__ = False
 
     def __init__(self):
         # Load test DICOM files
-        desired_path = Path.cwd().joinpath('test', 'testdata')
+        desired_path = Path.cwd().joinpath("test", "testdata")
         # list of DICOM test files
         selected_files = find_DICOM_files(desired_path)
         # file path of DICOM files
         file_path = os.path.dirname(os.path.commonprefix(selected_files))
-        read_data_dict, file_names_dict = ImageLoading.get_datasets(
-            selected_files)
+        read_data_dict, file_names_dict = ImageLoading.get_datasets(selected_files)
 
         # Create patient dict container object
         patient_dict_container = PatientDictContainer()
         patient_dict_container.clear()
-        patient_dict_container.set_initial_values(file_path, read_data_dict,
-                                                  file_names_dict)
+        patient_dict_container.set_initial_values(file_path, read_data_dict, file_names_dict)
 
         # Set additional attributes in patient dict container (otherwise
         # program will crash and test will fail)
         if "rtss" in file_names_dict:
-            self.dataset_rtss = dcmread(file_names_dict['rtss'])
+            self.dataset_rtss = dcmread(file_names_dict["rtss"])
             self.rois = ImageLoading.get_roi_info(self.dataset_rtss)
-            dict_raw_contour_data, dict_numpoints = \
-                ImageLoading.get_raw_contour_data(self.dataset_rtss)
+            dict_raw_contour_data, dict_numpoints = ImageLoading.get_raw_contour_data(self.dataset_rtss)
             dict_pixluts = ImageLoading.get_pixluts(read_data_dict)
 
             patient_dict_container.set("rois", self.rois)
@@ -74,10 +72,9 @@ class TestManipulateROI:
         # Open the manipulate ROI window
         self.structures_tab = self.main_window.structures_tab
         color_dict = self.structures_tab.color_dict
-        self.roi_manipulate_handler = self.structures_tab.\
-            roi_manipulate_handler.show_roi_manipulate_options(color_dict)
-        self.manipulate_window = self.structures_tab.\
-            roi_manipulate_handler.manipulate_window
+        self.roi_manipulate_handler = self.structures_tab.roi_manipulate_handler.show_roi_manipulate_options(color_dict)
+        self.manipulate_window = self.structures_tab.roi_manipulate_handler.manipulate_window
+
 
 @pytest.fixture(scope="module")
 def test_object():
@@ -96,26 +93,22 @@ def test_input_form(test_object):
     TestManipulateROI object.
     """
     # Select a single roi operation
-    test_object.manipulate_window.operation_name_dropdown_list.\
-        setCurrentText("Expand")
+    test_object.manipulate_window.operation_name_dropdown_list.setCurrentText("Expand")
     test_object.manipulate_window.operation_changed()
 
     # Check input form when selecting a single roi operation
     assert not test_object.manipulate_window.second_roi_name_label.isVisible()
-    assert not test_object.manipulate_window.second_roi_name_dropdown_list.\
-        isVisible()
+    assert not test_object.manipulate_window.second_roi_name_dropdown_list.isVisible()
     assert test_object.manipulate_window.margin_label.isVisible()
     assert test_object.manipulate_window.margin_line_edit.isVisible()
 
     # Select a multiple roi operation
-    test_object.manipulate_window.operation_name_dropdown_list. \
-        setCurrentText("Union")
+    test_object.manipulate_window.operation_name_dropdown_list.setCurrentText("Union")
     test_object.manipulate_window.operation_changed()
 
     # Check input form when selecting a single roi operation
     assert test_object.manipulate_window.second_roi_name_label.isVisible()
-    assert test_object.manipulate_window.second_roi_name_dropdown_list.\
-        isVisible()
+    assert test_object.manipulate_window.second_roi_name_dropdown_list.isVisible()
     assert not test_object.manipulate_window.margin_label.isVisible()
     assert not test_object.manipulate_window.margin_line_edit.isVisible()
 
@@ -132,12 +125,10 @@ def test_warning_message_displaying(test_object):
     assert test_object.manipulate_window.warning_message.isVisible()
 
     # The warning message must disappear when an input is set
-    test_object.manipulate_window.operation_name_dropdown_list. \
-        setCurrentText("Union")
+    test_object.manipulate_window.operation_name_dropdown_list.setCurrentText("Union")
     test_object.manipulate_window.operation_changed()
     assert not test_object.manipulate_window.warning_message.isVisible()
 
     # The save button is clicked when not all values are set
     test_object.manipulate_window.onSaveClicked()
     assert test_object.manipulate_window.warning_message.isVisible()
-

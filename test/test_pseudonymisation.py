@@ -53,9 +53,7 @@ def known_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     and OnkoDICOM moves them into its own configuration on first use, so both use the same values."""
     config_dir = tmp_path / ".pymedphys"
     config_dir.mkdir()
-    (config_dir / "config.toml").write_text(
-        toml.dumps({"pseudo": {"pepper": PEPPER, "epoch_jitter": EPOCH_JITTER}})
-    )
+    (config_dir / "config.toml").write_text(toml.dumps({"pseudo": {"pepper": PEPPER, "epoch_jitter": EPOCH_JITTER}}))
     _use_home(monkeypatch, tmp_path)
     yield tmp_path
     _clear_caches()
@@ -116,6 +114,7 @@ def test_age_matches_pymedphys_for_each_random_step(
 
     pymedphys draws the step with random.randrange(-2, 2): -2, -1, 0 or 1.
     """
+
     def pmp_randrange(start: int, stop: int) -> int:
         assert (start, stop) == (-2, 2)
         return increment
@@ -302,20 +301,14 @@ def test_no_original_uid_in_written_file(known_config: Path, path: Path) -> None
 
 
 @pytest.mark.parametrize("path", DICOM_FILES, ids=[p.name for p in DICOM_FILES])
-def test_invalid_dates_are_emptied_and_logged(
-    known_config: Path, caplog: pytest.LogCaptureFixture, path: Path
-) -> None:
+def test_invalid_dates_are_emptied_and_logged(known_config: Path, caplog: pytest.LogCaptureFixture, path: Path) -> None:
     """Contract (#61): DICOM-RT-02 as published, with UUIDs in date elements, is pseudonymised.
 
     pymedphys refuses it. Here each invalid date is emptied, with a warning naming the source,
     the element, its tag and the value; everything else is as for the same data with valid dates.
     """
     raw = pydicom.dcmread(path)
-    invalid = {
-        e.keyword: str(e.value)
-        for e in raw
-        if e.VR == "DA" and e.value and not str(e.value).isdigit()
-    }
+    invalid = {e.keyword: str(e.value) for e in raw if e.VR == "DA" and e.value and not str(e.value).isdigit()}
     assert invalid  # the probe has something to find
     with pytest.raises(ValueError):
         pmp_anonymise(
@@ -451,8 +444,11 @@ def test_tag_unknown_to_pydicom_is_refused(known_config: Path) -> None:
     assert unknown not in pydicom.datadict.DicomDictionary
     ds.add_new(unknown, "LO", "who knows")
     with pytest.raises(ValueError):
-        pmp_anonymise(ds, replacement_strategy=pmp_pseudonymise.pseudonymisation_dispatch,
-                      identifying_keywords=pmp_pseudonymise.get_default_pseudonymisation_keywords())
+        pmp_anonymise(
+            ds,
+            replacement_strategy=pmp_pseudonymise.pseudonymisation_dispatch,
+            identifying_keywords=pmp_pseudonymise.get_default_pseudonymisation_keywords(),
+        )
     with pytest.raises(pseudo.UnknownTagsError):
         pseudo.pseudonymise_dataset(ds)
 
@@ -492,13 +488,14 @@ def test_tag_known_to_pydicom_but_not_to_pymedphys_is_accepted(known_config: Pat
     ds = _small_dataset()
     ds.SourcePresentationAddress = "https://example.org"
     with pytest.raises(ValueError):
-        pmp_anonymise(ds, replacement_strategy=pmp_pseudonymise.pseudonymisation_dispatch,
-                      identifying_keywords=pmp_pseudonymise.get_default_pseudonymisation_keywords())
+        pmp_anonymise(
+            ds,
+            replacement_strategy=pmp_pseudonymise.pseudonymisation_dispatch,
+            identifying_keywords=pmp_pseudonymise.get_default_pseudonymisation_keywords(),
+        )
     ours = pseudo.pseudonymise_dataset(ds)
     assert ours.SourcePresentationAddress == "https://example.org"
     assert ours.PatientID != "123456789"
-
-
 
 
 # --- Where the pepper and jitter come from --------------------------------------------------------------------------
@@ -518,7 +515,9 @@ def _home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, onkodicom: str | None
     return home, onko_file, pmp_file
 
 
-def test_the_config_files_are_where_onkodicom_and_pymedphys_keep_theirs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_config_files_are_where_onkodicom_and_pymedphys_keep_theirs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     home, onko_file, pmp_file = _home(tmp_path, monkeypatch)
     assert config.onkodicom_config_path() == onko_file
     assert config.pymedphys_config_path() == pmp_file
@@ -527,7 +526,8 @@ def test_the_config_files_are_where_onkodicom_and_pymedphys_keep_theirs(tmp_path
 def test_onkodicom_config_comes_first(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Contract: once OnkoDICOM holds the values, pymedphys's are not consulted."""
     _, onko_file, pmp_file = _home(
-        tmp_path, monkeypatch,
+        tmp_path,
+        monkeypatch,
         onkodicom=toml.dumps({"pseudo": {"pepper": "onkodicom-pepper", "epoch_jitter": 11}}),
         pymedphys=toml.dumps({"pseudo": {"pepper": "pymedphys-pepper", "epoch_jitter": 22}}),
     )
@@ -542,7 +542,9 @@ def test_pymedphys_values_are_moved_to_onkodicom(tmp_path: Path, monkeypatch: py
     """Contract: a site's existing pepper and jitter are copied over, so its pseudonyms do not change;
     pymedphys's file is left exactly as it was."""
     _, onko_file, pmp_file = _home(
-        tmp_path, monkeypatch, pymedphys=toml.dumps({"pseudo": {"pepper": PEPPER, "epoch_jitter": EPOCH_JITTER}, "other": {"x": 1}})
+        tmp_path,
+        monkeypatch,
+        pymedphys=toml.dumps({"pseudo": {"pepper": PEPPER, "epoch_jitter": EPOCH_JITTER}, "other": {"x": 1}}),
     )
     before = pmp_file.read_bytes()
     try:
@@ -557,7 +559,6 @@ def test_pymedphys_values_are_moved_to_onkodicom(tmp_path: Path, monkeypatch: py
         assert config.get_epoch_jitter() == EPOCH_JITTER
     finally:
         _clear_caches()
-
 
 
 def test_a_first_run_creates_the_values_in_onkodicom_only(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -592,9 +593,7 @@ def test_a_pymedphys_redirect_to_a_shared_config_is_followed(tmp_path: Path, mon
 
 
 @pytest.mark.parametrize("broken", ["unreachable redirect", "unparseable pymedphys", "unparseable onkodicom"])
-def test_an_unreadable_config_stops_pseudonymisation(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, broken: str
-) -> None:
+def test_an_unreadable_config_stops_pseudonymisation(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, broken: str) -> None:
     """Contract: if a configuration that may hold the pepper cannot be read, nothing is pseudonymised and
     nothing is written: a new pepper would change every pseudonym from then on."""
     if broken == "unreachable redirect":
@@ -617,9 +616,7 @@ def test_an_unreadable_config_stops_pseudonymisation(
 
 @pytest.mark.timeout(20)
 @pytest.mark.parametrize("loop", ["self", "two files"])
-def test_a_pymedphys_redirect_loop_stops_pseudonymisation(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, loop: str
-) -> None:
+def test_a_pymedphys_redirect_loop_stops_pseudonymisation(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, loop: str) -> None:
     """Contract (#69): a redirect back to a file already read is reported, not followed forever."""
     other = tmp_path / "other.toml"
     home = tmp_path / "home"
@@ -634,9 +631,6 @@ def test_a_pymedphys_redirect_loop_stops_pseudonymisation(
         assert not config.onkodicom_config_path().exists()
     finally:
         _clear_caches()
-
-
-
 
 
 @pytest.mark.parametrize("which", ["onkodicom", "pymedphys"])
@@ -659,8 +653,6 @@ def test_a_config_link_to_an_unreachable_file_stops_pseudonymisation(
             assert not config.onkodicom_config_path().exists()
     finally:
         _clear_caches()
-
-
 
 
 def test_sync_directory_syncs_that_directory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -717,7 +709,8 @@ def test_an_incomplete_onkodicom_config_is_refused(tmp_path: Path, monkeypatch: 
     """Contract: an OnkoDICOM file without both values is refused, not completed, even when pymedphys has the
     missing one: another OnkoDICOM could be completing it differently at the same moment. Nothing is written."""
     _, onko_file, pmp_file = _home(
-        tmp_path, monkeypatch,
+        tmp_path,
+        monkeypatch,
         onkodicom=toml.dumps({"pseudo": {"pepper": "onkodicom-pepper"}}),
         pymedphys=toml.dumps({"pseudo": {"pepper": "pymedphys-pepper", "epoch_jitter": 33}}),
     )

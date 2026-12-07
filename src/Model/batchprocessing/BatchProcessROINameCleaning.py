@@ -10,13 +10,11 @@ class BatchProcessROINameCleaning(BatchProcess):
     This class handles batch processing for the ROI Name Cleaning process.
     Inherits from the BatchProcess class.
     """
+
     # Allowed classes for ROI Name Cleaning
     allowed_classes = {
         # RT Structure Set
-        "1.2.840.10008.5.1.4.1.1.481.3": {
-            "name": "rtss",
-            "sliceable": False
-        }
+        "1.2.840.10008.5.1.4.1.1.481.3": {"name": "rtss", "sliceable": False}
     }
 
     def __init__(self, progress_callback, interrupt_flag, roi_options):
@@ -30,13 +28,11 @@ class BatchProcessROINameCleaning(BatchProcess):
                             done to them
         """
         # Call the parent class
-        super(BatchProcessROINameCleaning, self).__init__(progress_callback,
-                                                          interrupt_flag,
-                                                          roi_options)
+        super(BatchProcessROINameCleaning, self).__init__(progress_callback, interrupt_flag, roi_options)
 
         # Set class variables
         self.patient_dict_container = PatientDictContainer()
-        self.required_classes = ['rtss']
+        self.required_classes = ["rtss"]
         self.roi_options = roi_options
 
     def start(self):
@@ -86,8 +82,7 @@ class BatchProcessROINameCleaning(BatchProcess):
                     old_name = roi
                     new_name = info[1]
                     self.rename(info[2], old_name, new_name)
-                    self.summary += "Process: Renamed from \'" + old_name \
-                                    + "\' to \'" + new_name + "\'\n\n"
+                    self.summary += "Process: Renamed from '" + old_name + "' to '" + new_name + "'\n\n"
                 # Delete
                 elif info[0] == 2:
                     name = roi

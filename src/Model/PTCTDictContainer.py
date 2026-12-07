@@ -12,6 +12,7 @@ Keyword arguments for DICOM-RT:
     num_points
     pixluts
 """
+
 from src.Model.Singleton import Singleton
 
 
@@ -77,12 +78,14 @@ class PTCTDictContainer(metaclass=Singleton):
         """
         :return: True if class is empty
         """
-        if self.path is not None \
-                or self.additional_data is not None\
-                or self.ct_dataset is not None\
-                or self.ct_filepath is not None\
-                or self.pt_dataset is not None\
-                or self.pt_filepath is not None:
+        if (
+            self.path is not None
+            or self.additional_data is not None
+            or self.ct_dataset is not None
+            or self.ct_filepath is not None
+            or self.pt_dataset is not None
+            or self.pt_filepath is not None
+        ):
             return False
 
         return True

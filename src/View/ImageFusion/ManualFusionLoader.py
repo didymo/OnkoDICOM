@@ -16,13 +16,13 @@ from src.Model.VTKEngine import VTKEngine
 
 """
     For all private tags 0x7777, 0x0020 / 0x7777, 0x0021 / etc
-    these are private dicom tags for extra info used as fallback if the normal registration tag for loading the saved transform fails. 
+    these are private dicom tags for extra info used as fallback if the normal registration tag for loading the saved transform fails.
     (saving normal rego first means it can be used by other programs. Private tags can only be read by onko dicom).
-    they must use an odd group number i.e 0x7777 and an element number i.e 0x0010, can be saved as any odd number group 
+    they must use an odd group number i.e 0x7777 and an element number i.e 0x0010, can be saved as any odd number group
     and must be consistent in the program as it needs to know it to read private tags
     This is saved and set in Translate rotation menu _create_spatial_registration_dicom
     9/10/25 in line 650 & 651
-    
+
     # Save user translation/rotation as private tags for round-trip
         ds.add_new((0x7777, 0x0020), 'LT', ",".join([str(v) for v in translation]))
         ds.add_new((0x7777, 0x0021), 'LT', ",".join([str(v) for v in rotation]))
@@ -34,11 +34,13 @@ from src.Model.VTKEngine import VTKEngine
 
 """
 
+
 class ManualFusionLoader(QtCore.QObject):
     """
-       Loads fixed and moving DICOM images for manual image fusion using VTK and manages transform extraction.
-       This class handles the loading process, extraction of any saved spatial registration transforms, and emits signals with the results or errors.
-       """
+    Loads fixed and moving DICOM images for manual image fusion using VTK and manages transform extraction.
+    This class handles the loading process, extraction of any saved spatial registration transforms, and emits signals with the results or errors.
+    """
+
     signal_loaded = QtCore.Signal(object)
     signal_error = QtCore.Signal(object)
 
@@ -52,16 +54,16 @@ class ManualFusionLoader(QtCore.QObject):
 
     def load(self, interrupt_flag=None, progress_callback=None):
         """
-               Loads the fixed and moving images for manual fusion using VTK and emits the result.
-               This method attempts to load the images and any associated transform, emitting progress updates and errors as needed.
+        Loads the fixed and moving images for manual fusion using VTK and emits the result.
+        This method attempts to load the images and any associated transform, emitting progress updates and errors as needed.
 
-               Args:
-                   interrupt_flag: Optional flag to interrupt the loading process (not used).
-                   progress_callback: Optional callback function to report progress updates.
+        Args:
+            interrupt_flag: Optional flag to interrupt the loading process (not used).
+            progress_callback: Optional callback function to report progress updates.
 
-               Returns:
-                   None. Emits the result via the signal_loaded or signal_error signals.
-               """
+        Returns:
+            None. Emits the result via the signal_loaded or signal_error signals.
+        """
 
         # Wrap the progress_callback so it always runs in the main thread
         def main_thread_progress_callback(*args, **kwargs):
@@ -72,7 +74,7 @@ class ManualFusionLoader(QtCore.QObject):
                         progress_callback,
                         "emit",
                         QtCore.Qt.QueuedConnection,
-                        QtCore.Q_ARG(object, args if len(args) > 1 else args[0])
+                        QtCore.Q_ARG(object, args if len(args) > 1 else args[0]),
                     )
                 else:
                     progress_callback(*args, **kwargs)
@@ -93,19 +95,19 @@ class ManualFusionLoader(QtCore.QObject):
 
     def _load_with_vtk(self, progress_callback):
         """
-                Loads the fixed and moving images using VTK for manual fusion and optionally extracts a saved transform.
+        Loads the fixed and moving images using VTK for manual fusion and optionally extracts a saved transform.
 
-                This function loads the fixed and moving image series from the selected directories using VTKEngine,
-                validates that all selected files are from the same directory, and checks for a selected transform DICOM.
-                If a transform DICOM is found, it extracts the transformation data for use in restoring a previous session.
-                Emits the loaded VTKEngine and any extracted transform data via the signal_loaded signal.
+        This function loads the fixed and moving image series from the selected directories using VTKEngine,
+        validates that all selected files are from the same directory, and checks for a selected transform DICOM.
+        If a transform DICOM is found, it extracts the transformation data for use in restoring a previous session.
+        Emits the loaded VTKEngine and any extracted transform data via the signal_loaded signal.
 
-                Args:
-                    progress_callback: A callback function to report progress updates.
+        Args:
+            progress_callback: A callback function to report progress updates.
 
-                Returns:
-                    None. Emits the result via the signal_loaded signal.
-                """
+        Returns:
+            None. Emits the result via the signal_loaded signal.
+        """
         # Check for interrupt before starting
         if self._interrupt_flag is not None and self._interrupt_flag.is_set():
             self.signal_error.emit((False, "Loading cancelled"))
@@ -146,7 +148,7 @@ class ManualFusionLoader(QtCore.QObject):
             moving_dir = dirs.pop()
 
             # Separate image series and transform DICOMs
-            #NOTE: This needs to be here as moving load expects only image series so we need to filter out the transform (if selected)
+            # NOTE: This needs to be here as moving load expects only image series so we need to filter out the transform (if selected)
             # then only after that apply the transform
             for f in self.selected_files:
                 try:
@@ -161,11 +163,9 @@ class ManualFusionLoader(QtCore.QObject):
                     logging.warning("<manualFusionLoader.py_load_with_vtk>Error reading DICOM file", e)
                     continue
 
-
         # Populate moving model container before processing with VTK so origin can be read the same way as ROI Transfer logic
         moving_image_loader = MovingImageLoader(selected_image_files, None, self)
-        moving_model_populated = moving_image_loader.load_manual_mode(self._interrupt_flag,
-                                                                          progress_callback)
+        moving_model_populated = moving_image_loader.load_manual_mode(self._interrupt_flag, progress_callback)
 
         if not moving_model_populated:
             # Check if interrupted, emit cancel signal immediately
@@ -229,10 +229,15 @@ class ManualFusionLoader(QtCore.QObject):
             return
 
         # Only emit the VTKEngine for downstream use; overlays will be generated on-the-fly
-        self.signal_loaded.emit((True, {
-            "vtk_engine": engine,
-            "transform_data": transform_data,
-        }))
+        self.signal_loaded.emit(
+            (
+                True,
+                {
+                    "vtk_engine": engine,
+                    "transform_data": transform_data,
+                },
+            )
+        )
 
         # Emit 100% progress just before closing/loading is complete
         if progress_callback is not None:
@@ -241,21 +246,21 @@ class ManualFusionLoader(QtCore.QObject):
 
     def _extracted_from__load_with_vtk_62(self, ds, np, transform_file):
         """
-                Extracts transformation matrix, translation, and rotation from a DICOM Spatial Registration Object (SRO).
+        Extracts transformation matrix, translation, and rotation from a DICOM Spatial Registration Object (SRO).
 
-                This function reads the 4x4 transformation matrix from the SRO, and attempts to extract user-saved
-                translation and rotation from private tags if present. If not present, translation is taken from the
-                matrix and rotation defaults to zero. The extracted values are returned in a dictionary for use in
-                restoring a manual fusion session.
+        This function reads the 4x4 transformation matrix from the SRO, and attempts to extract user-saved
+        translation and rotation from private tags if present. If not present, translation is taken from the
+        matrix and rotation defaults to zero. The extracted values are returned in a dictionary for use in
+        restoring a manual fusion session.
 
-                Args:
-                    ds: The loaded pydicom Dataset containing the SRO.
-                    np: The numpy module.
-                    transform_file: The filename of the loaded DICOM file.
+        Args:
+            ds: The loaded pydicom Dataset containing the SRO.
+            np: The numpy module.
+            transform_file: The filename of the loaded DICOM file.
 
-                Returns:
-                    dict: A dictionary containing the matrix, translation, rotation, and transform_file.
-                """
+        Returns:
+            dict: A dictionary containing the matrix, translation, rotation, and transform_file.
+        """
         # Try to extract the 4x4 transformation matrix from the DICOM SRO
         try:
             reg_seq = ds.RegistrationSequence[0]
@@ -300,20 +305,20 @@ class ManualFusionLoader(QtCore.QObject):
 
     def on_manual_fusion_loaded(self, result):
         """
-                Handles the completion of manual fusion image loading and updates the application state.
+        Handles the completion of manual fusion image loading and updates the application state.
 
-                This method is called when manual fusion images have been loaded, either successfully or with an error.
-                It extracts the fixed and moving images from the VTK engine, stores them in the PatientDictContainer,
-                and ensures that the fusion window/level settings are initialized. It then triggers a refresh of the
-                fusion views by calling windowing_model_direct with the current or default window/level.
+        This method is called when manual fusion images have been loaded, either successfully or with an error.
+        It extracts the fixed and moving images from the VTK engine, stores them in the PatientDictContainer,
+        and ensures that the fusion window/level settings are initialized. It then triggers a refresh of the
+        fusion views by calling windowing_model_direct with the current or default window/level.
 
-                Args:
-                    result: A tuple (success, data) where success is a boolean indicating if loading succeeded,
-                        and data contains the loaded VTK engine and any additional information.
+        Args:
+            result: A tuple (success, data) where success is a boolean indicating if loading succeeded,
+                and data contains the loaded VTK engine and any additional information.
 
-                Returns:
-                    None
-                """
+        Returns:
+            None
+        """
         success, data = result
         if not success:
             logging.error("Manual fusion load failed:", data)
@@ -352,10 +357,7 @@ class ManualFusionLoader(QtCore.QObject):
             fixed_image_array = fixed_image  # assume already numpy
         else:
             fixed_image_array = None
-            logging.error(
-                f"Unsupported image type for fixed_image: {type(fixed_image)}. "
-                "Image array extraction failed."
-            )
+            logging.error(f"Unsupported image type for fixed_image: {type(fixed_image)}. Image array extraction failed.")
 
         # Retrieve current window and level settings
         window = patient_dict_container.get("fusion_window")

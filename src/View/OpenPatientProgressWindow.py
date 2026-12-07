@@ -16,23 +16,17 @@ logger = logging.getLogger(__name__)
 
 
 class OpenPatientProgressWindow(ProgressWindow):
-
-    def __init__(self, *args,
-                 kwargs=QtCore.Qt.WindowTitleHint |
-                        QtCore.Qt.WindowCloseButtonHint):
+    def __init__(self, *args, kwargs=QtCore.Qt.WindowTitleHint | QtCore.Qt.WindowCloseButtonHint):
         super(OpenPatientProgressWindow, self).__init__(*args, kwargs)
 
     def start_loading(self, selected_files, existing_rtss=None):
         image_loader = ImageLoader(selected_files, existing_rtss, self)
-        image_loader.signal_request_calc_dvh.connect(
-            self.prompt_calc_dvh)
+        image_loader.signal_request_calc_dvh.connect(self.prompt_calc_dvh)
         # Connect slot for incorrect slice detection
-        image_loader.incorrect_slice_orientation.connect(
-            self.prompt_warn_incorrect_slice)
+        image_loader.incorrect_slice_orientation.connect(self.prompt_warn_incorrect_slice)
 
         # Start loading the selected files on separate thread
         self.start(image_loader.load)
-
 
     def prompt_calc_dvh(self):
         """
@@ -44,8 +38,7 @@ class OpenPatientProgressWindow(ProgressWindow):
         message += "Would you like to calculate DVHs? (This may take up to "
         message += "several minutes on some systems.)"
         if platform.system() == "Linux":
-            choice = QMessageBox.question(self, "Calculate DVHs?", message,
-                                          QMessageBox.Yes | QMessageBox.No)
+            choice = QMessageBox.question(self, "Calculate DVHs?", message, QMessageBox.Yes | QMessageBox.No)
 
             if choice == QMessageBox.Yes:
                 self.signal_advise_calc_dvh.emit(True)
@@ -71,8 +64,9 @@ class OpenPatientProgressWindow(ProgressWindow):
 
             # Apply stylesheet to the message box and add icon to the window
             mb.setStyleSheet(StyleSheetReader().get_stylesheet())
-            mb.setWindowIcon(QtGui.QIcon(resource_path(Path.cwd().joinpath(
-                'res', 'images', 'btn-icons', 'onkodicom_icon.png'))))
+            mb.setWindowIcon(
+                QtGui.QIcon(resource_path(Path.cwd().joinpath("res", "images", "btn-icons", "onkodicom_icon.png")))
+            )
             mb.exec()
 
             if mb.clickedButton() == button_yes:
@@ -95,10 +89,12 @@ class OpenPatientProgressWindow(ProgressWindow):
         slices_str = "\n".join(os.path.basename(slice_path) for slice_path in slice_list)
 
         # Setup message box
-        text = f"The following slices are not Axially aligned and"\
-            f" have been omitted from the dataset:\n\n {slices_str}"\
-            f"\n\nWould you like to delete the file(s)? \n"\
+        text = (
+            f"The following slices are not Axially aligned and"
+            f" have been omitted from the dataset:\n\n {slices_str}"
+            f"\n\nWould you like to delete the file(s)? \n"
             f"(Warning, this action is irreversible!)"
+        )
         msgbox = self._styled_msgbox("Incorrect Slice Alignment", text)
 
         # Add buttons in specific order
@@ -142,7 +138,7 @@ class OpenPatientProgressWindow(ProgressWindow):
         if msgbox.clickedButton() == button_ok:
             self.signal_acknowledge_incorrect_slice.emit()
 
-    def _styled_msgbox(self, title: str, text: str, icon_path: str = 'res/images/icon.icns') -> QMessageBox:
+    def _styled_msgbox(self, title: str, text: str, icon_path: str = "res/images/icon.icns") -> QMessageBox:
         """
         Creates a consistently styled QMessageBox with OnkoDICOM branding.
         Generates a QMessageBox with a standardized appearance.
@@ -156,8 +152,7 @@ class OpenPatientProgressWindow(ProgressWindow):
             A configured QMessageBox ready for display.
         """
         msgbox = QMessageBox(self)
-        pixmap = (QPixmap(resource_path(icon_path))
-                  .scaledToHeight(100, QtCore.Qt.TransformationMode.SmoothTransformation))
+        pixmap = QPixmap(resource_path(icon_path)).scaledToHeight(100, QtCore.Qt.TransformationMode.SmoothTransformation)
         msgbox.setIconPixmap(pixmap)
         msgbox.setWindowTitle(title)
         msgbox.setText(text)

@@ -3,9 +3,9 @@ from PySide6.QtWidgets import QPushButton
 
 from src.Controller.ROIOptionsController import ROITransferOption
 
+
 class ROITransferOptionView(QtWidgets.QWidget):
-    def __init__(self, fixed_dict_structure_modified_function,
-                 moving_dict_structure_modified_function):
+    def __init__(self, fixed_dict_structure_modified_function, moving_dict_structure_modified_function):
         """
         Initialize layout
         :param fixed_dict_structure_modified_function: function to call when
@@ -24,9 +24,9 @@ class ROITransferOptionView(QtWidgets.QWidget):
         self.main_menu_widget = QtWidgets.QWidget()
         layout = QtWidgets.QVBoxLayout()
 
-        self.roi_transfer_handler = \
-            ROITransferOption(fixed_dict_structure_modified_function,
-                              moving_dict_structure_modified_function)
+        self.roi_transfer_handler = ROITransferOption(
+            fixed_dict_structure_modified_function, moving_dict_structure_modified_function
+        )
 
         self.roi_transfer_option_button = QPushButton("Open ROI Transfer Options")
         self.roi_transfer_option_button.setSizePolicy(QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Fixed)

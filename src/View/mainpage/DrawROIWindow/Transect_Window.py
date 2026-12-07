@@ -2,20 +2,23 @@ from PySide6.QtWidgets import QWidget, QVBoxLayout
 import numpy as np
 import matplotlib.pyplot as plt
 
+
 class TransectWindow(QWidget):
     """Class to display the transect graph"""
-    def __init__(self, hu_values = None):
+
+    def __init__(self, hu_values=None):
         super().__init__()
         if hu_values is None:
             hu_values = []
-        self.plot_transect_from_hu(hu_values= hu_values)
+        self.plot_transect_from_hu(hu_values=hu_values)
 
-    def plot_transect_from_hu(self,
-    hu_values,
-    pix_spacing=1.0,
-    thresholds_mm=None,  
-    is_roi_draw=True,
-    show=True,
+    def plot_transect_from_hu(
+        self,
+        hu_values,
+        pix_spacing=1.0,
+        thresholds_mm=None,
+        is_roi_draw=True,
+        show=True,
     ):
         """
         Plot a transect (HU vs distance in mm) from an array of HU values.
@@ -85,7 +88,7 @@ class TransectWindow(QWidget):
             roi_hu = hu_values[mask]
 
         if show:
-            plt.show(block = False)
+            plt.show(block=False)
 
         return {
             "x_mm": x_mm,

@@ -15,6 +15,7 @@ class AutoSegmentationController(QObject):
     For the controlling of the UI elements in the View Class and the sending data to the Model class
     As well as modifying data to communicate between the View and Model Classes
     """
+
     update_structure_list = Signal()
 
     def __init__(self) -> None:
@@ -35,11 +36,11 @@ class AutoSegmentationController(QObject):
         self._view = None
         self._model = None
         self.patient_dict_container = PatientDictContainer()
-        self.database: SavedSegmentDatabase = SavedSegmentDatabase("AutoSegmentationSaves",
-                                                                   "save_name",
-                                                                   self.communicate_database_state)
+        self.database: SavedSegmentDatabase = SavedSegmentDatabase(
+            "AutoSegmentationSaves", "save_name", self.communicate_database_state
+        )
         # Member Variables
-        self.save_list: list[str] | None = None # Will be initialized on window open
+        self.save_list: list[str] | None = None  # Will be initialized on window open
 
         # self.threadpool = QThreadPool() - Raises Seg Fault
 
@@ -141,7 +142,7 @@ class AutoSegmentationController(QObject):
         auto_segmentation = AutoSegmentation(self)
         # Run tasks on separate thread
         auto_seg_thread = threading.Thread(target=auto_segmentation.run_segmentation_workflow, args=(task, roi_subset))
-        auto_seg_thread.start() # Will auto terminate at the called functions conclusion
+        auto_seg_thread.start()  # Will auto terminate at the called functions conclusion
 
     @Slot()
     def on_segmentation_finished(self) -> None:

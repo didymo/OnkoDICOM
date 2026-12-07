@@ -12,6 +12,7 @@ Keyword arguments for DICOM-RT:
     num_points
     pixluts
 """
+
 from src.Model.Singleton import Singleton
 
 
@@ -22,9 +23,9 @@ class MovingDictContainer(metaclass=Singleton):
 
     def __init__(self):
         # Initialize base requirements
-        self.path = None        # The path of the loaded directory.
-        self.dataset = None     # Dictionary of PyDicom dataset objects.
-        self.filepaths = None           # Dictionary of filepaths.
+        self.path = None  # The path of the loaded directory.
+        self.dataset = None  # Dictionary of PyDicom dataset objects.
+        self.filepaths = None  # Dictionary of filepaths.
 
         # Any additional values that are required (e.g. rois, raw_dvh,
         # raw_contour, etc)
@@ -60,9 +61,7 @@ class MovingDictContainer(metaclass=Singleton):
         """
         :return: True if class is empty
         """
-        if self.path is not None or self.dataset is not None \
-                or self.filepaths is not None \
-                or self.additional_data is not None:
+        if self.path is not None or self.dataset is not None or self.filepaths is not None or self.additional_data is not None:
             return False
 
         return True

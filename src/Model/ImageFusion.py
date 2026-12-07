@@ -16,8 +16,7 @@ from src.Controller.PathHandler import data_path
 from src.Model.PatientDictContainer import PatientDictContainer
 from src.Model.MovingDictContainer import MovingDictContainer
 from platipy.imaging.registration.linear import linear_registration
-from platipy.imaging.visualisation.utils import generate_comparison_colormix, \
-    return_slice
+from platipy.imaging.visualisation.utils import generate_comparison_colormix, return_slice
 
 
 # Utility Functions
@@ -34,7 +33,7 @@ def point2str(point, precision=1):
         String represntation of the given point "xx.xxx yy.yyy
         zz.zzz...".
     """
-    return ' '.join(f'{c:.{precision}f}' for c in point)
+    return " ".join(f"{c:.{precision}f}" for c in point)
 
 
 def uniform_random_points(bounds, num_points):
@@ -54,10 +53,9 @@ def uniform_random_points(bounds, num_points):
     internal_bounds = [sorted(b) for b in bounds]
     # Generate rows for each of the coordinates according to the given
     # bounds, stack into an array and split into a list of points.
-    mat = np.vstack([np.random.uniform(b[0], b[1], num_points)
-                     for b in internal_bounds])
+    mat = np.vstack([np.random.uniform(b[0], b[1], num_points) for b in internal_bounds])
 
-    return list(mat[:len(bounds)].T)
+    return list(mat[: len(bounds)].T)
 
 
 def target_registration_errors(tx, point_list, reference_point_list):
@@ -67,8 +65,9 @@ def target_registration_errors(tx, point_list, reference_point_list):
     only used to evaluate registration accuracy (not used in the
     registration) this is the target registration error (TRE).
     """
-    return [np.linalg.norm(np.array(tx.TransformPoint(p)) - np.array(p_ref))
-            for p, p_ref in zip(point_list, reference_point_list)]
+    return [
+        np.linalg.norm(np.array(tx.TransformPoint(p)) - np.array(p_ref)) for p, p_ref in zip(point_list, reference_point_list)
+    ]
 
 
 def print_transformation_differences(tx1, tx2):
@@ -83,16 +82,14 @@ def print_transformation_differences(tx1, tx2):
     elif tx1.GetDimension() == 3 and tx2.GetDimension() == 3:
         bounds = [(-10, 10), (-100, 100), (-1000, 1000)]
     else:
-        raise ValueError('Transformation dimensions mismatch, '
-                         'or unsupported transformation dimensionality')
+        raise ValueError("Transformation dimensions mismatch, or unsupported transformation dimensionality")
     num_points = 10
     point_list = uniform_random_points(bounds, num_points)
     tx1_point_list = [tx1.TransformPoint(p) for p in point_list]
     differences = target_registration_errors(tx2, point_list, tx1_point_list)
-    print(tx1.GetName() + '-' +
-          tx2.GetName() +
-          f':\tminDifference: {min(differences):.2f} maxDifference: '
-          f'{max(differences):.2f}')
+    print(
+        tx1.GetName() + "-" + tx2.GetName() + f":\tminDifference: {min(differences):.2f} maxDifference: {max(differences):.2f}"
+    )
 
 
 def convert_composite_to_affine_transform(composite_transform):
@@ -133,9 +130,7 @@ def convert_composite_to_affine_transform(composite_transform):
     combined_mat = np.dot(A0, A1)
     combined_center = c1
     combined_translation = np.dot(A0, t1 + c1 - c0) + t0 + c0 - c1
-    combined_affine = sitk.AffineTransform(combined_mat.flatten(),
-                                           combined_translation,
-                                           combined_center)
+    combined_affine = sitk.AffineTransform(combined_mat.flatten(), combined_translation, combined_center)
 
     # check_affine_conversion(composite_transform, combined_affine)
 
@@ -155,29 +150,25 @@ def check_affine_conversion(composite_transform, combined_affine):
         transforms in a stack-like heap.
 
     """
-    print('Apply the two transformations to the same point cloud:')
-    print('\t', end='')
+    print("Apply the two transformations to the same point cloud:")
+    print("\t", end="")
     print_transformation_differences(composite_transform, combined_affine)
 
-    print('Transform parameters:')
-    print('\tComposite transform: ' +
-          point2str(composite_transform.GetParameters(), 2))
-    print('\tCombined affine: ' +
-          point2str(combined_affine.GetParameters(), 2))
+    print("Transform parameters:")
+    print("\tComposite transform: " + point2str(composite_transform.GetParameters(), 2))
+    print("\tCombined affine: " + point2str(combined_affine.GetParameters(), 2))
 
-    print('Fixed parameters:')
-    print('\tComposite transform: ' +
-          point2str(composite_transform.GetFixedParameters(), 2))
-    print('\tCombined affine: ' +
-          point2str(combined_affine.GetFixedParameters(), 2))
+    print("Fixed parameters:")
+    print("\tComposite transform: " + point2str(composite_transform.GetFixedParameters(), 2))
+    print("\tCombined affine: " + point2str(combined_affine.GetFixedParameters(), 2))
 
-    print('combined_affine')
+    print("combined_affine")
     print(combined_affine)
 
 
 def convert_combined_affine_to_matrix(combined_affine):
     """
-    Conversion of the 3x3 transform matrix from the AffineTransform 
+    Conversion of the 3x3 transform matrix from the AffineTransform
     object(keeping in mind it is a RIGID) to a 4x4 transformation
     matrix where last row is (0, 0, 0, 1).
     """
@@ -196,11 +187,11 @@ def write_transform_to_dcm(affine_matrix):
     """
     Function to write data of the top(moving) image respective
     to the base(fixed) image.
-    
-    This function will require future refactoring when the transform 
-    DICOM file becomes in use, as this function only assumes there is 
+
+    This function will require future refactoring when the transform
+    DICOM file becomes in use, as this function only assumes there is
     one RIGID matrix to be saved.
-    
+
     Args:
         affine_matrix (Any) : array of N dimensions
     """
@@ -249,7 +240,7 @@ def write_transform_to_dcm(affine_matrix):
     # Create a Sequence Item
     matrix_sequence = []
     matrix_sequence_item = pydicom.dataset.Dataset()
-    matrix_sequence_item.FrameOfReferenceTransformationMatrixType = 'RIGID'
+    matrix_sequence_item.FrameOfReferenceTransformationMatrixType = "RIGID"
     matrix_sequence_item.FrameOfReferenceTransformationMatrix = x
     matrix_sequence.append(matrix_sequence_item)
 
@@ -264,29 +255,23 @@ def write_transform_to_dcm(affine_matrix):
     # Create a Matrix Registration Sequence and add Matrix_Sequence Item
     matrix_registration_sequence = pydicom.dataset.Dataset()
     matrix_registration_sequence.MatrixSequence = matrix_sequence
-    matrix_registration_sequence.RegistrationTypeCodeSequence = \
-        registration_type_code_sequence
+    matrix_registration_sequence.RegistrationTypeCodeSequence = registration_type_code_sequence
 
     # Create Reference Image Sequence items
     reference_image_sequences = []
     for x in range(len(moving_dict_container.dataset.keys())):
-
         try:
             reference_image_sequence_item = pydicom.dataset.Dataset()
-            reference_image_sequence_item.ReferencedSOPClassUID = \
-                moving_dict_container.dataset[x].SOPClassUID
-            reference_image_sequence_item.ReferencedSOPInstanceUID = \
-                moving_dict_container.dataset[x].SOPInstanceUID
+            reference_image_sequence_item.ReferencedSOPClassUID = moving_dict_container.dataset[x].SOPClassUID
+            reference_image_sequence_item.ReferencedSOPInstanceUID = moving_dict_container.dataset[x].SOPInstanceUID
             reference_image_sequences.append(reference_image_sequence_item)
         except:
             continue
 
     registration_sequence = pydicom.dataset.Dataset()
     registration_sequence.ReferencedImageSequence = reference_image_sequences
-    registration_sequence.FrameOfReferenceUID = \
-        patient_dataset.get("FrameOfReferenceUID")
-    registration_sequence.MatrixRegistrationSequence = \
-        [matrix_registration_sequence]
+    registration_sequence.FrameOfReferenceUID = patient_dataset.get("FrameOfReferenceUID")
+    registration_sequence.MatrixRegistrationSequence = [matrix_registration_sequence]
 
     # General Information
     spatial_registration.SeriesDate = dicom_date
@@ -299,13 +284,12 @@ def write_transform_to_dcm(affine_matrix):
     spatial_registration.SeriesDescription = "Image Registration"
     spatial_registration.RegistrationSequence = [registration_sequence]
     spatial_registration.SOPClassUID = "1.2.840.10008.5.1.4.1.1.66.1"
-    spatial_registration.SOPInstanceUID = \
-        patient_dataset.get("SOPInstanceUID")
+    spatial_registration.SOPInstanceUID = patient_dataset.get("SOPInstanceUID")
     spatial_registration.Manufacturer = "OnkoDICOM"
     spatial_registration.StationName = patient_dataset.get("StationName")
 
     # Place path into Patient->Study folder
-    filepath = os.path.join(patient_dict_container.path, 'transform.dcm')
+    filepath = os.path.join(patient_dict_container.path, "transform.dcm")
 
     # A plain Dataset without file meta: the encoding is given to save_as, not set as the flags pydicom 4 removes.
     spatial_registration.save_as(filepath, implicit_vr=True, little_endian=True)
@@ -314,7 +298,7 @@ def write_transform_to_dcm(affine_matrix):
 def create_fused_model(old_images, new_image):
     """
     Performs the image fusion and stores fusion information.
-    
+
     Args:
         old_images(sitk): Image set from Primary/Fixed Image
         new_image(sitk): Image set from the Secondary/Moving Image
@@ -324,8 +308,7 @@ def create_fused_model(old_images, new_image):
     patient_dict_container.set("fused_images", fused_image)
 
     if fused_image[2]:
-        combined_affine = convert_composite_to_affine_transform(
-            fused_image[1])
+        combined_affine = convert_composite_to_affine_transform(fused_image[1])
         affine_matrix = convert_combined_affine_to_matrix(combined_affine)
         write_transform_to_dcm(affine_matrix)
 
@@ -333,19 +316,19 @@ def create_fused_model(old_images, new_image):
 def get_fused_window(level, window):
     """
     Apply windowing on the fixed and moving (linear-registered) images.
-    
+
     Args:
         level(int): the level (midpoint) of windowing
         window(any): the window (range) of windowing
-    
+
     Return:
-        color_axial (QtGui.QPixmap): pixmap of the registered image from axial 
+        color_axial (QtGui.QPixmap): pixmap of the registered image from axial
         view
-        color_sagittal (QtGui.QPixmap): pixmap of the registered image from 
+        color_sagittal (QtGui.QPixmap): pixmap of the registered image from
         sagittal view
-        color_coronal (QtGui.QPixmap): pixmap of the registered image from 
+        color_coronal (QtGui.QPixmap): pixmap of the registered image from
         coronal view
-        tfm (sitk.CompositeTransform): transformation object containing data 
+        tfm (sitk.CompositeTransform): transformation object containing data
         that is a product from linear_registration
     """
 
@@ -369,19 +352,13 @@ def get_fused_window(level, window):
     windowing = (int(level - CT_RESCALE_INTERCEPT), int(window))
 
     for i in range(axial_slice_count):
-        color_axial[i] = \
-            get_fused_pixmap(old_images, fused_image[0], asp, i, "axial",
-                             windowing)
+        color_axial[i] = get_fused_pixmap(old_images, fused_image[0], asp, i, "axial", windowing)
 
     for i in range(sagittal_slice_count):
-        color_sagittal[i] = \
-            get_fused_pixmap(old_images, fused_image[0], asp, i, "sagittal",
-                             windowing)
+        color_sagittal[i] = get_fused_pixmap(old_images, fused_image[0], asp, i, "sagittal", windowing)
 
     for i in range(coronal_slice_count):
-        color_coronal[i] = \
-            get_fused_pixmap(old_images, fused_image[0], asp, i, "coronal",
-                             windowing)
+        color_coronal[i] = get_fused_pixmap(old_images, fused_image[0], asp, i, "coronal", windowing)
 
     return color_axial, color_sagittal, color_coronal, tfm
 
@@ -401,10 +378,9 @@ def register_images(image_1, image_2):
     store_object_into_dcm = False
 
     # Check to see if the imageWindowing.csv file exists
-    if os.path.exists(data_path('imageFusion.json')):
+    if os.path.exists(data_path("imageFusion.json")):
         # If it exists, read data from file into the dictionary
-        with open(data_path("imageFusion.json"),
-                  "r") as file_input:
+        with open(data_path("imageFusion.json"), "r") as file_input:
             dict_fusion = json.load(file_input)
 
         img_ct, tfm = linear_registration(
@@ -419,32 +395,26 @@ def register_images(image_1, image_2):
             final_interp=dict_fusion["final_interp"],
             number_of_iterations=dict_fusion["number_of_iterations"],
             default_value=dict_fusion["default_value"],
-            verbose=False
+            verbose=False,
         )
 
         # Flag for when a given registration method is rigid.
         # As DICOM Frame of Reference Transformation Matrix allows
         # RIGID, RIGID_SCALE or AFFINE
 
-        if dict_fusion["reg_method"] == 'rigid':
+        if dict_fusion["reg_method"] == "rigid":
             store_object_into_dcm = True
     else:
         # If csv does not exist, initialize registration normally
         img_ct, tfm = linear_registration(
-            image_1,
-            image_2,
-            shrink_factors=[8],
-            smooth_sigmas=[10],
-            reg_method='rigid',
-            verbose=False
+            image_1, image_2, shrink_factors=[8], smooth_sigmas=[10], reg_method="rigid", verbose=False
         )
         store_object_into_dcm = True
 
     return img_ct, tfm, store_object_into_dcm
 
 
-def get_fused_pixmap(orig_image, fused_image, aspect,
-                     slice_num, view, windowing=(-250, 500)):
+def get_fused_pixmap(orig_image, fused_image, aspect, slice_num, view, windowing=(-250, 500)):
     """
     Generates a colored pixmap of the array from the inputted view.
     Args:
@@ -456,7 +426,7 @@ def get_fused_pixmap(orig_image, fused_image, aspect,
         windowing: upper and lower bound for windowing
     windowing: target level and window of the fused image
     Returns:
-        pixmap (QtGui.QPixmap): returns the pixmap of co-registered fixed and 
+        pixmap (QtGui.QPixmap): returns the pixmap of co-registered fixed and
         moving images.
     """
     # Get dimension /could also input dimensions as parameters
@@ -464,71 +434,67 @@ def get_fused_pixmap(orig_image, fused_image, aspect,
     if view == "sagittal":
         image_slice = return_slice("x", slice_num)
 
-        pixel_array_color = \
-            np.array(generate_comparison_colormix(
-                [orig_image, fused_image],
-                arr_slice=image_slice, window=windowing))
+        pixel_array_color = np.array(
+            generate_comparison_colormix([orig_image, fused_image], arr_slice=image_slice, window=windowing)
+        )
 
         # resize dimensions to stop image stretch
         pixel_array_color = np.resize(pixel_array_color, (512, 345, 3))
 
         # first adjusts rgb (0,1) scale to greyscale (0,255)
         # then converts type and formats it to color.
-        qimage2 = \
-            QtGui.QImage(((255 * pixel_array_color).astype(np.uint8)),
-                         image_array.shape[1], image_array.shape[0],
-                         QtGui.QImage.Format_RGB888)
+        qimage2 = QtGui.QImage(
+            ((255 * pixel_array_color).astype(np.uint8)),
+            image_array.shape[1],
+            image_array.shape[0],
+            QtGui.QImage.Format_RGB888,
+        )
 
         # Then continues to convert to pixmap just like in onko
         pixmap = QtGui.QPixmap(qimage2)
 
-        pixmap = pixmap.scaled(512,
-                               512,
-                               QtCore.Qt.IgnoreAspectRatio,
-                               QtCore.Qt.SmoothTransformation)
+        pixmap = pixmap.scaled(512, 512, QtCore.Qt.IgnoreAspectRatio, QtCore.Qt.SmoothTransformation)
     elif view == "coronal":
         image_slice = return_slice("y", slice_num)
 
-        pixel_array_color = np.array(generate_comparison_colormix(
-            [orig_image, fused_image],
-            arr_slice=image_slice, window=windowing))
+        pixel_array_color = np.array(
+            generate_comparison_colormix([orig_image, fused_image], arr_slice=image_slice, window=windowing)
+        )
 
         # resize dimensions to stop image stretch
         pixel_array_color = np.resize(pixel_array_color, (512, 345, 3))
 
         # first adjusts rgb (0,1) scale to greyscale (0,255)
         # then converts type and formats it to color.
-        qimage2 = QtGui.QImage(((255 * pixel_array_color).astype(np.uint8)),
-                               image_array.shape[1],
-                               image_array.shape[0],
-                               QtGui.QImage.Format_RGB888)
+        qimage2 = QtGui.QImage(
+            ((255 * pixel_array_color).astype(np.uint8)),
+            image_array.shape[1],
+            image_array.shape[0],
+            QtGui.QImage.Format_RGB888,
+        )
 
         # Then continues to convert to pixmap just like in onko
         pixmap = QtGui.QPixmap(qimage2)
-        pixmap = pixmap.scaled(512,
-                               512,
-                               QtCore.Qt.IgnoreAspectRatio,
-                               QtCore.Qt.SmoothTransformation)
+        pixmap = pixmap.scaled(512, 512, QtCore.Qt.IgnoreAspectRatio, QtCore.Qt.SmoothTransformation)
     else:
         image_slice = return_slice("z", slice_num)
 
-        pixel_array_color = np.array(generate_comparison_colormix(
-            [orig_image, fused_image],
-            arr_slice=image_slice, window=windowing))
+        pixel_array_color = np.array(
+            generate_comparison_colormix([orig_image, fused_image], arr_slice=image_slice, window=windowing)
+        )
 
         # first adjusts rgb (0,1) scale to greyscale (0,255)
         # then converts type and formats it to color.
-        qimage = QtGui.QImage(((255 * pixel_array_color).astype(np.uint8)),
-                              image_array.shape[1],
-                              image_array.shape[1],
-                              QtGui.QImage.Format_RGB888)
+        qimage = QtGui.QImage(
+            ((255 * pixel_array_color).astype(np.uint8)),
+            image_array.shape[1],
+            image_array.shape[1],
+            QtGui.QImage.Format_RGB888,
+        )
 
         # Then continues to convert to pixmap just like in onko
         pixmap = QtGui.QPixmap(qimage)
-        pixmap = pixmap.scaled(512,
-                               512,
-                               QtCore.Qt.IgnoreAspectRatio,
-                               QtCore.Qt.SmoothTransformation)
+        pixmap = pixmap.scaled(512, 512, QtCore.Qt.IgnoreAspectRatio, QtCore.Qt.SmoothTransformation)
 
     # Generates an rgb color overlaid image,
     # convert to contiguous array,

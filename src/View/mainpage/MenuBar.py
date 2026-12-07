@@ -9,7 +9,6 @@ from src.View.StyleSheetReader import StyleSheetReader
 
 
 class MenuBar(QtWidgets.QMenuBar):
-
     def __init__(self, action_handler: ActionHandler):
         QtWidgets.QMenuBar.__init__(self)
         stylesheet = StyleSheetReader()
@@ -42,7 +41,7 @@ class MenuBar(QtWidgets.QMenuBar):
         # Add actions to File menu
         self.menu_file.addAction(self.action_handler.action_open)
         self.menu_file.addSeparator()
-        if self.patient_dict_container.has_modality('rtss'):
+        if self.patient_dict_container.has_modality("rtss"):
             self.menu_file.addAction(self.action_handler.action_save_structure)
         self.menu_file.addAction(self.action_handler.action_save_as_anonymous)
         self.menu_file.addSeparator()

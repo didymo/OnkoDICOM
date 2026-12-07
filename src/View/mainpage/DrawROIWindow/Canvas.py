@@ -12,13 +12,15 @@ from src.View.mainpage.DrawROIWindow.SaveToRTSS import SaveROI
 
 class Tool(Enum):
     """Holds the switch for the tools"""
+
     DRAW = auto()
     FILL = auto()
     CIRCLE = auto()
     TRANSECT = auto()
     ZAPPER = auto()
 
-#emitter necessary because QGraphicsPixmapItem cannot emmit signals
+
+# emitter necessary because QGraphicsPixmapItem cannot emmit signals
 class Emitter(QObject):
     rtss_for_saving = Signal(pydicom.Dataset, str)
 
@@ -54,7 +56,7 @@ class CanvasLabel(QtWidgets.QGraphicsPixmapItem):
         self.base_canvas = []
         self.scale_factor = 1.0
 
-        for _ in range(self.number_of_slices+1):
+        for _ in range(self.number_of_slices + 1):
             self.canvas.append(self.gen_pix_map.copy())
             self.base_canvas.append(self.gen_pix_map.copy())
         # sets the current pixmap to the first slice
@@ -68,7 +70,7 @@ class CanvasLabel(QtWidgets.QGraphicsPixmapItem):
         # variables for different tools
         self.did_draw = False
         self.max_alpha = 255
-        self.pixel_lock = 0       # will become a np.bool_ array [H,W]
+        self.pixel_lock = 0  # will become a np.bool_ array [H,W]
         self.transect_array = []  # Holds the two values used to determain the transect array
         self.pixel_array = 0  # A numpy array that holds the pixel data of a slice
         # When drawing will hold the points of each stroke, then creates an average and calculate that average
@@ -92,14 +94,14 @@ class CanvasLabel(QtWidgets.QGraphicsPixmapItem):
         self.t_pen.setCapStyle(Qt.FlatCap)
         self.t_pen.setJoinStyle(Qt.MiterJoin)
 
-        self.min_range = 0 #variables for the pixlock
-        self.max_range = 6000 #variables for the pixlock
+        self.min_range = 0  # variables for the pixlock
+        self.max_range = 6000  # variables for the pixlock
 
         self.has_been_draw_on = []  # Used to track the slices that have been draw on
-        self.rtss = rtss #the rtss stuctures
-        self.roi_name = None #holds the roi names
-        self.emitter = Emitter() #used to send signals
-        self.erase_das_num = 20 #starting erase dags num
+        self.rtss = rtss  # the rtss stuctures
+        self.roi_name = None  # holds the roi names
+        self.emitter = Emitter()  # used to send signals
+        self.erase_das_num = 20  # starting erase dags num
 
     def set_tool(self, tool_num):
         """Sets the tool  by changing the enum value
@@ -112,12 +114,11 @@ class CanvasLabel(QtWidgets.QGraphicsPixmapItem):
         """Handles the mouse button click event
         when the user clicks the action depends on the current enum value
             parm event : QtWidgets.QGraphicsSceneMouseEvent
-            return: None """
+            return: None"""
         if event.button() == Qt.LeftButton:
             if not self.ds_is_active:
                 # activate once using the current slice’s pixel layer
-                self.set_pixel_layer(
-                    self.dicom_data[self.dicom_slider.value()])
+                self.set_pixel_layer(self.dicom_data[self.dicom_slider.value()])
                 self.ds_is_active = True
 
             # keep everything in *item coordinates* (pixmap pixel space)
@@ -127,9 +128,8 @@ class CanvasLabel(QtWidgets.QGraphicsPixmapItem):
             self.last_point = event.pos()
             self.first_point = event.pos()
 
-            if self.current_tool in (Tool.FILL,  Tool.ZAPPER):
-                self.flood((int(self.first_point.x()), int(
-                    self.first_point.y())), paint_bicket=False)
+            if self.current_tool in (Tool.FILL, Tool.ZAPPER):
+                self.flood((int(self.first_point.x()), int(self.first_point.y())), paint_bicket=False)
                 self.draw_history.append(self.canvas[self.slice_num].copy())
                 self.redo_history.clear()
                 self.setPixmap(self.canvas[self.slice_num])
@@ -144,9 +144,9 @@ class CanvasLabel(QtWidgets.QGraphicsPixmapItem):
 
     def mouseMoveEvent(self, event: QtWidgets.QGraphicsSceneMouseEvent):
         """Handles the mouse click & drag event
-            when the user clicks the action depends on the current enum value
-            parm event : QtWidgets.QGraphicsSceneMouseEvent
-            return: None """
+        when the user clicks the action depends on the current enum value
+        parm event : QtWidgets.QGraphicsSceneMouseEvent
+        return: None"""
         left_drag = bool(event.buttons() & Qt.LeftButton)
 
         if left_drag and self.current_tool in (Tool.DRAW, Tool.CIRCLE):
@@ -183,20 +183,19 @@ class CanvasLabel(QtWidgets.QGraphicsPixmapItem):
             painter.setPen(self.t_pen)
             painter.drawLine(self.first_point, event.pos())
             painter.end()
-            self.setPixmap(preview)            # show preview
+            self.setPixmap(preview)  # show preview
             self.last_point = event.pos()
             event.accept()
             return
         if left_drag and self.current_tool == Tool.ZAPPER:
-            self.flood((int(event.pos().x()), int(
-                    event.pos().y())), paint_bicket=False)
+            self.flood((int(event.pos().x()), int(event.pos().y())), paint_bicket=False)
             self.setPixmap(self.canvas[self.slice_num])
         event.ignore()
 
     def mouseReleaseEvent(self, event: QtWidgets.QGraphicsSceneMouseEvent):
         """Handles the mosue releases event, when the user lets go of the mouse
-            parm event : QtWidgets.QGraphicsSceneMouseEvent
-            return: None "
+        parm event : QtWidgets.QGraphicsSceneMouseEvent
+        return: None "
         """
         drew_something = False
 
@@ -272,11 +271,8 @@ class CanvasLabel(QtWidgets.QGraphicsPixmapItem):
 
         h, w = self.pixel_array.shape[:2]
         transected_values = [
-            self.pixel_array[y, x]
-            for x, y in self._iter_line_pixels(p1_x, p1_y, p2_x, p2_y)
-            if 0 <= x < w and 0 <= y < h
+            self.pixel_array[y, x] for x, y in self._iter_line_pixels(p1_x, p1_y, p2_x, p2_y) if 0 <= x < w and 0 <= y < h
         ]
-
 
         self.t_window = TransectWindow(transected_values)
         self.canvas[self.slice_num] = self.transect_pixmap_copy
@@ -286,11 +282,11 @@ class CanvasLabel(QtWidgets.QGraphicsPixmapItem):
         """Changes the slide 1 up or 1 down and copies the slide
         parm bool : up_or_down"""
         if up_or_down:
-            self.canvas[self.slice_num+1] = self.canvas[self.slice_num].copy()
+            self.canvas[self.slice_num + 1] = self.canvas[self.slice_num].copy()
             self.dicom_slider.setValue(self.dicom_slider.value() + 1)
             self.check_if_drawn(self.slice_num)
         elif not up_or_down and self.slice_num > 1:
-            self.canvas[self.slice_num-1] = self.canvas[self.slice_num].copy()
+            self.canvas[self.slice_num - 1] = self.canvas[self.slice_num].copy()
             self.dicom_slider.setValue(self.dicom_slider.value() - 1)
             self.check_if_drawn(self.slice_num)
         self.ds_is_active = False
@@ -337,14 +333,14 @@ class CanvasLabel(QtWidgets.QGraphicsPixmapItem):
             y += p.y()
             self.mid_point.pop(0)
             i += 1
-        return (int(x / i), int(y / i)) #average
+        return (int(x / i), int(y / i))  # average
 
     # not the things from halo
     def flood(self, mid_p, paint_bicket):
         """
         Simple BFS flood fill on current canvas, has two modes paint bucket which will ignore pixel lock values
         and look for lines with the same colour, "fill" tool function, this will look for pixel values
-        parm: 
+        parm:
         QPoint: mid_p
         bool:paint_bucket
         return: None
@@ -353,7 +349,7 @@ class CanvasLabel(QtWidgets.QGraphicsPixmapItem):
         fill = QPainter(self.canvas[self.slice_num])
         fill.setCompositionMode(QPainter.CompositionMode_Source)
         colour_contrast = self.pen.color()
-        #colour_contrast.setAlpha(self.max_alpha)
+        # colour_contrast.setAlpha(self.max_alpha)
         fill.setBrush(QColor(colour_contrast))
         fill.setPen(Qt.NoPen)
         image = self.canvas[self.slice_num].toImage()
@@ -363,9 +359,7 @@ class CanvasLabel(QtWidgets.QGraphicsPixmapItem):
         queue = deque([(x, y)])
         visited = {(x, y)}
         target_color = image.pixelColor(x, y)
-        direction = [(-1, -1), (0, -1), (1, -1),
-                     (-1,  0),          (1,  0),
-                     (-1,  1), (0,  1), (1,  1)]
+        direction = [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)]
         if paint_bicket:
             while queue:
                 x, y = queue.popleft()
@@ -385,7 +379,11 @@ class CanvasLabel(QtWidgets.QGraphicsPixmapItem):
                 fill.drawRect(x, y, 1, 1)
                 for dx, dy in direction:
                     nx, ny = dx + x, dy + y
-                    if 0 <= nx < image.width() and 0 <= ny < image.height() and (not self.pixel_lock[ny, nx] and (nx, ny) not in visited):
+                    if (
+                        0 <= nx < image.width()
+                        and 0 <= ny < image.height()
+                        and (not self.pixel_lock[ny, nx] and (nx, ny) not in visited)
+                    ):
                         queue.append((nx, ny))
                         visited.add((nx, ny))
         fill.end()
@@ -428,22 +426,20 @@ class CanvasLabel(QtWidgets.QGraphicsPixmapItem):
         Parm :None
         Return :None
         """
-        lock_mask = ~((self.pixel_array >= self.min_range) &
-                      (self.pixel_array <= self.max_range))
+        lock_mask = ~((self.pixel_array >= self.min_range) & (self.pixel_array <= self.max_range))
         self.pixel_lock = lock_mask
 
     def erase_dags(self):
-        """    
+        """
         Algorithm to erase dags
-        1. checks the bool array and returns a list of conected points using 
+        1. checks the bool array and returns a list of conected points using
             def connected_components_grid(self, coords, connectivity=8)
         2. Loops through the array returned and if any are under the length of the erase dags num
             the points get coloured in
         Parm : None
         Return : None
-         """
-        self.set_pixel_layer(
-            self.dicom_data[self.dicom_slider.value()])
+        """
+        self.set_pixel_layer(self.dicom_data[self.dicom_slider.value()])
         self.ds_is_active = True
         erase = QPainter(self.canvas[self.slice_num])
         erase.setCompositionMode(QPainter.CompositionMode_Source)
@@ -453,8 +449,7 @@ class CanvasLabel(QtWidgets.QGraphicsPixmapItem):
         erase.setPen(Qt.NoPen)
         inv = ~self.pixel_lock
         cords = np.argwhere(inv)
-        coords_xy = np.stack([cords[:, 1], cords[:, 0]],
-                             axis=1)  # flips y,x to x,y
+        coords_xy = np.stack([cords[:, 1], cords[:, 0]], axis=1)  # flips y,x to x,y
         connected_points = self.connected_components_grid(coords_xy)
         for i in connected_points:
             if len(i) < self.erase_das_num:
@@ -478,12 +473,11 @@ class CanvasLabel(QtWidgets.QGraphicsPixmapItem):
         if connectivity == 4:
             nbrs = [(1, 0), (-1, 0), (0, 1), (0, -1)]
         elif connectivity == 8:
-            nbrs = [(dx, dy) for dx in (-1, 0, 1)
-                    for dy in (-1, 0, 1) if not (dx == 0 and dy == 0)]
+            nbrs = [(dx, dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if not (dx == 0 and dy == 0)]
         else:
             raise ValueError("connectivity must be 4 or 8")
 
-        S = set(map(tuple, coords))           # O(1) membership/removal
+        S = set(map(tuple, coords))  # O(1) membership/removal
         components = []
 
         while S:
@@ -494,7 +488,7 @@ class CanvasLabel(QtWidgets.QGraphicsPixmapItem):
             while q:
                 x, y = q.popleft()
                 for dx, dy in nbrs:
-                    nb = (x+dx, y+dy)
+                    nb = (x + dx, y + dy)
                     if nb in S:
                         S.remove(nb)
                         q.append(nb)
@@ -503,12 +497,11 @@ class CanvasLabel(QtWidgets.QGraphicsPixmapItem):
             components.append(comp)
         return components
 
-    #ChatGPT 4.0
+    # ChatGPT 4.0
     # --------------- NEW: lock enforcement helpers ---------------
     def _draw_mask_bool(self) -> np.ndarray:
         """Alpha>0 where anything has been drawn on the canvas."""
-        img = self.canvas[self.slice_num].toImage(
-        ).convertToFormat(QImage.Format_ARGB32)
+        img = self.canvas[self.slice_num].toImage().convertToFormat(QImage.Format_ARGB32)
         h, w = img.height(), img.width()
 
         # memoryview (read-only is fine for reading)
@@ -518,8 +511,8 @@ class CanvasLabel(QtWidgets.QGraphicsPixmapItem):
         arr = np.frombuffer(ptr, dtype=np.uint8).reshape(h, img.bytesPerLine())
 
         # Keep only the real pixel bytes (drop padding), then take alpha channel
-        row_bytes = arr[:, : w * 4]   # ARGB32 = 4 bytes per pixel
-        alpha = row_bytes[:, 3::4]    # every 4th byte starting at index 3
+        row_bytes = arr[:, : w * 4]  # ARGB32 = 4 bytes per pixel
+        alpha = row_bytes[:, 3::4]  # every 4th byte starting at index 3
         return alpha > 0
 
     def _allowed_mask_bool(self) -> np.ndarray:
@@ -558,8 +551,7 @@ class CanvasLabel(QtWidgets.QGraphicsPixmapItem):
 
         # Writable memoryview
         mptr = mask_img.bits()
-        marr = np.frombuffer(mptr, dtype=np.uint8).reshape(
-            h, mask_img.bytesPerLine())
+        marr = np.frombuffer(mptr, dtype=np.uint8).reshape(h, mask_img.bytesPerLine())
 
         # Fill only the active width (there may be padding on the right)
         marr[:, :w] = np.where(allow_mask, 255, 0).astype(np.uint8)
@@ -571,17 +563,17 @@ class CanvasLabel(QtWidgets.QGraphicsPixmapItem):
         p.end()
 
         self.setPixmap(self.canvas[self.slice_num])
- # end of AI gen
+
+    # end of AI gen
 
     def save_roi(self):
         """
-            Saves the roi to an rtss and closes the window
-            Parm : None
-            Return : None
-            signal pydicom.Dataset, string : results, self.roi_name
+        Saves the roi to an rtss and closes the window
+        Parm : None
+        Return : None
+        signal pydicom.Dataset, string : results, self.roi_name
         """
-        s = SaveROI(self.dicom_data, self.canvas, self.rtss,
-                    self.has_been_draw_on, self.roi_name)
+        s = SaveROI(self.dicom_data, self.canvas, self.rtss, self.has_been_draw_on, self.roi_name)
         results = s.save_roi()
         self.emitter.rtss_for_saving.emit(results, self.roi_name)
 
@@ -597,7 +589,7 @@ class CanvasLabel(QtWidgets.QGraphicsPixmapItem):
             self.scene().removeItem(self.transect_line)
             self.transect_line = None
 
-# This section contain all of the slots and connections that communicate with methods in other files
+    # This section contain all of the slots and connections that communicate with methods in other files
     def change_layout_bool(self):
         """
         Changes the values of ds_is_active to remind the drawer to reset the pixel lock
@@ -624,7 +616,7 @@ class CanvasLabel(QtWidgets.QGraphicsPixmapItem):
         Parm v : int
         Returns : None
         """
-        i = self.slice_num+1
+        i = self.slice_num + 1
         holder = self.canvas[self.slice_num].copy()
         while v > i:
             self.canvas[i] = self.canvas[self.slice_num].copy()
@@ -643,7 +635,7 @@ class CanvasLabel(QtWidgets.QGraphicsPixmapItem):
         Parm v : int
         Returns : None
         """
-        i = self.slice_num-1
+        i = self.slice_num - 1
         holder = self.canvas[self.slice_num].copy()
         while v < i:
             self.canvas[i] = self.canvas[self.slice_num].copy()
@@ -669,7 +661,7 @@ class CanvasLabel(QtWidgets.QGraphicsPixmapItem):
         Sets the max pixel value for the pixel lock
         Parm v : int
         return : None
-        
+
         """
         self.max_range = v
         self.lock_pixel()
@@ -688,7 +680,7 @@ class CanvasLabel(QtWidgets.QGraphicsPixmapItem):
     def multi_layer_commit(self, upper_bounds, lower_bounds):
         """
         Auto draws on every slide within the slides and pixmap given
-        Parms 
+        Parms
         upper_bounds : int
         lower_bounds : int
         Return : None

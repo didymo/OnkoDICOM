@@ -41,11 +41,12 @@ def find_DICOM_files(file_path):
 
 class TestDVHTab:
     """Class to set up the OnkoDICOM main window for testing the structures tab."""
+
     __test__ = False
 
     def __init__(self):
         # Load test DICOM files
-        desired_path = Path.cwd().joinpath('test', 'testdata')
+        desired_path = Path.cwd().joinpath("test", "testdata")
         selected_files = find_DICOM_files(desired_path)  # list of DICOM test files
         file_path = os.path.dirname(os.path.commonprefix(selected_files))  # file path of DICOM files
         read_data_dict, file_names_dict = ImageLoading.get_datasets(selected_files)
@@ -57,7 +58,7 @@ class TestDVHTab:
 
         # Set additional attributes in patient dict container (otherwise program will crash and test will fail)
         if "rtss" in file_names_dict:
-            dataset_rtss = dcmread(file_names_dict['rtss'])
+            dataset_rtss = dcmread(file_names_dict["rtss"])
             self.rois = ImageLoading.get_roi_info(dataset_rtss)
             dict_raw_contour_data, dict_numpoints = ImageLoading.get_raw_contour_data(dataset_rtss)
             dict_pixluts = ImageLoading.get_pixluts(read_data_dict)
@@ -68,8 +69,8 @@ class TestDVHTab:
             patient_dict_container.set("pixluts", dict_pixluts)
             dict_thickness = ImageLoading.get_thickness_dict(dataset_rtss, read_data_dict)
 
-        if 'rtdose' in file_names_dict:
-            dataset_rtdose = dcmread(file_names_dict['rtdose'])
+        if "rtdose" in file_names_dict:
+            dataset_rtdose = dcmread(file_names_dict["rtdose"])
 
         # Open the main window
         self.main_window = MainWindow()
@@ -89,7 +90,7 @@ def test_object():
 
 def wait_for_widget(layout, timeout=1000):
     start_time = time.time()
-    while time.time() - start_time < timeout/1000:
+    while time.time() - start_time < timeout / 1000:
         if layout and layout.count() > 1:
             return True
         QApplication.processEvents()
@@ -170,8 +171,7 @@ def test_dvh_tab_with_dvh_calculated(qtbot, test_object, init_config):
                 assert False
 
             # then simulate checkbox set to False
-            test_object.main_window.structures_tab.structure_checked(False,
-                                                                     roi)
+            test_object.main_window.structures_tab.structure_checked(False, roi)
             selected_rois = test_object.main_window.dvh_tab.selected_rois
             if roi in selected_rois:
                 assert False

@@ -1,6 +1,8 @@
 """
 DICOMImage outlines an instance of the DICOM image structure that can be found within a series
 """
+
+
 class Image:
     """Holds an instance of an image found within a Series"""
 

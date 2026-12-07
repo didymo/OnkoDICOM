@@ -12,7 +12,7 @@ def get_tree(ds, label=0):
     :return: tree, a list with hierarchical information of the dataset
     """
     tree = []
-    dont_print = ['Pixel Data', 'File Meta Information Version']
+    dont_print = ["Pixel Data", "File Meta Information Version"]
     # For all the elements in the dataset
     for elem in ds:
         curr_row = []
@@ -56,10 +56,10 @@ def get_basic_info(ds):
     PatientSex, PatientBirthDate.
     """
     dict_basic_info = {}
-    dict_basic_info['name'] = str(ds.get("PatientName"))
-    dict_basic_info['id'] = str(ds.get("PatientID"))
-    dict_basic_info['gender'] = str(ds.get("PatientSex"))
-    dict_basic_info['dob'] = str(ds.get("PatientBirthDate"))
+    dict_basic_info["name"] = str(ds.get("PatientName"))
+    dict_basic_info["id"] = str(ds.get("PatientID"))
+    dict_basic_info["gender"] = str(ds.get("PatientSex"))
+    dict_basic_info["dob"] = str(ds.get("PatientBirthDate"))
     return dict_basic_info
 
 
@@ -72,11 +72,11 @@ def dict_instance_uid(dict_ds):
     :return:
     """
     res = {}
-    non_img_type = ['rtdose', 'rtplan', 'rtss', 'rtimage']
+    non_img_type = ["rtdose", "rtplan", "rtss", "rtimage"]
 
     for ds in dict_ds:
         if ds not in non_img_type:
-            if isinstance(ds, str) and ds[0:3] == 'sr-':
+            if isinstance(ds, str) and ds[0:3] == "sr-":
                 continue
             else:
                 index = int(ds)
@@ -91,6 +91,7 @@ class DicomTree(object):
     """
     A class of DICOM tree
     """
+
     def __init__(self, filename):
         """
         DICOM Tree class constructor.
@@ -122,7 +123,7 @@ class DicomTree(object):
         # Create an oredered dictionary
         ordered_dict = collections.OrderedDict()
         # If current data element is a sequence
-        if data_element.VR == 'SQ':
+        if data_element.VR == "SQ":
             # Create an ordered dictionary for the items in the sequence.
             items = collections.OrderedDict()
             # Key: element name, Value: item
@@ -135,10 +136,10 @@ class DicomTree(object):
                 # And store it as key: 'item: index num',
                 # value: dictionary of the item
                 # in the dictionary
-                items['item ' + str(tmp)] = self.dataset_to_dict(dataset_item)
+                items["item " + str(tmp)] = self.dataset_to_dict(dataset_item)
                 tmp += 1
         # If current data element is not pixel data element
-        elif data_element.name != 'Pixel Data':
+        elif data_element.name != "Pixel Data":
             # Key: name, value: value of the element
             temp_list = []
             temp_list.append(data_element.value)

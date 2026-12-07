@@ -41,24 +41,23 @@ class TestSuv2Roi:
     CTAC files, in /test/pt-testdata/. Tests will all fail without
     this data.
     """
+
     __test__ = False
 
     def __init__(self):
         # Load test DICOM files
-        desired_path = Path.cwd().joinpath('test', 'pet-testdata')
+        desired_path = Path.cwd().joinpath("test", "pet-testdata")
 
         # list of DICOM test files
         selected_files = find_dicom_files(desired_path)
         # file path of DICOM files
         file_path = os.path.dirname(os.path.commonprefix(selected_files))
-        read_data_dict, file_names_dict = \
-            ImageLoading.get_datasets(selected_files)
+        read_data_dict, file_names_dict = ImageLoading.get_datasets(selected_files)
 
         # Create patient dict container object
         self.patient_dict_container = PatientDictContainer()
         self.patient_dict_container.clear()
-        self.patient_dict_container.set_initial_values \
-            (file_path, read_data_dict, file_names_dict)
+        self.patient_dict_container.set_initial_values(file_path, read_data_dict, file_names_dict)
 
         # Create variables to be initialised later
         self.dicom_files = None
@@ -125,8 +124,7 @@ def test_calculate_suv_values(test_object):
         pixel_array = ds.pixel_array
 
         # Convert Bq/ml to SUV
-        suv = (pixel_array * rescale_slope + rescale_intercept) \
-            * test_object.suv2roi.weight_over_dose
+        suv = (pixel_array * rescale_slope + rescale_intercept) * test_object.suv2roi.weight_over_dose
 
         # Assert that manually-generated SUV values are the same as
         # code-generated SUV values
@@ -176,10 +174,7 @@ def test_generate_roi_from_suv(test_object):
                         TestStructureTab object.
     """
     # Create fake contour data
-    contours = {
-        "101": [[[[0, 1]]]], "102": [[[[1, 2]]]], "103": [[[[2, 3]]]],
-        "104": [[[[3, 4]]]], "105": [[[[4, 5]]]]
-    }
+    contours = {"101": [[[[0, 1]]]], "102": [[[[1, 2]]]], "103": [[[[2, 3]]]], "104": [[[[3, 4]]]], "105": [[[[4, 5]]]]}
 
     # Calculate SUV ROI for each slice and SUV level from 3 to the
     # max, skip if slice has no contour data

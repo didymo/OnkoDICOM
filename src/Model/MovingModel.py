@@ -5,8 +5,7 @@ import pydicom
 from src.constants import CT_RESCALE_INTERCEPT
 
 from src.Model.CalculateImages import convert_raw_data, get_pixmaps
-from src.Model.GetPatientInfo import get_basic_info, DicomTree, \
-    dict_instance_uid
+from src.Model.GetPatientInfo import get_basic_info, DicomTree, dict_instance_uid
 from src.Model.Isodose import get_dose_pixluts, calculate_rx_dose_in_cgray
 
 from src.Model.PatientDictContainer import PatientDictContainer
@@ -41,7 +40,7 @@ def create_moving_model():
     if dataset[0].Modality == "CT":
         is_ct = True
 
-    if 'WindowWidth' in dataset[0]:
+    if "WindowWidth" in dataset[0]:
         if isinstance(dataset[0].WindowWidth, pydicom.valuerep.DSfloat):
             window = int(dataset[0].WindowWidth)
         elif isinstance(dataset[0].WindowWidth, pydicom.multival.MultiValue):
@@ -49,11 +48,11 @@ def create_moving_model():
     else:
         window = int(400)
 
-    if 'WindowCenter' in dataset[0]:
+    if "WindowCenter" in dataset[0]:
         if isinstance(dataset[0].WindowCenter, pydicom.valuerep.DSfloat):
-            level = int(dataset[0].WindowCenter) - window/2
+            level = int(dataset[0].WindowCenter) - window / 2
         elif isinstance(dataset[0].WindowCenter, pydicom.multival.MultiValue):
-            level = int(dataset[0].WindowCenter[1]) - window/2
+            level = int(dataset[0].WindowCenter[1]) - window / 2
         if is_ct:
             level += CT_RESCALE_INTERCEPT
     else:
@@ -63,25 +62,28 @@ def create_moving_model():
     moving_dict_container.set("level", level)
 
     # Check to see if the imageWindowing.csv file exists
-    if os.path.exists(data_path('imageWindowing.csv')):
+    if os.path.exists(data_path("imageWindowing.csv")):
         # If it exists, read data from file into the self.dict_windowing
         # variable
         dict_windowing = {}
-        with open(data_path('imageWindowing.csv'), "r") \
-                as fileInput:
+        with open(data_path("imageWindowing.csv"), "r") as fileInput:
             next(fileInput)
             dict_windowing["Normal"] = [window, level]
             for row in fileInput:
                 # Format: Organ - Scan - Window - Level
-                items = [item for item in row.split(',')]
+                items = [item for item in row.split(",")]
                 dict_windowing[items[0]] = [int(items[2]), int(items[3])]
     else:
         # If csv does not exist, initialize dictionary with default
         # values
-        dict_windowing = {"Normal": [window, level], "Lung": [1600, -300],
-                          "Bone": [1400, 700], "Brain": [160, 950],
-                          "Soft Tissue": [400, 800],
-                          "Head and Neck": [275, 900]}
+        dict_windowing = {
+            "Normal": [window, level],
+            "Lung": [1600, -300],
+            "Bone": [1400, 700],
+            "Brain": [160, 950],
+            "Soft Tissue": [400, 800],
+            "Head and Neck": [275, 900],
+        }
 
     moving_dict_container.set("dict_windowing_moving", dict_windowing)
 
@@ -98,8 +100,7 @@ def create_moving_model():
     pixmap_aspect["axial"] = pixel_spacing[1] / pixel_spacing[0]
     pixmap_aspect["sagittal"] = pixel_spacing[1] / slice_thickness
     pixmap_aspect["coronal"] = slice_thickness / pixel_spacing[0]
-    pixmaps_axial, pixmaps_coronal, pixmaps_sagittal = \
-        get_pixmaps(pixel_values, window, level, pixmap_aspect)
+    pixmaps_axial, pixmaps_coronal, pixmaps_sagittal = get_pixmaps(pixel_values, window, level, pixmap_aspect)
 
     moving_dict_container.set("pixmaps_axial", pixmaps_axial)
     moving_dict_container.set("pixmaps_coronal", pixmaps_coronal)
@@ -114,23 +115,21 @@ def create_moving_model():
 
     # Set RTSS attributes
     if moving_dict_container.has_modality("rtss"):
-        moving_dict_container.set("file_rtss", filepaths['rtss'])
-        moving_dict_container.set("dataset_rtss", dataset['rtss'])
+        moving_dict_container.set("file_rtss", filepaths["rtss"])
+        moving_dict_container.set("dataset_rtss", dataset["rtss"])
 
-        dicom_tree_rtss = DicomTree(filepaths['rtss'])
+        dicom_tree_rtss = DicomTree(filepaths["rtss"])
         moving_dict_container.set("dict_dicom_tree_rtss", dicom_tree_rtss.dict)
 
-        moving_dict_container.set("list_roi_numbers", ordered_list_rois(
-            moving_dict_container.get("rois")))
+        moving_dict_container.set("list_roi_numbers", ordered_list_rois(moving_dict_container.get("rois")))
         moving_dict_container.set("selected_rois", [])
 
         moving_dict_container.set("dict_polygons", {})
 
     # Set RTDOSE attributes
     if moving_dict_container.has_modality("rtdose"):
-        dicom_tree_rtdose = DicomTree(filepaths['rtdose'])
-        moving_dict_container.set(
-            "dict_dicom_tree_rtdose", dicom_tree_rtdose.dict)
+        dicom_tree_rtdose = DicomTree(filepaths["rtdose"])
+        moving_dict_container.set("dict_dicom_tree_rtdose", dicom_tree_rtdose.dict)
 
         moving_dict_container.set("dose_pixluts", get_dose_pixluts(dataset))
 
@@ -143,21 +142,20 @@ def create_moving_model():
         rx_dose_in_cgray = calculate_rx_dose_in_cgray(dataset["rtplan"])
         moving_dict_container.set("rx_dose_in_cgray", rx_dose_in_cgray)
 
-        dicom_tree_rtplan = DicomTree(filepaths['rtplan'])
-        moving_dict_container.set("dict_dicom_tree_rtplan",
-                                  dicom_tree_rtplan.dict)
+        dicom_tree_rtplan = DicomTree(filepaths["rtplan"])
+        moving_dict_container.set("dict_dicom_tree_rtplan", dicom_tree_rtplan.dict)
 
 
 def read_images_for_fusion(level=0, window=0):
     """
     Performs initial image fusion, this is by converting the old and
-    new images for transformations into SITK object. Images are co-registered 
-    using SITK library. Images and SITK.CompositeTransformation objects are 
+    new images for transformations into SITK object. Images are co-registered
+    using SITK library. Images and SITK.CompositeTransformation objects are
     added to the patient dataset.
-    
+
     Args:
         level(int): midpoint of window
-        window(Any): range of values, should at least contain low bound and 
+        window(Any): range of values, should at least contain low bound and
         high bound
     """
     patient_dict_container = PatientDictContainer()
@@ -191,8 +189,7 @@ def read_images_for_fusion(level=0, window=0):
     moving_dict_container.set("sitk_moving", new_image)
 
     create_fused_model(orig_image, new_image)
-    color_axial, color_sagittal, color_coronal, tfm = \
-        get_fused_window(level, window)
+    color_axial, color_sagittal, color_coronal, tfm = get_fused_window(level, window)
 
     patient_dict_container.set("color_axial", color_axial)
     patient_dict_container.set("color_sagittal", color_sagittal)

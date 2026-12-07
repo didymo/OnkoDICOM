@@ -41,15 +41,11 @@ class ClinicalDataView(QtWidgets.QWidget):
         self.table_cd.verticalHeader().hide()
         self.table_cd.setHorizontalHeaderLabels([" Attribute ", " Value "])
 
-        self.table_cd.horizontalHeaderItem(0).setTextAlignment(
-            QtCore.Qt.AlignLeft)
-        self.table_cd.horizontalHeaderItem(1).setTextAlignment(
-            QtCore.Qt.AlignLeft)
+        self.table_cd.horizontalHeaderItem(0).setTextAlignment(QtCore.Qt.AlignLeft)
+        self.table_cd.horizontalHeaderItem(1).setTextAlignment(QtCore.Qt.AlignLeft)
 
         # Remove ability to edit table
-        self.table_cd.setEditTriggers(
-            QtWidgets.QTreeView.NoEditTriggers |
-            QtWidgets.QTreeView.NoEditTriggers)
+        self.table_cd.setEditTriggers(QtWidgets.QTreeView.NoEditTriggers | QtWidgets.QTreeView.NoEditTriggers)
 
         # Populate table data
         self.populate_table()
@@ -69,7 +65,7 @@ class ClinicalDataView(QtWidgets.QWidget):
         # Attempt to get clinical data dataset
         patient_dict_container = PatientDictContainer()
         try:
-            clinical_data = patient_dict_container.dataset['sr-cd']
+            clinical_data = patient_dict_container.dataset["sr-cd"]
 
             # Get text from clinical data dataset
             text = clinical_data.ContentSequence[0].TextValue
@@ -110,9 +106,8 @@ class ClinicalDataView(QtWidgets.QWidget):
         """
         # Return if there is no RTDOSE in the dataset
         patient_dict_container = PatientDictContainer()
-        if 'rtdose' not in list(patient_dict_container.dataset.keys()):
-            message = "No RTDOSE found. Clinical data is only imported for " \
-                      "datasets that include an RTDOSE."
+        if "rtdose" not in list(patient_dict_container.dataset.keys()):
+            message = "No RTDOSE found. Clinical data is only imported for datasets that include an RTDOSE."
             attrib = QtWidgets.QTableWidgetItem("Warning")
             value = QtWidgets.QTableWidgetItem(message)
             self.table_cd.insertRow(0)
@@ -146,8 +141,7 @@ class ClinicalDataView(QtWidgets.QWidget):
             return
 
         # Get CSV data
-        if file_path == "" or file_path is None \
-                or not os.path.exists(file_path):
+        if file_path == "" or file_path is None or not os.path.exists(file_path):
             # Clear table
             self.clear_table()
 
@@ -235,10 +229,9 @@ class ClinicalDataView(QtWidgets.QWidget):
         file_path = patient_dict_container.path
         file_path = Path(file_path).joinpath("Clinical-Data-SR.dcm")
         ds = patient_dict_container.dataset[0]
-        dicom_sr = DICOMStructuredReport.generate_dicom_sr(file_path, ds, text,
-                                                           "CLINICAL-DATA")
+        dicom_sr = DICOMStructuredReport.generate_dicom_sr(file_path, ds, text, "CLINICAL-DATA")
         dicom_sr.save_as(file_path)
 
         # Update patient dict container
-        patient_dict_container.dataset['sr-cd'] = dicom_sr
-        patient_dict_container.filepaths['sr-cd'] = file_path
+        patient_dict_container.dataset["sr-cd"] = dicom_sr
+        patient_dict_container.filepaths["sr-cd"] = file_path

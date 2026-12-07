@@ -10,9 +10,18 @@ from src.View.StyleSheetReader import StyleSheetReader
 
 
 class RenameROIWindow(QDialog):
-
-    def __init__(self, standard_volume_names, standard_organ_names, rtss, roi_id, roi_name, rename_signal,
-                 suggested_text="", *args, **kwargs):
+    def __init__(
+        self,
+        standard_volume_names,
+        standard_organ_names,
+        rtss,
+        roi_id,
+        roi_name,
+        rename_signal,
+        suggested_text="",
+        *args,
+        **kwargs,
+    ):
         super(RenameROIWindow, self).__init__(*args, **kwargs)
 
         self.setStyleSheet(StyleSheetReader().get_stylesheet())
@@ -29,7 +38,9 @@ class RenameROIWindow(QDialog):
         self.setMinimumSize(300, 90)
 
         self.icon = QtGui.QIcon()
-        self.icon.addPixmap(QtGui.QPixmap(resource_path("res/images/icon.ico")), QtGui.QIcon.Normal, QtGui.QIcon.Off)  # adding icon
+        self.icon.addPixmap(
+            QtGui.QPixmap(resource_path("res/images/icon.ico")), QtGui.QIcon.Normal, QtGui.QIcon.Off
+        )  # adding icon
         self.setWindowIcon(self.icon)
 
         self.explanation_text = QLabel("Enter a new name:")
@@ -74,7 +85,6 @@ class RenameROIWindow(QDialog):
         self.layout.addWidget(self.list_label)
         self.layout.addWidget(self.list_of_ROIs)
         self.setLayout(self.layout)
-
 
     def on_text_edited(self, text):
         self.rename_button.setDefault(True)
@@ -126,7 +136,7 @@ class RenameROIProgressWindow(QtWidgets.QDialog):
     thread where the new RTSTRUCT is modified.
     """
 
-    signal_roi_renamed = QtCore.Signal(pydicom.Dataset)   # Emits the new dataset
+    signal_roi_renamed = QtCore.Signal(pydicom.Dataset)  # Emits the new dataset
 
     def __init__(self, *args, **kwargs):
         super(RenameROIProgressWindow, self).__init__(*args, **kwargs)

@@ -29,10 +29,7 @@ def select_segmentation_device(environ=None) -> tuple[str, bool]:
     override = environ.get(DEVICE_ENV_VAR, "").strip().lower()
     if override:
         if not _VALID_DEVICE.match(override):
-            raise ValueError(
-                f"{DEVICE_ENV_VAR}={override!r} is not a valid device. "
-                "Use cpu, mps, gpu or gpu:N."
-            )
+            raise ValueError(f"{DEVICE_ENV_VAR}={override!r} is not a valid device. Use cpu, mps, gpu or gpu:N.")
         return override, True
 
     import torch  # deferred: torch is heavy and only needed when segmenting

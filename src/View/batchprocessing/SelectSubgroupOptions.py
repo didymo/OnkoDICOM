@@ -19,9 +19,7 @@ class SelectSubgroupOptions(QtWidgets.QWidget):
         self.main_layout = QtWidgets.QVBoxLayout()
 
         # Info messages
-        self.message = QtWidgets.QLabel(
-            "No Clinical-data-SR files located in current selected directory"
-            )
+        self.message = QtWidgets.QLabel("No Clinical-data-SR files located in current selected directory")
 
         # Filter options table
         self.filter_table = QtWidgets.QTableWidget(0, 0)
@@ -48,9 +46,7 @@ class SelectSubgroupOptions(QtWidgets.QWidget):
         """
         Utility method to display an empty table and appropriate message
         """
-        self.message.setText(
-            "No Clinical-data-SR files located in current selected directory"
-            )
+        self.message.setText("No Clinical-data-SR files located in current selected directory")
         self.filter_table.setRowCount(0)
         self.filter_table.setColumnCount(0)
         self.filter_table.setHorizontalHeaderLabels([])
@@ -72,8 +68,8 @@ class SelectSubgroupOptions(QtWidgets.QWidget):
         self.filter_table.setColumnCount(0)
 
         # removes the Patient Identifier (assumed to be first column
-        # in the dataset) 
-        # As the column name may be changing we cannot hard code the 
+        # in the dataset)
+        # As the column name may be changing we cannot hard code the
         # column name
         # not a necessary filter option as specified in requirements
         options_data_dict.pop(list(options_data_dict)[0])
@@ -122,8 +118,7 @@ class SelectSubgroupOptions(QtWidgets.QWidget):
         header = self.filter_table.horizontalHeaderItem(column).text()
         text_filter = item.text()
 
-        logging.debug(f"Cell selected: ({row}, {column}). " \
-        "Column header: '{header}'. String-value: '{text_filter}'")
+        logging.debug(f"Cell selected: ({row}, {column}). Column header: '{{header}}'. String-value: '{{text_filter}}'")
 
         if header in self._selected_filters.keys():
             current_filters = self._selected_filters[header]

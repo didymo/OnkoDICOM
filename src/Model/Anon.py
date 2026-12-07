@@ -11,8 +11,7 @@ import pandas as pd
 import pydicom
 import re
 
-from src.Model.Pseudonymisation import filename_for_dataset, \
-    pseudonymise_dataset
+from src.Model.Pseudonymisation import filename_for_dataset, pseudonymise_dataset
 from src.Model.Pseudonymisation.strategy import pseudonymise_LO
 
 FEATURE_TOGGLE_PSEUDONYMISE = True
@@ -72,12 +71,8 @@ def _create_reidentification_item(dicom_object_as_dataset):
     ``string, string``
         PatientName + PatientID, anonymised_patient_name
     """
-    patient_name = _trim_bracketing_single_quotes(
-        dicom_object_as_dataset["PatientName"].repval
-    )
-    patient_id = _trim_bracketing_single_quotes(
-        dicom_object_as_dataset["PatientID"].repval
-    )
+    patient_name = _trim_bracketing_single_quotes(dicom_object_as_dataset["PatientName"].repval)
+    patient_id = _trim_bracketing_single_quotes(dicom_object_as_dataset["PatientID"].repval)
     concatenated_identifier = f"{patient_name} + {patient_id}"
     hash_patient_name = _gen_md5_and_sha1_hash(patient_name)
     return concatenated_identifier, hash_patient_name
@@ -112,9 +107,7 @@ def _hash_identifiers_in_place(ds_rtss):
     for identifying_key in identifying_keys:
         try:
             if identifying_key in ds_rtss:
-                identifier = _trim_bracketing_single_quotes(
-                    ds_rtss[identifying_key].repval
-                )
+                identifier = _trim_bracketing_single_quotes(ds_rtss[identifying_key].repval)
                 hashed_identifier = _gen_md5_and_sha1_hash(identifier)
                 ds_rtss[identifying_key].value = hashed_identifier
             else:
@@ -126,13 +119,11 @@ def _hash_identifiers_in_place(ds_rtss):
                     logging_level,
                     "%s not found in DICOM SOP Instance: %s",
                     identifying_key,
-                    _trim_bracketing_single_quotes(
-                        ds_rtss["SOPInstanceUID"].repval),
+                    _trim_bracketing_single_quotes(ds_rtss["SOPInstanceUID"].repval),
                 )
         except TypeError as e:
             print(identifying_key, " resulted in ", e)
-            logging.error("%s identifying key resulted in %s", identifying_key,
-                          e)
+            logging.error("%s identifying key resulted in %s", identifying_key, e)
             pass
 
 
@@ -162,21 +153,14 @@ def _check_identity_mapping_file_exists(file_name):
     if file_name == "patientHash.csv":
         data_folder_path = "/data/csv/"
         cwd = os.getcwd()  # getting the current working directory
-        file_path = (
-                cwd + data_folder_path + file_name
-        )  # concatenating the current working directory with the csv filename
-        print("Full path :  ===========",
-              file_path)  # print the full csv file path
-        print(
-            "file exist: ", os.path.isfile(file_path)
-        )  # check if the file exist in the folder
+        file_path = cwd + data_folder_path + file_name  # concatenating the current working directory with the csv filename
+        print("Full path :  ===========", file_path)  # print the full csv file path
+        print("file exist: ", os.path.isfile(file_path))  # check if the file exist in the folder
         if os.path.isfile(file_path):  # if file exist return True
             print("returning true-----------------------")
             return True, file_path
         else:
-            print(
-                "returning false----------------------"
-            )  # if file not exist return false
+            print("returning false----------------------")  # if file not exist return false
             return False, file_path
 
 
@@ -207,8 +191,7 @@ def _create_reidentification_spreadsheet(p_name, sha1_p_name, csv_filename):
     """
     # print("Csv file name is : ",csv_filename)
     # chcek if the patientHash.csv exist
-    csv_exist, csv_file_path = _check_identity_mapping_file_exists(
-        csv_filename)
+    csv_exist, csv_file_path = _check_identity_mapping_file_exists(csv_filename)
 
     csv_header = []
     csv_header.append("Pname and ID")
@@ -229,8 +212,7 @@ def _create_reidentification_spreadsheet(p_name, sha1_p_name, csv_filename):
         print("The CSV dataframe is:::", df_identifier_csv)
         print("---")
         print(csv_file_path)
-        df_identifier_csv.to_csv(csv_file_path,
-                                 index=False)  # creating the CVS
+        df_identifier_csv.to_csv(csv_file_path, index=False)  # creating the CVS
 
         with open(csv_file_path, "a") as csvFile:  # inserting the hash values
             writer = csv.writer(csvFile)
@@ -281,31 +263,17 @@ def _get_modality_ins_num(ds):
 
 
 # ==========Writing the hashed identifiers to DICOM FILE=======================
-def _write_hash_dcm(
-        ds_rtss, dicom_folder_path, Dicom_filename, sha1_P_name,
-        new_patient_folder_name
-):
+def _write_hash_dcm(ds_rtss, dicom_folder_path, Dicom_filename, sha1_P_name, new_patient_folder_name):
     modality, i_num = _get_modality_ins_num(ds_rtss)
 
-    second_last_dir = os.path.dirname(
-        dicom_folder_path
-    )  # getting path till the second last Folder
+    second_last_dir = os.path.dirname(dicom_folder_path)  # getting path till the second last Folder
 
     # writing the New hashed dicom file with new name
     # "Modality_Instance-Number_Hashed.dcm"
     if modality == "RTSTRUCT":
         # # Adding Prefix "Hashed " for each anonymized Dicom file and
         # concat the file and folder
-        full_path_new_file = (
-                second_last_dir
-                + "/"
-                + new_patient_folder_name
-                + "/"
-                + modality
-                + "_"
-                + "Hashed"
-                + ".dcm"
-        )
+        full_path_new_file = second_last_dir + "/" + new_patient_folder_name + "/" + modality + "_" + "Hashed" + ".dcm"
         print("File name prefix with (Hashed) ", full_path_new_file)
 
         ds_rtss.save_as(full_path_new_file)
@@ -313,16 +281,7 @@ def _write_hash_dcm(
     elif modality == "RTPLAN":
         # # Adding Prefix "Hashed " for each anonymized Dicom file and
         # concat the file and folder
-        full_path_new_file = (
-                second_last_dir
-                + "/"
-                + new_patient_folder_name
-                + "/"
-                + modality
-                + "_"
-                + "Hashed"
-                + ".dcm"
-        )
+        full_path_new_file = second_last_dir + "/" + new_patient_folder_name + "/" + modality + "_" + "Hashed" + ".dcm"
         print("File name prefix with (Hashed) ", full_path_new_file)
 
         ds_rtss.save_as(full_path_new_file)
@@ -331,16 +290,7 @@ def _write_hash_dcm(
         # # Adding Prefix "Hashed " for each anonymized Dicom file and
         # concat the file and folder
         full_path_new_file = (
-                second_last_dir
-                + "/"
-                + new_patient_folder_name
-                + "/"
-                + modality
-                + "_"
-                + str(i_num)
-                + "_"
-                + "Hashed"
-                + ".dcm"
+            second_last_dir + "/" + new_patient_folder_name + "/" + modality + "_" + str(i_num) + "_" + "Hashed" + ".dcm"
         )
         print("File name prefix with (Hashed) ", full_path_new_file)
 
@@ -400,8 +350,7 @@ def _check_file_hashed(file_name, new_dict_dataset, key, matching_text):
         return False, ""
 
 
-def _create_anonymised_patient_folder(new_patient_folder_name,
-                                      dicom_folder_path):
+def _create_anonymised_patient_folder(new_patient_folder_name, dicom_folder_path):
     """Create the folder in which the anonymised patient's data will be placed
 
     Parameters
@@ -416,21 +365,15 @@ def _create_anonymised_patient_folder(new_patient_folder_name,
     # getting the current working directory
     # Dicom_file_dir = os.getcwd()
     # Dicom_folder_path = self.path
-    second_last_dir = os.path.dirname(
-        dicom_folder_path
-    )  # getting path till the second last Folder
+    second_last_dir = os.path.dirname(dicom_folder_path)  # getting path till the second last Folder
     # Concatinating the full path of the folder to store hashed files
-    full_path_patient_folder_new = \
-        second_last_dir + "/" + new_patient_folder_name
+    full_path_patient_folder_new = second_last_dir + "/" + new_patient_folder_name
     print("Full path patient new folder======", full_path_patient_folder_new)
 
     # creating the new folder
-    os.makedirs(
-        full_path_patient_folder_new
-    )  # creating the new folder for New hashed files
+    os.makedirs(full_path_patient_folder_new)  # creating the new folder for New hashed files
 
-    print("==================NEW FOLDER CREATED=========",
-          full_path_patient_folder_new)
+    print("==================NEW FOLDER CREATED=========", full_path_patient_folder_new)
     print("\n\n")
     # src_files = os.listdir(source_path)
 
@@ -438,9 +381,7 @@ def _create_anonymised_patient_folder(new_patient_folder_name,
 # ========================CHECK if hashed FOLDER exist=========================
 
 
-def _build_anonymisation_folder_name(
-        dicom_object_as_dataset, patient_folder_path, file_previously_hashed
-):
+def _build_anonymisation_folder_name(dicom_object_as_dataset, patient_folder_path, file_previously_hashed):
     """Provide partially or fully qualified path to where the anonymisation
     data should go
 
@@ -464,18 +405,14 @@ def _build_anonymisation_folder_name(
         A Path-like object that specifies where the anonymised data is to
         be written
     """
-    patient_name = _trim_bracketing_single_quotes(
-        dicom_object_as_dataset["PatientName"].repval
-    )
+    patient_name = _trim_bracketing_single_quotes(dicom_object_as_dataset["PatientName"].repval)
     if file_previously_hashed:
         hashed_patient_name = patient_name  # it's already been hashed
     else:
         hashed_patient_name = _gen_md5_and_sha1_hash(patient_name)
 
     grandparent_folder = os.path.dirname(patient_folder_path)
-    anonymisation_folder = pathlib.Path().joinpath(
-        grandparent_folder, hashed_patient_name
-    )
+    anonymisation_folder = pathlib.Path().joinpath(grandparent_folder, hashed_patient_name)
 
     return anonymisation_folder
 
@@ -536,39 +473,27 @@ def _anonymise_dicom_data(path, new_dict_dataset, all_filepaths):
         )
 
     full_patient_path_new_folder = _build_anonymisation_folder_name(
-        first_dicom_object, Dicom_folder_path,
-        current_datasets_previously_anonymised
+        first_dicom_object, Dicom_folder_path, current_datasets_previously_anonymised
     )
     exist_folder = os.path.exists(full_patient_path_new_folder)
     new_patient_folder_name = os.path.basename(full_patient_path_new_folder)
 
     if exist_folder == 0:
         print("The folder for this patient's anonymised data does not exist")
-        print(
-            "Creating the new anonymised patient folder {} under {}".format(
-                new_patient_folder_name, Dicom_folder_path
-            )
-        )
-        _create_anonymised_patient_folder(
-            new_patient_folder_name, Dicom_folder_path
-        )  # calling create_folder function
+        print("Creating the new anonymised patient folder {} under {}".format(new_patient_folder_name, Dicom_folder_path))
+        _create_anonymised_patient_folder(new_patient_folder_name, Dicom_folder_path)  # calling create_folder function
         patient_had_previous_anonymisation = False
     else:
         patient_had_previous_anonymisation = True
 
     if not current_datasets_previously_anonymised:
-        print(
-            "Data currently loaded for this patient has not been anonymised: "
-            "{}".format(patient_name_in_dataset)
-        )
+        print("Data currently loaded for this patient has not been anonymised: {}".format(patient_name_in_dataset))
         first_dicom_object = next(iter(new_dict_dataset.values()))
 
-        p_name_id, sha1_p_name = _create_reidentification_item(
-            first_dicom_object)
+        p_name_id, sha1_p_name = _create_reidentification_item(first_dicom_object)
         print("First dataset for patient")
         _print_patient_identifiers(first_dicom_object)
-        print("Patient name + ID=  {} and hashed name: {}".format(p_name_id,
-                                                                  sha1_p_name))
+        print("Patient name + ID=  {} and hashed name: {}".format(p_name_id, sha1_p_name))
         if not patient_had_previous_anonymisation:
             # only one entry per patient in the CSV file
             # TODO: put the logic for unique entries down in the function
@@ -579,8 +504,7 @@ def _anonymise_dicom_data(path, new_dict_dataset, all_filepaths):
             csv_filename = "patientHash.csv"
             # store the the original vs. hashed values
             # appends if the re-identification spreadsheet is already present
-            _create_reidentification_spreadsheet(p_name_id, sha1_p_name,
-                                                 csv_filename)
+            _create_reidentification_spreadsheet(p_name_id, sha1_p_name, csv_filename)
             print("Updating patient re-identification spreadsheet")
 
     count = 0
@@ -597,8 +521,7 @@ def _anonymise_dicom_data(path, new_dict_dataset, all_filepaths):
         path_is_directory = _is_directory(full_dicom_filepath)
 
         if path_is_directory:
-            print(
-                "\n\n\n======File {} is a Folder=====".format(dicom_filename))
+            print("\n\n\n======File {} is a Folder=====".format(dicom_filename))
             print("\n\n\n")
             continue
 
@@ -716,9 +639,7 @@ def anonymize(path, datasets, file_paths, rawdvh):
 
     original_p_id = first_dicom_object.PatientID
 
-    patient_name_in_dataset = _trim_bracketing_single_quotes(
-        first_dicom_object["PatientName"].repval
-    )
+    patient_name_in_dataset = _trim_bracketing_single_quotes(first_dicom_object["PatientName"].repval)
 
     # get the p_name_id ("Patient Name  + PatientID") before any anonymisation
     # but there's no point in using it if the current data is already
@@ -731,8 +652,7 @@ def anonymize(path, datasets, file_paths, rawdvh):
     if not FEATURE_TOGGLE_PSEUDONYMISE:
         if not file_previously_anonymised:
             hashed_patient_id = _gen_md5_and_sha1_hash(original_p_id)
-            hashed_patient_name = _gen_md5_and_sha1_hash(
-                patient_name_in_dataset)
+            hashed_patient_name = _gen_md5_and_sha1_hash(patient_name_in_dataset)
         else:
             hashed_patient_id = original_p_id
             hashed_patient_name = patient_name_in_dataset
@@ -740,15 +660,11 @@ def anonymize(path, datasets, file_paths, rawdvh):
         # this build up of the anonymisation folder is not needed yet
         # because _anon_call returns it, but I'd like to separate
         # the "anonymise the DICOM data" from "where does everything go"
-        anonymised_patient_full_path = _build_anonymisation_folder_name(
-            first_dicom_object, path, file_previously_anonymised
-        )
+        anonymised_patient_full_path = _build_anonymisation_folder_name(first_dicom_object, path, file_previously_anonymised)
         # _anon_call currently modifies the datasets in hand as part of
         # anonymisation if the data does not appear to have already been
         # anonymised
-        anonymised_patient_full_path = _anonymise_dicom_data(
-            path, new_dict_dataset, all_filepaths
-        )
+        anonymised_patient_full_path = _anonymise_dicom_data(path, new_dict_dataset, all_filepaths)
     else:
         # not bothering to check if the data itself was already pseudonymised.
         # if it was, just  apply (another round of) pseudonymisation.
@@ -760,9 +676,7 @@ def anonymize(path, datasets, file_paths, rawdvh):
         # much just a sha3 based hash. This will then be consistent with the
         # naming of the CSV files, which are based on the
         # hashed/pseudonymised patient id...
-        anonymised_patient_full_path = pathlib.Path(path).parent.joinpath(
-            hashed_patient_id
-        )
+        anonymised_patient_full_path = pathlib.Path(path).parent.joinpath(hashed_patient_id)
 
         os.makedirs(anonymised_patient_full_path, exist_ok=True)
         # workaround for pseudonymisation failing when faced with SQ that
@@ -775,12 +689,10 @@ def anonymize(path, datasets, file_paths, rawdvh):
             # Leave series description alone for SRs, as OnkoDICOM checks
             # this tag when determining what is stored in the SR
             if dicom_object_as_dataset.SOPClassUID.name == "Comprehensive SR Storage":
-                leave_unchanged = ["PatientSex", "PatientWeight",
-                                   "PatientSize", "SeriesDescription"]
+                leave_unchanged = ["PatientSex", "PatientWeight", "PatientSize", "SeriesDescription"]
             else:
                 # Leave PatientWeight and PatientSize unmodified per @AAM
-                leave_unchanged = ["PatientSex", "PatientWeight",
-                                   "PatientSize"]
+                leave_unchanged = ["PatientSex", "PatientWeight", "PatientSize"]
 
             ds_pseudo = pseudonymise_dataset(
                 dicom_object_as_dataset,
@@ -800,30 +712,20 @@ def anonymize(path, datasets, file_paths, rawdvh):
             # Manually specify new name for comprehensive SR files, as
             # filename_for_dataset has no prefix for them.
             if ds_pseudo.SOPClassUID.name == "Comprehensive SR Storage":
-                ds_pseudo_full_path = \
-                    anonymised_patient_full_path.joinpath(
-                        ("SR." + ds_pseudo.SOPInstanceUID + ".dcm"))
+                ds_pseudo_full_path = anonymised_patient_full_path.joinpath(("SR." + ds_pseudo.SOPInstanceUID + ".dcm"))
             else:
-                ds_pseudo_full_path = filename_for_dataset(
-                    ds_pseudo, anonymised_patient_full_path)
+                ds_pseudo_full_path = filename_for_dataset(ds_pseudo, anonymised_patient_full_path)
             ds_pseudo.save_as(ds_pseudo_full_path)
 
-    print("\n\nThe New patient folder path is : ",
-          anonymised_patient_full_path)
+    print("\n\nThe New patient folder path is : ", anonymised_patient_full_path)
 
-    anonymisation_csv_full_path = pathlib.Path().joinpath(
-        anonymised_patient_full_path, "CSV"
-    )
+    anonymisation_csv_full_path = pathlib.Path().joinpath(anonymised_patient_full_path, "CSV")
     if not os.path.exists(anonymisation_csv_full_path):
         os.makedirs(anonymisation_csv_full_path)
 
-    _export_anonymised_dvh_data(
-        original_p_id, path, hashed_patient_id, anonymisation_csv_full_path
-    )
+    _export_anonymised_dvh_data(original_p_id, path, hashed_patient_id, anonymisation_csv_full_path)
 
-    _export_anonymised_clinical_data(
-        original_p_id, path, hashed_patient_id, anonymisation_csv_full_path
-    )
+    _export_anonymised_clinical_data(original_p_id, path, hashed_patient_id, anonymisation_csv_full_path)
 
     _export_anonymised_pyradiomics_data(
         original_p_id,
@@ -838,11 +740,11 @@ def anonymize(path, datasets, file_paths, rawdvh):
         csv_filename = "patientHash.csv"
         # store the the original vs. hashed values
         # appends if the re-identification spreadsheet is already present
-        _create_reidentification_spreadsheet(p_name_id, hashed_patient_id,
-                                             csv_filename)
+        _create_reidentification_spreadsheet(p_name_id, hashed_patient_id, csv_filename)
         print("Updating patient re-identification spreadsheet")
 
     return str(anonymised_patient_full_path)
+
 
 def anon_file_name(hashed_patient_id):
     """
@@ -858,20 +760,21 @@ def anon_file_name(hashed_patient_id):
     """
     file_name = hashed_patient_id
     # Avoid forbidden characters in directory names
-    file_name = re.sub('["<", ">" , ":", """, "/", "\" , "|", "?" , "*", "&", "~", "$", ";"]', "_", file_name)
+    file_name = re.sub('["<", ">" , ":", """, "/", "" , "|", "?" , "*", "&", "~", "$", ";"]', "_", file_name)
     file_name = file_name.replace("\\", "_")
     # Avoid hidden directory
-    if file_name[0] == '.':
+    if file_name[0] == ".":
         file_name_asList = list(file_name)
         file_name_asList[0] = "_"
-        file_name = ''.join(file_name_asList)
+        file_name = "".join(file_name_asList)
     return file_name
 
+
 def _export_anonymised_clinical_data(
-        current_patient_id,
-        current_patient_top_directory,
-        anonymised_patient_id,
-        destination_csv_directory,
+    current_patient_id,
+    current_patient_top_directory,
+    anonymised_patient_id,
+    destination_csv_directory,
 ):
     """Reads in the previously stored spreadsheet/ CSV file, replaces the
     patient ID in the contents of the CSV, and writes it out with a filename
@@ -904,11 +807,11 @@ def _export_anonymised_clinical_data(
 
 
 def _export_anonymised_pyradiomics_data(
-        current_patient_id,
-        current_patient_top_directory,
-        anonymised_patient_id,
-        destination_csv_directory,
-        export_nrrd_files=False,
+    current_patient_id,
+    current_patient_top_directory,
+    anonymised_patient_id,
+    destination_csv_directory,
+    export_nrrd_files=False,
 ):
     """Reads in the previously stored spreadsheet/ CSV file, replaces the
     patient ID in the contents of the CSV, and writes it out with a filename
@@ -931,9 +834,7 @@ def _export_anonymised_pyradiomics_data(
         Clinical Data
     """
     directory_path_replacement = dict()
-    directory_path_replacement["Directory Path"] = pathlib.Path(
-        destination_csv_directory
-    ).parent
+    directory_path_replacement["Directory Path"] = pathlib.Path(destination_csv_directory).parent
     _export_anonymised_spreadsheet_data(
         current_patient_id,
         current_patient_top_directory,
@@ -960,10 +861,10 @@ def _export_anonymised_pyradiomics_data(
 
 
 def _export_anonymised_nrrd_files(
-        current_patient_top_directory,
-        destination_csv_directory,
-        current_patient_id,
-        anonymised_patient_id,
+    current_patient_top_directory,
+    destination_csv_directory,
+    current_patient_id,
+    anonymised_patient_id,
 ):
     """Copies across the nrrd files, changing the name of the top level
     identifying nrrd file
@@ -982,22 +883,14 @@ def _export_anonymised_nrrd_files(
         the anonymised patient id will be used to replace file name fragments
     """
     # print("in _export_anonymised_nrrd_files")
-    current_nrrd_path = pathlib.Path().joinpath(current_patient_top_directory,
-                                                "nrrd")
+    current_nrrd_path = pathlib.Path().joinpath(current_patient_top_directory, "nrrd")
     print("Source: ", str(current_nrrd_path))
     if not os.path.exists(current_nrrd_path):
-        logging.warning(
-            "%s not present, there are no raw nrrd files to copy",
-            current_nrrd_path
-        )
+        logging.warning("%s not present, there are no raw nrrd files to copy", current_nrrd_path)
         return
     # CSV and nrrd share the same parent directory
-    destination_nrrd_parent_path = (
-        pathlib.Path().joinpath(destination_csv_directory).parent
-    )
-    destination_nrrd_path = pathlib.Path().joinpath(
-        destination_nrrd_parent_path, "nrrd"
-    )
+    destination_nrrd_parent_path = pathlib.Path().joinpath(destination_csv_directory).parent
+    destination_nrrd_path = pathlib.Path().joinpath(destination_nrrd_parent_path, "nrrd")
     print("Destination:", str(destination_nrrd_path))
     if os.path.exists(destination_nrrd_path):
         logging.warning(
@@ -1013,24 +906,20 @@ def _export_anonymised_nrrd_files(
     identifying_nrrd_filename = current_patient_id + ".nrrd"
     anonymised_nrrd_filename = anonymised_patient_id + ".nrrd"
     if current_patient_id != anonymised_patient_id:
-        identifying_nrrd_full_path = pathlib.Path().joinpath(
-            destination_nrrd_path, identifying_nrrd_filename
-        )
-        anonymised_nrrd_full_path = pathlib.Path().joinpath(
-            destination_nrrd_path, anonymised_nrrd_filename
-        )
+        identifying_nrrd_full_path = pathlib.Path().joinpath(destination_nrrd_path, identifying_nrrd_filename)
+        anonymised_nrrd_full_path = pathlib.Path().joinpath(destination_nrrd_path, anonymised_nrrd_filename)
 
         shutil.move(identifying_nrrd_full_path, anonymised_nrrd_full_path)
 
 
 def _export_anonymised_spreadsheet_data(
-        current_patient_id,
-        current_patient_top_directory,
-        anonymised_patient_id,
-        destination_csv_directory,
-        spreadsheet_type_name,
-        patient_id_column_name,
-        additional_column_updates=None,
+    current_patient_id,
+    current_patient_top_directory,
+    anonymised_patient_id,
+    destination_csv_directory,
+    spreadsheet_type_name,
+    patient_id_column_name,
+    additional_column_updates=None,
 ):
     """Reads in the previously stored spreadsheet/ CSV file, replaces the
     patient ID in the contents of the CSV, and writes it out with a filename
@@ -1065,34 +954,22 @@ def _export_anonymised_spreadsheet_data(
         of identifying information. e.g. {"Directory
         Path":"/home/sweet/home",}
     """
-    logging.debug("starting %s spreadsheet anonymisation",
-                  spreadsheet_type_name)
+    logging.debug("starting %s spreadsheet anonymisation", spreadsheet_type_name)
 
-    spreadsheet_data_original_file_name = (
-            spreadsheet_type_name + "_" + current_patient_id + ".csv"
-    )
-    logging.debug(
-        "spreadsheet file name to check: %s",
+    spreadsheet_data_original_file_name = spreadsheet_type_name + "_" + current_patient_id + ".csv"
+    logging.debug("spreadsheet file name to check: %s", spreadsheet_data_original_file_name)
+
+    spreadsheet_data_original_directory = pathlib.Path().joinpath(current_patient_top_directory, "CSV")
+
+    original_spreadsheet_data_full_file_path = spreadsheet_data_original_directory.joinpath(
         spreadsheet_data_original_file_name
-    )
-
-    spreadsheet_data_original_directory = pathlib.Path().joinpath(
-        current_patient_top_directory, "CSV"
-    )
-
-    original_spreadsheet_data_full_file_path = (
-        spreadsheet_data_original_directory.joinpath(
-            spreadsheet_data_original_file_name
-        )
     )
     print(
         "The full path of the spreadsheet file to check:",
         original_spreadsheet_data_full_file_path,
     )
 
-    anonymised_spreadsheet_data_file_name = (
-            spreadsheet_type_name + "_" + anonymised_patient_id + ".csv"
-    )
+    anonymised_spreadsheet_data_file_name = spreadsheet_type_name + "_" + anonymised_patient_id + ".csv"
     anonymised_spreadsheet_full_file_path = pathlib.Path().joinpath(
         destination_csv_directory, anonymised_spreadsheet_data_file_name
     )
@@ -1106,15 +983,13 @@ def _export_anonymised_spreadsheet_data(
     if os.path.exists(original_spreadsheet_data_full_file_path):
         print("Updating the spreadsheet with the anonymised PatientID")
 
-        spreadsheet_dataframe = pd.read_csv(
-            original_spreadsheet_data_full_file_path)
+        spreadsheet_dataframe = pd.read_csv(original_spreadsheet_data_full_file_path)
         print("The  Dataframe is :::\n\n", spreadsheet_dataframe)
 
         column_name_list = list(spreadsheet_dataframe.columns)
         index_of_patient_id_column = 0
         try:
-            index_of_patient_id_column = column_name_list.index(
-                patient_id_column_name)
+            index_of_patient_id_column = column_name_list.index(patient_id_column_name)
 
         except ValueError:
             logging.error(
@@ -1133,9 +1008,7 @@ def _export_anonymised_spreadsheet_data(
             # ClinicalData_DF[]
             # print(spreadsheet_dataframe.iloc[i, index_of_patient_id_column])
             # print("Changing the value in dataframe")
-            spreadsheet_dataframe.iloc[
-                i, index_of_patient_id_column
-            ] = anonymised_patient_id
+            spreadsheet_dataframe.iloc[i, index_of_patient_id_column] = anonymised_patient_id
 
         if additional_column_updates is not None:
             for column_name, update_value in additional_column_updates.items():
@@ -1143,8 +1016,7 @@ def _export_anonymised_spreadsheet_data(
                     index_of_column = column_name_list.index(column_name)
                     rows = spreadsheet_dataframe[column_name].count()
                     for i in range(0, rows):
-                        spreadsheet_dataframe.iloc[
-                            i, index_of_column] = update_value
+                        spreadsheet_dataframe.iloc[i, index_of_column] = update_value
                 except ValueError:
                     logging.error(
                         "%s column not found in %s",
@@ -1154,10 +1026,8 @@ def _export_anonymised_spreadsheet_data(
 
         print("The Dataframe after change is :::\n\n", spreadsheet_dataframe)
         # write out the updated information
-        spreadsheet_dataframe.to_csv(anonymised_spreadsheet_full_file_path,
-                                     index=False)
-        logging.debug("%s spreadsheet anonymisation succeeded",
-                      spreadsheet_type_name)
+        spreadsheet_dataframe.to_csv(anonymised_spreadsheet_full_file_path, index=False)
+        logging.debug("%s spreadsheet anonymisation succeeded", spreadsheet_type_name)
 
     else:
         print(
@@ -1167,15 +1037,14 @@ def _export_anonymised_spreadsheet_data(
         )
         print("No ", spreadsheet_type_name, " file to anonymise")
 
-    logging.debug("%s spreadsheet anonymisation finished",
-                  spreadsheet_type_name)
+    logging.debug("%s spreadsheet anonymisation finished", spreadsheet_type_name)
 
 
 def _export_anonymised_dvh_data(
-        current_patient_id,
-        current_patient_top_directory,
-        anonymised_patient_id,
-        destination_csv_directory,
+    current_patient_id,
+    current_patient_top_directory,
+    anonymised_patient_id,
+    destination_csv_directory,
 ):
     """Reads in the previously stored spreadsheet/ CSV file, replaces the
     patient ID in the contents of the CSV, and writes it out with a filename

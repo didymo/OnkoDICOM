@@ -14,8 +14,7 @@ import logging
 import SimpleITK as sitk
 from src.Model.PatientDictContainer import PatientDictContainer
 from src.Model.MovingDictContainer import MovingDictContainer
-from src.View.util.PatientDictContainerHelper import get_dict_slice_to_uid, \
-    read_dicom_image_to_sitk
+from src.View.util.PatientDictContainerHelper import get_dict_slice_to_uid, read_dicom_image_to_sitk
 
 """
 Definitions:
@@ -36,6 +35,7 @@ that happens here is:
 # Helper functions for DICOM handling and matrix computations
 # ------------------------------ DICOM Utilities ------------------------------
 
+
 def get_first_slice_ipp(filepaths):
     """
     Return the origin that SimpleITK uses when reading the DICOM series.
@@ -43,11 +43,12 @@ def get_first_slice_ipp(filepaths):
     """
     try:
         dicom_image = read_dicom_image_to_sitk(filepaths)
-        return np.array(dicom_image.GetOrigin()) 
-        
+        return np.array(dicom_image.GetOrigin())
+
     except Exception as e:
         logging.error(f"Could not read DICOM series with SimpleITK: {e}")
         return np.array([0.0, 0.0, 0.0])
+
 
 def compute_dicom_matrix(reader, origin_override=None):
     """Return a 4x4 voxel-to-world matrix for vtkDICOMImageReader."""
@@ -72,6 +73,7 @@ def compute_dicom_matrix(reader, origin_override=None):
         M[0:3, i] = direction[0:3, i] * spacing[i]
     M[0:3, 3] = origin
     return M
+
 
 def prepare_dicom_slice_dir(input_dir: str) -> str:
     """
@@ -104,11 +106,14 @@ def prepare_dicom_slice_dir(input_dir: str) -> str:
 
     return temp_dir
 
+
 LPS_TO_RAS = np.diag([-1.0, -1.0, 1.0, 1.0])
+
 
 def lps_matrix_to_ras(M: np.ndarray) -> np.ndarray:
     """Convert a voxel->LPS matrix into voxel->RAS."""
     return LPS_TO_RAS @ M
+
 
 def lps_point_to_ras(pt: np.ndarray) -> np.ndarray:
     """Convert a 3- or 4-vector point from LPS to RAS (returns 3-vector)."""
@@ -116,12 +121,13 @@ def lps_point_to_ras(pt: np.ndarray) -> np.ndarray:
         v = np.array([pt[0], pt[1], pt[2], 1.0], dtype=float)
     else:
         v = pt.astype(float)
-    vr = (LPS_TO_RAS @ v)
+    vr = LPS_TO_RAS @ v
     return vr[:3]
+
 
 def cleanup_old_dicom_temp_dirs(temp_root=None):
     """
-    Scan temp folder for old dicom slice dirs and delete them. 
+    Scan temp folder for old dicom slice dirs and delete them.
     This because atexit cleanup may leave some behind.
     OS-safe: ignores folders in use.
     """
@@ -137,11 +143,11 @@ def cleanup_old_dicom_temp_dirs(temp_root=None):
             logging.error(f"[WARN] Could not remove {folder}: {e}")
 
 
-
 # ------------------------------ VTK Processing Engine ------------------------------
 
 WINDOW_DEFAULT = 400
 LEVEL_DEFAULT = 40
+
 
 class VTKEngine:
     ORI_AXIAL = "axial"
@@ -192,7 +198,7 @@ class VTKEngine:
         self.pre_transform = np.eye(4)
         self.fixed_matrix = np.eye(4)
         self.moving_matrix = np.eye(4)
-        
+
         # User transform (rotation + translation applied by user)
         self.user_transform = vtk.vtkTransform()
         self.user_transform.Identity()
@@ -204,14 +210,13 @@ class VTKEngine:
         # SITK transform (for manual calculation and display to user and for ROI transfer)
         self.sitk_transform = sitk.Euler3DTransform()
         self.sitk_matrix = np.eye(4, dtype=np.float64)  # Latest SITK matrix for display (RAS)
-        
 
     def cleanup_old_temp_dirs(self):
         cleanup_old_dicom_temp_dirs()
 
     def _cleanup_temp_dirs(self):
         """
-        Remove all temporary directories created for DICOM slices. 
+        Remove all temporary directories created for DICOM slices.
         This method is called automatically at program exit to ensure cleanup of temporary resources.
         """
         for d in self._temp_dirs:
@@ -220,7 +225,6 @@ class VTKEngine:
             except Exception as e:
                 logging.warning(f"[WARN] Failed to clean temp dir {d}: {e}")
         self._temp_dirs.clear()
-
 
     # Loading fixed layer
     def load_fixed(self, dicom_dir: str) -> bool:
@@ -245,10 +249,10 @@ class VTKEngine:
         r.SetDirectoryName(str(slice_dir))
         r.Update()
 
-        # Flip from LPS to RAS 
+        # Flip from LPS to RAS
         flip = vtk.vtkImageFlip()
         flip.SetInputConnection(r.GetOutputPort())
-        flip.SetFilteredAxis(1) # flip y-axis to match program orientation elsewhere
+        flip.SetFilteredAxis(1)  # flip y-axis to match program orientation elsewhere
         flip.Update()
         self.fixed_reader = flip
 
@@ -278,7 +282,6 @@ class VTKEngine:
         self._wire_blend()
         self._sync_reslice_output_to_fixed()
         return True
-
 
     # Loading moving layer
     def load_moving(self, dicom_dir: str) -> bool:
@@ -329,19 +332,21 @@ class VTKEngine:
         self._temp_dirs.remove(slice_dir)
 
         # Compute pre-registration transform
-        R_fixed = self.fixed_matrix[0:3,0:3] / np.array([np.linalg.norm(self.fixed_matrix[0:3,i]) for i in range(3)])
-        R_moving = self.moving_matrix[0:3,0:3] / np.array([np.linalg.norm(self.moving_matrix[0:3,i]) for i in range(3)])
+        R_fixed = self.fixed_matrix[0:3, 0:3] / np.array([np.linalg.norm(self.fixed_matrix[0:3, i]) for i in range(3)])
+        R_moving = self.moving_matrix[0:3, 0:3] / np.array([np.linalg.norm(self.moving_matrix[0:3, i]) for i in range(3)])
         R = R_fixed.T @ R_moving
 
-        t = self.moving_matrix[0:3,3] - self.fixed_matrix[0:3,3]
+        t = self.moving_matrix[0:3, 3] - self.fixed_matrix[0:3, 3]
 
         pre_transform = np.eye(4)
-        pre_transform[0:3,0:3] = R
-        #pre_transform[0:3,3] = t   # dont apply translation to keep top corners aligned
+        pre_transform[0:3, 0:3] = R
+        # pre_transform[0:3,3] = t   # dont apply translation to keep top corners aligned
         self.pre_transform = pre_transform
 
         # store pre-translation for later undo in matrix
-        self.undo = np.array([t[0], t[1], -t[2]]) # we invert Z for the inversion of the transform but then LPS->RAS (double negative for x and y)
+        self.undo = np.array(
+            [t[0], t[1], -t[2]]
+        )  # we invert Z for the inversion of the transform but then LPS->RAS (double negative for x and y)
 
         logging.info("--- Pre-registration transform ---\n%s", pre_transform)
         logging.info("Pre-reg translation (mm) [not applied to moving image]: %s", t)
@@ -350,7 +355,7 @@ class VTKEngine:
         vtkmat = vtk.vtkMatrix4x4()
         for i in range(4):
             for j in range(4):
-                vtkmat.SetElement(i,j, pre_transform[i,j])
+                vtkmat.SetElement(i, j, pre_transform[i, j])
 
         # Render step
         self.reslice3d.SetInputConnection(flip.GetOutputPort())
@@ -358,11 +363,6 @@ class VTKEngine:
         self._sync_reslice_output_to_fixed()
         self._wire_blend()
         return True
-
-
-
-
-
 
     # Transformation Utilities
     def set_translation(self, tx: float, ty: float, tz: float):
@@ -388,7 +388,6 @@ class VTKEngine:
         if not self.fixed_reader:
             return None
         return self.fixed_reader.GetOutput().GetExtent()
-
 
     # ---------------- Slice Extraction ----------------
     def get_slice_numpy(self, orientation: str, slice_idx: int) -> tuple[np.ndarray | None, np.ndarray | None]:
@@ -458,15 +457,25 @@ class VTKEngine:
             arr2d = (arr2d * 255.0).astype(np.uint8)
             return np.ascontiguousarray(arr2d)
 
-
-        fixed_slice = vtk_to_np_slice(fixed_img, orientation, slice_idx, window_center=window_center,
-                                      window_width=window_width)
-        moving_slice = vtk_to_np_slice(moving_img, orientation, slice_idx, window_center=window_center,
-                                       window_width=window_width) if moving_img else None
+        fixed_slice = vtk_to_np_slice(
+            fixed_img, orientation, slice_idx, window_center=window_center, window_width=window_width
+        )
+        moving_slice = (
+            vtk_to_np_slice(moving_img, orientation, slice_idx, window_center=window_center, window_width=window_width)
+            if moving_img
+            else None
+        )
         return fixed_slice, moving_slice
 
-    def get_slice_qimage(self, orientation: str, slice_idx: int, fixed_color="Purple", moving_color="Green",
-                             coloring_enabled=True, mask_rect=None) -> QtGui.QImage:
+    def get_slice_qimage(
+        self,
+        orientation: str,
+        slice_idx: int,
+        fixed_color="Purple",
+        moving_color="Green",
+        coloring_enabled=True,
+        mask_rect=None,
+    ) -> QtGui.QImage:
         """
         Returns a QImage of the blended fixed and moving slices at the specified orientation and index.
 
@@ -546,22 +555,20 @@ class VTKEngine:
         # Blend opacity setting for moving image (used later in display pipeline)
         blend = self.blend.GetOpacity(1) if self.moving_reader is not None else 0.0
 
-
-        # Each lambda takes a 2D grayscale array (arr) and returns a 3D array with shape 
-        # (height, width, 3), where the last dimension represents the RGB color channels. 
-        # The mapping is done by stacking arrays along the last axis, with each channel 
-        # (R, G, B) set to either the original grayscale values or zeros, depending on the 
+        # Each lambda takes a 2D grayscale array (arr) and returns a 3D array with shape
+        # (height, width, 3), where the last dimension represents the RGB color channels.
+        # The mapping is done by stacking arrays along the last axis, with each channel
+        # (R, G, B) set to either the original grayscale values or zeros, depending on the
         # desired color.
         color_map = {
-            "Grayscale":   lambda arr: arr,
-            "Green":       lambda arr: np.stack([np.zeros_like(arr), arr, np.zeros_like(arr)], axis=-1),
-            "Purple":      lambda arr: np.stack([arr, np.zeros_like(arr), arr], axis=-1),
-            "Blue":        lambda arr: np.stack([np.zeros_like(arr), np.zeros_like(arr), arr], axis=-1),
-            "Yellow":      lambda arr: np.stack([arr, arr, np.zeros_like(arr)], axis=-1),
-            "Red":         lambda arr: np.stack([arr, np.zeros_like(arr), np.zeros_like(arr)], axis=-1),
-            "Cyan":        lambda arr: np.stack([np.zeros_like(arr), arr, arr], axis=-1),
+            "Grayscale": lambda arr: arr,
+            "Green": lambda arr: np.stack([np.zeros_like(arr), arr, np.zeros_like(arr)], axis=-1),
+            "Purple": lambda arr: np.stack([arr, np.zeros_like(arr), arr], axis=-1),
+            "Blue": lambda arr: np.stack([np.zeros_like(arr), np.zeros_like(arr), arr], axis=-1),
+            "Yellow": lambda arr: np.stack([arr, arr, np.zeros_like(arr)], axis=-1),
+            "Red": lambda arr: np.stack([arr, np.zeros_like(arr), np.zeros_like(arr)], axis=-1),
+            "Cyan": lambda arr: np.stack([np.zeros_like(arr), arr, arr], axis=-1),
         }
-
 
         def grayscale_qimage(arr2d, h, w, orientation):
             qimg = QtGui.QImage(arr2d.data, w, h, w, QtGui.QImage.Format_Grayscale8)
@@ -574,8 +581,9 @@ class VTKEngine:
                 return grayscale_qimage(fixed_slice, h, w, orientation)
             else:
                 alpha = self.blend.GetOpacity(1)
-                arr2d = (fixed_slice.astype(np.float32) * (1 - alpha) +
-                         moving_slice.astype(np.float32) * alpha).astype(np.uint8)
+                arr2d = (fixed_slice.astype(np.float32) * (1 - alpha) + moving_slice.astype(np.float32) * alpha).astype(
+                    np.uint8
+                )
                 return grayscale_qimage(arr2d, h, w, orientation)
 
         # Blending with coloring
@@ -594,19 +602,22 @@ class VTKEngine:
                 fixed_opacity = 2.0 * (1.0 - blend)
                 moving_opacity = 1.0
             if fixed_color == "Grayscale":
-                fixed_rgb = np.stack([np.clip(fixed_opacity * fixed_f, 0, 255).astype(np.uint8)]*3, axis=-1)
+                fixed_rgb = np.stack([np.clip(fixed_opacity * fixed_f, 0, 255).astype(np.uint8)] * 3, axis=-1)
             else:
-                fixed_rgb = color_map.get(fixed_color, color_map["Purple"])(np.clip(fixed_opacity * fixed_f, 0, 255).astype(np.uint8))
+                fixed_rgb = color_map.get(fixed_color, color_map["Purple"])(
+                    np.clip(fixed_opacity * fixed_f, 0, 255).astype(np.uint8)
+                )
             if moving_color == "Grayscale":
-                moving_rgb = np.stack([np.clip(moving_opacity * moving_f, 0, 255).astype(np.uint8)]*3, axis=-1)
+                moving_rgb = np.stack([np.clip(moving_opacity * moving_f, 0, 255).astype(np.uint8)] * 3, axis=-1)
             else:
-                moving_rgb = color_map.get(moving_color, color_map["Green"])(np.clip(moving_opacity * moving_f, 0, 255).astype(np.uint8))
+                moving_rgb = color_map.get(moving_color, color_map["Green"])(
+                    np.clip(moving_opacity * moving_f, 0, 255).astype(np.uint8)
+                )
             rgb = np.clip(fixed_rgb + moving_rgb, 0, 255).astype(np.uint8)
 
         qimg = QtGui.QImage(rgb.data, w, h, 3 * w, QtGui.QImage.Format_RGB888)
         qimg = qimg.copy()
         return aspect_ratio_correct(qimg, h, w, orientation)
-
 
     def _update_sitk_transform(self):
         """
@@ -620,11 +631,13 @@ class VTKEngine:
         sx, sy, sz = np.sin([rx, ry, rz])
 
         # Compose rotation matrix R = Rz * Ry * Rx
-        R = np.array([
-            [cz*cy, cz*sy*sx - sz*cx, cz*sy*cx + sz*sx],
-            [sz*cy, sz*sy*sx + cz*cx, sz*sy*cx - cz*sx],
-            [-sy,   cy*sx,             cy*cx]
-        ])
+        R = np.array(
+            [
+                [cz * cy, cz * sy * sx - sz * cx, cz * sy * cx + sz * sx],
+                [sz * cy, sz * sy * sx + cz * cx, sz * sy * cx - cz * sx],
+                [-sy, cy * sx, cy * cx],
+            ]
+        )
 
         # Raw translation vector (input)
         # Invert x and y for RAS controls
@@ -643,21 +656,21 @@ class VTKEngine:
         # Convert LPS matrix to SITK AffineTransform
         # SITK expects python lists instead of a numpy array as they can cause compatibility issues
         t_sitk = sitk.AffineTransform(3)
-        t_sitk.SetMatrix(R.flatten().tolist())      # 3x3 rotation part
-        t_sitk.SetTranslation(t_vec.tolist())       # translation part
+        t_sitk.SetMatrix(R.flatten().tolist())  # 3x3 rotation part
+        t_sitk.SetTranslation(t_vec.tolist())  # translation part
         # Note: no need to set center, since translation is independent
 
-        moving_tfm = t_sitk.GetInverse() # sitk expects inverse (fixed -> moving) transform for resampling
+        moving_tfm = t_sitk.GetInverse()  # sitk expects inverse (fixed -> moving) transform for resampling
 
         # Store
-        self.sitk_matrix = mat_ras      # RAS matrix for display
-        self.sitktransform = t_sitk     # SimpleITK transform (LPS)
+        self.sitk_matrix = mat_ras  # RAS matrix for display
+        self.sitktransform = t_sitk  # SimpleITK transform (LPS)
 
         # Store in contaier for roi transfer
         self.moving_image_container.set("tfm", moving_tfm)
 
     # Internal transform application
-    def _apply_transform(self, orientation=None, slice_idx=None): 
+    def _apply_transform(self, orientation=None, slice_idx=None):
         """
         Applies the current user and pre-registration transforms to the moving image volume.
         This updates the VTK pipeline so that the moving image is resliced and displayed according to the latest translation and rotation parameters.
@@ -666,49 +679,47 @@ class VTKEngine:
             orientation (str, optional): The orientation of the slice (axial, coronal, sagittal), if relevant for the transform.
             slice_idx (int, optional): The index of the slice to which the transform may be applied.
         """
-        #TODO: Rotation around current slice if orientation and slice_idx are given
-        if not self.fixed_reader or not self.moving_reader: 
-            return 
+        # TODO: Rotation around current slice if orientation and slice_idx are given
+        if not self.fixed_reader or not self.moving_reader:
+            return
 
         # User transform applied to pipeline
-        user_t = vtk.vtkTransform() 
-        user_t.PostMultiply() 
+        user_t = vtk.vtkTransform()
+        user_t.PostMultiply()
 
         # Move volume to DICOM origin for rotation
-        user_t.Translate(-self.moving_matrix[0:3,3])
+        user_t.Translate(-self.moving_matrix[0:3, 3])
 
         # Apply world-based translation
         user_t.Translate(self._tx, self._ty, self._tz)
 
         # Apply rotations (in RAS, hence inverted)
-        user_t.RotateX(-self._rx) 
-        user_t.RotateY(-self._ry) 
-        user_t.RotateZ(-self._rz) 
+        user_t.RotateX(-self._rx)
+        user_t.RotateY(-self._ry)
+        user_t.RotateZ(-self._rz)
 
         # Move volume back
-        user_t.Translate(self.moving_matrix[0:3,3]) 
+        user_t.Translate(self.moving_matrix[0:3, 3])
 
         # Combined transform for reslice/display
-        final_t = vtk.vtkTransform() 
-        final_t.PostMultiply() 
+        final_t = vtk.vtkTransform()
+        final_t.PostMultiply()
 
         # Combine pre-registration + user transform
-        pre_vtk_mat = vtk.vtkMatrix4x4() 
-        for i in range(4): 
-            for j in range(4): 
-                pre_vtk_mat.SetElement(i, j, self.pre_transform[i, j]) 
+        pre_vtk_mat = vtk.vtkMatrix4x4()
+        for i in range(4):
+            for j in range(4):
+                pre_vtk_mat.SetElement(i, j, self.pre_transform[i, j])
 
-        final_t.Concatenate(pre_vtk_mat)  # pre-registration 
-        final_t.Concatenate(user_t)       # user-applied 
-        self.transform.DeepCopy(final_t) 
+        final_t.Concatenate(pre_vtk_mat)  # pre-registration
+        final_t.Concatenate(user_t)  # user-applied
+        self.transform.DeepCopy(final_t)
         self._update_sitk_transform()
 
         # Apply transform visually
-        self.reslice3d.SetResliceAxes(self.transform.GetMatrix()) 
-        self.reslice3d.Modified() 
-        self._blend_dirty = True 
-
-
+        self.reslice3d.SetResliceAxes(self.transform.GetMatrix())
+        self.reslice3d.Modified()
+        self._blend_dirty = True
 
     # Pipeline utilities
     def _wire_blend(self):
@@ -740,7 +751,6 @@ class VTKEngine:
         self.reslice3d.SetOutputExtent(fixed.GetExtent())
         self.reslice3d.Modified()
 
-
     def set_interpolation_linear(self, linear: bool = True):
         """
         Sets the interpolation mode for reslicing the moving image.
@@ -761,4 +771,3 @@ class VTKEngine:
         """
         self.window = window
         self.level = level
-

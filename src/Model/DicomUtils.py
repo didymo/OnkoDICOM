@@ -1,5 +1,3 @@
-
-
 def truncate_ds_fields(ds):
     """
     Truncates all DICOM DS (Decimal String) fields in the dataset to a maximum of 16 characters.
@@ -15,7 +13,7 @@ def truncate_ds_fields(ds):
         None. The dataset is modified in place.
     """
 
-    #TODO if u want to log errors here make sure to sanitise the data
+    # TODO if u want to log errors here make sure to sanitise the data
     def _truncate_float_str(val):
         """Convert value to float and return as string, max 16 chars."""
         return f"{float(val):.10g}"[:16]
@@ -54,7 +52,8 @@ def truncate_ds_fields(ds):
                     floats = _extract_floats_from_str_list(value)
                     if floats:
                         elem.value = floats[0]
-                        
+
+
 def update_color_overlay_for_fusion(view_instance):
     """
     Utility function to update the color overlay for a fusion view.
@@ -70,9 +69,7 @@ def update_color_overlay_for_fusion(view_instance):
     from src.Model.PatientDictContainer import PatientDictContainer
 
     if getattr(view_instance, "vtk_engine", None) is not None:
-        _extracted_from_update_color_overlay_for_fusion_16(
-            view_instance, PatientDictContainer
-        )
+        _extracted_from_update_color_overlay_for_fusion_16(view_instance, PatientDictContainer)
     else:
         # Only update overlays if not using VTK/manual fusion
         pd = PatientDictContainer()

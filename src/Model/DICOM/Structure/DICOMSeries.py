@@ -1,6 +1,7 @@
 """
 DICOMSeries outlines an instance of the DICOM series that can be found within a study
 """
+
 from PySide6.QtCore import Qt
 
 from src.Model.DICOM.DICOMWidgetItem import DICOMWidgetItem
@@ -38,41 +39,34 @@ class Series:
             self.add_referenced_rtstruct(dicom_file)
             self.add_referenced_rtplan(dicom_file)
         elif dicom_file.Modality == "SR":
-            self.referenced_frame_of_reference_uid = \
-                dicom_file.ReferencedFrameOfReferenceUID
+            self.referenced_frame_of_reference_uid = dicom_file.ReferencedFrameOfReferenceUID
 
     def add_referenced_image_series(self, dicom_file):
-        """adds referenced images to series """
+        """adds referenced images to series"""
         if "ReferencedFrameOfReferenceSequence" in dicom_file:
             ref_frame = dicom_file.ReferencedFrameOfReferenceSequence
             if "RTReferencedStudySequence" in ref_frame[0]:
                 ref_study = ref_frame[0].RTReferencedStudySequence[0]
                 if "RTReferencedSeriesSequence" in ref_study:
-                    if "SeriesInstanceUID" in \
-                            ref_study.RTReferencedSeriesSequence[0]:
+                    if "SeriesInstanceUID" in ref_study.RTReferencedSeriesSequence[0]:
                         ref_series = ref_study.RTReferencedSeriesSequence[0]
-                        self.ref_image_series_uid = \
-                            ref_series.SeriesInstanceUID
+                        self.ref_image_series_uid = ref_series.SeriesInstanceUID
         else:
-            self.ref_image_series_uid = ''
+            self.ref_image_series_uid = ""
 
     def add_referenced_rtstruct(self, dicom_file):
         """adds referenced rtstruct to series"""
         if "ReferencedStructureSetSequence" in dicom_file:
-            self.ref_rtstruct_instance_uid = \
-                dicom_file.ReferencedStructureSetSequence[
-                    0].ReferencedSOPInstanceUID
+            self.ref_rtstruct_instance_uid = dicom_file.ReferencedStructureSetSequence[0].ReferencedSOPInstanceUID
         else:
-            self.ref_rtstruct_instance_uid = ''
+            self.ref_rtstruct_instance_uid = ""
 
     def add_referenced_rtplan(self, dicom_file):
         """adds referenced rtplan to series"""
         if "ReferencedRTPlanSequence" in dicom_file:
-            self.ref_rtplan_instance_uid = \
-                dicom_file.ReferencedRTPlanSequence[
-                    0].ReferencedSOPInstanceUID
+            self.ref_rtplan_instance_uid = dicom_file.ReferencedRTPlanSequence[0].ReferencedSOPInstanceUID
         else:
-            self.ref_rtplan_instance_uid = ''
+            self.ref_rtplan_instance_uid = ""
 
     def has_image(self, image_uid):
         """
@@ -105,8 +99,7 @@ class Series:
         """
         :return: Information about the object as a string
         """
-        return f"Series: {self.series_description} " \
-               f"({self.get_series_type()}, {len(self.images)} images)"
+        return f"Series: {self.series_description} ({self.get_series_type()}, {len(self.images)} images)"
 
     def get_series_type(self):
         """

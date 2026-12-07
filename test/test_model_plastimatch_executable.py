@@ -2,6 +2,7 @@
 Which plastimatch OnkoDICOM runs (Gitea #93): the copy inside the macOS app
 first, else plastimatch on PATH.
 """
+
 import sys
 
 import pytest

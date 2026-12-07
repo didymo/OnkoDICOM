@@ -11,18 +11,13 @@ from src.View.StyleSheetReader import StyleSheetReader
 
 
 class ImageFusionProgressWindow(ProgressWindow):
-
-    def __init__(self, *args,
-                 kwargs=QtCore.Qt.WindowTitleHint | 
-                 QtCore.Qt.WindowCloseButtonHint):
+    def __init__(self, *args, kwargs=QtCore.Qt.WindowTitleHint | QtCore.Qt.WindowCloseButtonHint):
         super(ImageFusionProgressWindow, self).__init__(*args, kwargs)
         self.setFixedSize(250, 100)
 
     def start_loading(self, selected_files, existing_rtss=None):
-        image_loader = MovingImageLoader(
-            selected_files, existing_rtss, self)
-        image_loader.signal_request_calc_dvh.connect(
-            self.prompt_calc_dvh)
+        image_loader = MovingImageLoader(selected_files, existing_rtss, self)
+        image_loader.signal_request_calc_dvh.connect(self.prompt_calc_dvh)
 
         # Start loading the selected files on separate thread
         self.start(image_loader.load)
@@ -30,15 +25,14 @@ class ImageFusionProgressWindow(ProgressWindow):
     def prompt_calc_dvh(self):
         """
         Windows displays buttons in a different order from Linux. A check for
-        platform is performed to ensure consistency of button positioning 
+        platform is performed to ensure consistency of button positioning
         across platforms.
         """
         message = "RTSTRUCT and RTDOSE datasets identified. Would you like to "
         message += "calculate DVHs? (This may take up to several minutes on "
         message += "some systems.)"
         if platform.system() == "Linux":
-            choice = QMessageBox.question(self, "Calculate DVHs?", message,
-                                          QMessageBox.Yes | QMessageBox.No)
+            choice = QMessageBox.question(self, "Calculate DVHs?", message, QMessageBox.Yes | QMessageBox.No)
 
             if choice == QMessageBox.Yes:
                 self.signal_advise_calc_dvh.emit(True)
@@ -64,8 +58,9 @@ class ImageFusionProgressWindow(ProgressWindow):
 
             # Apply stylesheet to the message box and add icon to the window
             mb.setStyleSheet(StyleSheetReader().get_stylesheet())
-            mb.setWindowIcon(QtGui.QIcon(resource_path(Path.cwd().joinpath(
-                'res', 'images', 'btn-icons', 'onkodicom_icon.png'))))
+            mb.setWindowIcon(
+                QtGui.QIcon(resource_path(Path.cwd().joinpath("res", "images", "btn-icons", "onkodicom_icon.png")))
+            )
             mb.exec()
 
             if mb.clickedButton() == button_yes:

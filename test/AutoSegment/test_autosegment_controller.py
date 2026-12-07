@@ -6,11 +6,14 @@ from src.Controller.AutoSegmentationController import AutoSegmentationController
 
 @pytest.fixture
 def patch_deps():
-    with patch("src.Controller.AutoSegmentationController.AutoSegmentViewState") as vs, \
-         patch("src.Controller.AutoSegmentationController.PatientDictContainer"), \
-         patch("src.Controller.AutoSegmentationController.SavedSegmentDatabase") as db, \
-         patch("src.Controller.AutoSegmentationController.AutoSegmentWindow"):
+    with (
+        patch("src.Controller.AutoSegmentationController.AutoSegmentViewState") as vs,
+        patch("src.Controller.AutoSegmentationController.PatientDictContainer"),
+        patch("src.Controller.AutoSegmentationController.SavedSegmentDatabase") as db,
+        patch("src.Controller.AutoSegmentationController.AutoSegmentWindow"),
+    ):
         yield vs, db
+
 
 @pytest.fixture
 def controller(patch_deps):
@@ -19,6 +22,7 @@ def controller(patch_deps):
     ctrl._view = Mock()
     ctrl.save_list = ["foo", "bar"]
     return ctrl
+
 
 def test_init_sets_callbacks_and_members(patch_deps):
     # Arrange
@@ -30,6 +34,7 @@ def test_init_sets_callbacks_and_members(patch_deps):
     assert hasattr(ctrl, "database")
     assert hasattr(ctrl, "patient_dict_container")
 
+
 def test_start_button_clicked_calls_disable_and_run_task(controller):
     # Arrange
     controller._view.get_segmentation_roi_subset.return_value = ["roi1"]
@@ -40,6 +45,7 @@ def test_start_button_clicked_calls_disable_and_run_task(controller):
     controller._view.disable_start_button.assert_called_once()
     controller.run_task.assert_called_once_with("total", ["roi1"])
 
+
 def test_save_button_clicked_calls_db_insert(controller):
     # Arrange
     controller.database.insert_row = Mock()
@@ -47,6 +53,7 @@ def test_save_button_clicked_calls_db_insert(controller):
     controller.save_button_clicked("foo", ["roi1"])
     # Assert
     controller.database.insert_row.assert_called_once_with("foo", ["roi1"])
+
 
 def test_load_button_clicked_calls_db_and_view(controller):
     # Arrange
@@ -58,6 +65,7 @@ def test_load_button_clicked_calls_db_and_view(controller):
     controller.database.select_entry.assert_called_with("foo")
     controller._view.load_selection.assert_called_with(["roi1", "roi2"])
 
+
 def test_delete_button_clicked_removes_if_in_save_list(controller):
     # Arrange
     controller.database.delete_entry = Mock()
@@ -67,6 +75,7 @@ def test_delete_button_clicked_removes_if_in_save_list(controller):
     # Assert
     controller.database.delete_entry.assert_called_with("foo")
     controller._view.remove_save_item.assert_called_with("foo")
+
 
 def test_delete_button_clicked_does_nothing_if_not_in_save_list(controller):
     # Arrange
@@ -78,6 +87,7 @@ def test_delete_button_clicked_does_nothing_if_not_in_save_list(controller):
     controller.database.delete_entry.assert_not_called()
     controller._view.remove_save_item.assert_not_called()
 
+
 def test_get_saved_segmentations_list_calls_db_and_view(controller):
     # Arrange
     controller.database.get_save_list = Mock(return_value=["foo", "bar"])
@@ -87,6 +97,7 @@ def test_get_saved_segmentations_list_calls_db_and_view(controller):
     # Assert
     controller._view.add_save_list.assert_called_with(["foo", "bar"])
     assert controller.save_list == ["foo", "bar"]
+
 
 def test_show_view_creates_and_shows_view(patch_deps):
     # Arrange
@@ -105,6 +116,7 @@ def test_show_view_creates_and_shows_view(patch_deps):
         win.activateWindow.assert_called_once()
         ctrl.get_saved_segmentations_list.assert_called_once()
 
+
 def test_show_view_existing_view(patch_deps):
     # Arrange
     vs, db = patch_deps
@@ -122,6 +134,7 @@ def test_show_view_existing_view(patch_deps):
         win.activateWindow.assert_called_once()
         ctrl.get_saved_segmentations_list.assert_not_called()
 
+
 def test_communicate_database_state_shows_and_sets_text(controller):
     # Arrange
     controller._view.database_feedback = Mock()
@@ -131,6 +144,7 @@ def test_communicate_database_state_shows_and_sets_text(controller):
     controller._view.database_feedback.hide.assert_called_once()
     controller._view.database_feedback.show.assert_called_once()
     controller._view.database_feedback.setText.assert_called_with("msg")
+
 
 def test_communicate_database_state_hides_if_no_text(controller):
     # Arrange
@@ -142,6 +156,7 @@ def test_communicate_database_state_hides_if_no_text(controller):
     controller._view.database_feedback.show.assert_not_called()
     controller._view.database_feedback.setText.assert_called_with("")
 
+
 def test_communicate_database_state_no_view(patch_deps):
     # Arrange
     vs, db = patch_deps
@@ -152,6 +167,7 @@ def test_communicate_database_state_no_view(patch_deps):
     # Assert
     # No exception, nothing to assert
 
+
 def test_update_progress_text_calls_view(controller):
     # Arrange
     controller._view.set_progress_text = Mock()
@@ -160,10 +176,13 @@ def test_update_progress_text_calls_view(controller):
     # Assert
     controller._view.set_progress_text.assert_called_with("progress")
 
+
 def test_run_task_starts_thread(controller):
     # Arrange
-    with patch("src.Controller.AutoSegmentationController.AutoSegmentation") as auto_cls, \
-         patch("threading.Thread") as thread_cls:
+    with (
+        patch("src.Controller.AutoSegmentationController.AutoSegmentation") as auto_cls,
+        patch("threading.Thread") as thread_cls,
+    ):
         auto = auto_cls.return_value
         thread = thread_cls.return_value
         # Act
@@ -171,6 +190,7 @@ def test_run_task_starts_thread(controller):
         # Assert
         thread_cls.assert_called_once()
         thread.start.assert_called_once()
+
 
 def test_on_segmentation_finished_emits_and_calls_view(controller):
     # Arrange
@@ -180,6 +200,7 @@ def test_on_segmentation_finished_emits_and_calls_view(controller):
         controller.on_segmentation_finished()
         # Assert
         controller._view.segmentation_successful_dialog.assert_called_with(True)
+
 
 def test_on_segmentation_error_calls_view(controller):
     # Arrange

@@ -16,13 +16,16 @@ class ButtonInputBox(QWidget):
     2 sets of actions that can be taken which can be assigned to the buttons with the option of having text input
     which can be passed to the callback functions.
     """
-    def __init__(self,
-                 input_text: str="[Input Text]",
-                 positive_action: Callable[[str | None], None]=None,
-                 negative_action: Callable[[], None]=None,
-                 text_box=False,
-                 reversed_buttons=False,
-                 delete_word = None) -> None:
+
+    def __init__(
+        self,
+        input_text: str = "[Input Text]",
+        positive_action: Callable[[str | None], None] = None,
+        negative_action: Callable[[], None] = None,
+        text_box=False,
+        reversed_buttons=False,
+        delete_word=None,
+    ) -> None:
         """
         A Message Box which has the with labels and actions to run when buttons are clicked
         With optional Text box and ability to reverse the colours of the buttons
