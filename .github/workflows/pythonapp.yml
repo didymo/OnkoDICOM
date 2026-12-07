@@ -81,7 +81,7 @@ jobs:
     - name: Install dependencies (CPU-only torch)
       run: |
         req="$RUNNER_TEMP/requirements.txt"
-        uv export --locked --no-hashes --no-emit-project --no-annotate -o "$req"
+        uv export --quiet --locked --no-hashes --no-emit-project --no-annotate -o "$req"
         # Drop torch's CUDA-only dependencies; the CPU build of torch does not need them.
         grep -vE '^(nvidia-|triton==)' "$req" > "$req.cpu"
         uv venv --python ${{ matrix.python }} .venv
