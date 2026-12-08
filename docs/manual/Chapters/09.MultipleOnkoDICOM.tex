@@ -1,0 +1,121 @@
+\chapter{OnkoDICOM Batch Processing}
+
+\noindent The Batch Processing option can be selected from the start screen. The user is presented with a number of options represented in the tabs on a new screen; under each tab are configuration options pertinent to the function. \\ \newline
+After selecting an INPUT directory, the DICOM files in the directory will be accessed and read. For large directories this can take some time (75 patients house ~12,000 files).
+
+\begin{figure}[H]
+\includegraphics[scale=0.4, frame]{Pictures/OnkoDICOM.Second.png}
+\centering
+\end{figure}
+\newpage
+
+\noindent \textbf{Remember to tick the box in the Tab required.}
+\begin{figure}[H]
+\includegraphics[scale=0.5, frame]{Pictures/OnkoDICOM.Batch.ISO2ROI.png}
+\centering
+\end{figure}
+\vspace{1em}
+\noindent The batch processing presumes that you are working in a directory that contains individual patient image sets in sub-directories. The batch processing will be applied to all files in the sub-directories. If you use the example below, if you point to the \textbf{OnkoDICOM} directory, the 6 directories containing the patient's image sets will be processed sequentially. If the chosen directory is \textbf{Colorectal\underline{ }Cancer}, the 2 directories containing the 2 (presumably) Colorectal Cancer patient's image sets will be processed. \\ \newline
+Once the process has begun, it may run for a long time. Each PyRadiomics run can take around 5 minutes per image set. 
+
+\begin{figure}[H]
+\includegraphics[scale=0.5,frame]{Pictures/OnkoDICOM.BatchWindow.Directory.png}
+\centering
+\end{figure}
+\newpage
+
+\section{ISO2ROI}
+
+This function will find any RTDOSE file in the sub-directories and convert lines of isodose into ROIs and save into an associated RTSTRUCT files. \\ \newline
+The same individual function exists in the Isodose screen. The range of levels to convert isodoses into ROIs can be changed, with values in centiGray (cGy) or percent of prescription dose.
+
+\begin{figure}[H]
+\includegraphics[scale=0.5,frame]{Pictures/OnkoDICOM.Batch.ISO2ROI.png}
+\centering
+\end{figure}
+\vspace{1em}
+
+\section{SUV2ROI}
+
+This function will find any PT scan in the sub-directories and convert lines of iso-SUV into ROIs which will be save into attached/created RTSTRUCT files.
+
+\begin{figure}[H]
+\includegraphics[scale=0.5,frame]{Pictures/OnkoDICOM.Batch.ISO2ROI.png}
+\centering
+\end{figure}
+\newpage
+
+\section{DVH2CSV}
+
+This function will search for and export all of the DVH data stored in the RTDOSE files and output them to a single CSV file. The user needs to define the INPUT directory and the OUTPUT directory for the CSV file. \\
+
+Where an RTDOSE file has no stored DVH data, or its DVH data does not match the ROIs in the RTSTRUCT file, the DVH is calculated first. The DVH is then saved into the RTDOSE file, so \textbf{this function modifies the RTDOSE files in the INPUT directory}.
+
+\begin{figure}[H]
+\includegraphics[scale=0.5,frame]{Pictures/OnkoDICOM.Batch.DVH2CSV.png}
+\centering
+\end{figure}
+\vspace{1em}
+
+\section{PyRad2CSV}
+
+This function searches for and will export all PyRadiomics data stored in the PyRadiomics-SR files (\textit{Pyradiomics-SR.dcm}) and output them to a single CSV file. A patient without a PyRadiomics-SR file is skipped. The user needs to define the INPUT directory and the OUTPUT directory for the CSV file.
+
+\begin{figure}[H]
+\includegraphics[scale=0.5,frame]{Pictures/OnkoDICOM.Batch.PyRad2SR.png}
+\centering
+\end{figure}
+\newpage
+
+\section{PyRad2PyRad-SR}
+
+This function runs PyRadiomics on the ROIs in each patient's RTSTRUCT file and saves the results to a PyRad-SR file. PyRadiomics CSV files were the OnkoDICOM2019/2020 method for storing PyRadiomics data; this function does not read them, it calculates the features again. The user needs only define the INPUT directory as the output are DICOM files.
+
+\begin{figure}[H]
+\includegraphics[scale=0.38,frame]{Pictures/OnkoDICOM.Batch.PyRad2PyRadSR.png}
+\centering
+\end{figure}
+
+
+\section{CSV2ClinicalDataSR}
+
+This function will import properly configured Clinical Data from a selected CSV file. The first column [``\textbf{Patient\underline{ }ID}''] and second column [``\textbf{ICD10}''] are mandatory within the CSV file structure. This function provides for data updating. The user needs to define the CSV directory and the INPUT directory for the image sets. An image set is processed only if it has CT or PET images and an RTDOSE file; other image sets are skipped. Only the first row matching each patient's ID is used.
+
+\begin{figure}[H]
+\includegraphics[scale=0.5,frame]{Pictures/OnkoDICOM.Batch.CSV2ClinicalSR.png}
+\centering
+\end{figure}
+\vspace{1em}
+\newpage
+
+\section{ClinicalDataSR2CSV}
+
+This function searches \& collects Clinical Data stored in the ClinicalData-SR files and writes them to a single CSV file. An INPUT directory and the OUTPUT directory for the CSV file are required.
+
+\begin{figure}[H]
+\includegraphics[scale=0.5,frame]{Pictures/OnkoDICOM.Batch.ClinicalSR2CSV.png}
+\centering
+\end{figure}
+\vspace{1em}
+
+\section{ROI Name Cleaning}
+
+This function searches all the RTSTRUCT files looking for discrete instances of ROI names and providing the ability to change, delete or ignore suggested alternatives. \\ \newline
+At the end of the process, a log file is produced and can be saved.
+
+\begin{figure}[H]
+\includegraphics[scale=0.38,frame]{Pictures/OnkoDICOM.Batch.ROINameCleaning.png}
+\centering
+\end{figure}
+\vspace{1em}
+\newpage
+
+\section{ROIName2FMA\underline{ }ID}
+
+This function will replace all of the Standard Names inside RTSTRUCT files with the FMA\underline{ }ID provided in the Add-On Options file.
+
+\begin{figure}[H]
+\includegraphics[scale=0.38,frame]{Pictures/OnkoDICOM.Batch.ROIName2FMAID.png}
+\centering
+\end{figure}
+\newpage

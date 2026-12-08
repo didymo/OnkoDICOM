@@ -1,0 +1,17 @@
+%% AutoSegmentation
+\subsubsection{Autosegmentation of Anatomical Structures}
+
+This function was first added to OnkoDICOM.2025.\\
+
+This function was replicated from \textbf{Slicer3D} and requires the explicit attribution each time -- \textbf{If you use this tool please cite: https://pubs.rsna.org/doi/10.1148/ryai.230024} -- please provide this with any publication achieved using the AutoSeg function.\\
+
+This function is activated with the tenth icon. \includegraphics[height=0.75cm]{Pictures/Screenshot_20251021_224023.png}\\
+
+Selecting the icon opens a new window with three panes. The right-hand full length pane allows for grouped or individual anatomical selections. The upper left-hand pane allows for the grouping of anatomical structures to ease the selection of all ROIs in overlapping regions, e.g., Chest \& Mediastinum. These groupings can be saved and named as you prefer. The lower left-hand pane provides messages during the segmentation process so that you can see its progress.\\
+
+OnkoDICOM uses the fastest device it finds: an nVidia GPU (Graphics Processing Unit) through CUDA first, then a Mac's GPU through Apple's Metal (MPS), and otherwise the CPU. Segmentation on an nVidia GPU is swift; on the CPU it takes longer. If segmentation fails on a Mac's GPU, OnkoDICOM repeats it on the CPU. To choose the device yourself, set the environment variable \texttt{ONKODICOM\_SEGMENTATION\_DEVICE} to \texttt{cpu}, \texttt{mps}, \texttt{gpu} or \texttt{gpu:N}.\\
+
+The achieved contours will be automatically saved to the RTSTRUCT file opened when the image set was loaded, or create a new RTSTRUCT file \footnote{NB: OnkoDICOM works with only ONE RTSTRUCT file at a time, although DICOM allows more than one. When OnkoDICOM opens a CT/MRI only image set, it will automatically add a RTSTRUCT file in case you wish to \textbf{Draw ROI}. If you forget to open a RTSTRUCT file that is already present then you will have caused a dilemma for yourself.}. All of the ROIs added by AutoSeg will be have the suffix ``\underline{ }TS'', so as to prevent name clashes.\\
+
+\includegraphics[height=8cm]{Pictures/Screenshot_20251021_224556.png}\\
+

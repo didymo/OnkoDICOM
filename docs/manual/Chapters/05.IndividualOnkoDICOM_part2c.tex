@@ -1,0 +1,72 @@
+\subsection{Isodoses Tab}
+	
+The second left hand vertical window lists a range of isodose levels that can be displayed over the image in the DICOM View window. The isodoses for display cannot be configured, only turned on or off. \\ \newline
+At the bottom of the window is one button, this functionality will take specified isodoses and using the ISO2ROI function will produce new ROIs and save them in the RTSTRUCT file. The isodose levels that can be specified in the \textbf{Add-On Options} screen as either isodose (cGy) or percentage levels [see above].\\
+
+    \includegraphics[height=8cm]{Pictures/OnkoDICOM.MainWindow.ISO.png} \\
+    
+\noindent The button titled \textbf{Convert isodoses to ROIs} triggers the conversion of specified isodoses derived from the dose data in the RTDOSE file into ROIs stored in the RTSTRUCT file. The process is also called \textit{ISO2ROI}. \\ \newline
+The specification of isodoses to be converted is entered into the \textbf{Add-On Options | Create ROIs from Isodoses} screen.
+		
+\newpage
+
+\subsection{Right hand Vertical Window}
+
+\subsubsection{DICOM View Tab}
+The first tab allows the user to view the DICOM image files whether CT, MRI or PET. This window is where the zoom, transect, windowing functions alter the image, and includes the 3-window and cross hair functions.\\ \newline
+This view shows a CT scan with Structures (ROIs) and isodose turned on. \\
+
+\includegraphics[height=8cm]{Pictures/OnkoDICOM.MainWindow.DICOMViewTab.png}
+
+\subsubsection{DVH Tab}
+This tab displays the graphical Dose Volume Histogram (DVH) which requires both RTDOSE and RTSTRUCT file to be present. The results are stored within the RTDOSE file. \\
+
+\noindent If an image set with RTDOSE and RTSTRUCT is opened and the DVH is not stored in the RTDOSE file, the user will be asked if this should be undertaken. This can take some time if there are many and/or large ROIs present.\footnote{The user is advised to calculate the DVH \underline{after} the RTSTRUCT file has been cleaned and corrected.} \\
+
+\noindent The DVH window includes two buttons at the bottom. The first allows the user to export the DVH for the single patient to a single spreadsheet file (in CSV format).\footnote{OnkoDICOM has a batch function to collated the DVH data of multiple data sets within a directory.} The second button allows the user to recalculate the DVH after the ROIs have been altered. This new data will be stored in the RTDOSE file.\\
+
+\includegraphics[height=8cm]{Pictures/OnkoDICOM.MainWindow.DVHtab.png}
+
+\subsubsection{DICOM Tree Tab}
+The third tab allows the user to view the DICOM tags that are components of all DICOM files. These tags identify patients, clinicians, machines, etc. This tab provides a Quality Assurance function to allow the user to determine if the level of de-identification is sufficient.\\
+
+\includegraphics[height=8cm]{Pictures/OnkoDICOM.MainWindow.DICOMtreeTab.png}
+
+\newpage
+\subsubsection{PET-CT Viewer Tab}
+The fifth tab allows viewing a PET-CT pair with overlay, alpha adjustment and 3 slice view.\\ \newline
+Activate the viewer by clicking the PET/CT Tab and selecting CT and PET with the same Patient ID. The overlay is automatic. ROI view and SUV2ROI has not been implemented. \\
+
+\includegraphics[height=8cm]{Pictures/OnkoDICOM.MainWindow.PETCTViewerscreen01.png}
+
+\noindent Click the Start PET/CT  button and select matching CT and PET image sets. \\
+
+\includegraphics[height=8cm]{Pictures/OnkoDICOM.MainWindow.PETCTViewerscreen02.png} \\
+
+\noindent The fused PET/CT will be displayed. The slider on the right moves between slices. The slider on the bottom changes the view from 100\% CT on the left to 100\% PET on the right. The three radio buttons allow the plane of viewing to be changed.\\
+
+\includegraphics[height=8cm]{Pictures/OnkoDICOM.MainWindow.PETCTViewerscreen03.png} \\
+
+The images can be windowed as with other views, however you will need to define the image to which the windowing has to be applied.
+
+\newpage
+
+\subsubsection{Clinical Data Tab}
+The sixth tab displays the imported Clinical Data present in the ClinicalData-SR file. \\ \newline 
+The import of Clinical Data into OnkoDICOM is automatic if the required CSV file is present and structured properly. The first column of the CSV view is called ``\textbf{Patient\underline{ }ID}'' and must contain the same identifier as the DICOM files, and the second column is called ``\textbf{ICD10}'' and contains the diagnosis identifier. Only the first row matching the patient's ID is imported, so use one row per patient; later rows for the same patient are ignored. Clinical Data is imported only if the image set includes an RTDOSE file. The site of the ClinicalData.CSV file is entered into the configuration screen in Add-On Options.\\
+
+\includegraphics[height=8cm]{Pictures/OnkoDICOM.MainWindow.ClinicalDataTab.png}
+
+\newpage
+
+\subsubsection{Isodoses Tab}
+	
+The second left hand vertical window lists a range of isodose levels that can be displayed over the image in the DICOM View window. The isodoses for display cannot be configured, only turned on or off. \\ \newline
+At the bottom of the window is one button, this functionality will take specified isodoses and using the ISO2ROI function will produce new ROIs and save them in the RTSTRUCT file. The isodose levels that can be specified in the \textbf{Add-On Options} screen as either isodose (cGy) or percentage levels [see above].\\
+
+    \includegraphics[height=8cm]{Pictures/OnkoDICOM.MainWindow.ISO.png} \\
+    
+\noindent The button titled \textbf{Convert isodoses to ROIs} triggers the conversion of specified isodoses derived from the dose data in the RTDOSE file into ROIs stored in the RTSTRUCT file. The process is also called \textit{ISO2ROI}. \\ \newline
+The specification of isodoses to be converted is entered into the \textbf{Add-On Options | Create ROIs from Isodoses} screen.
+		
+\newpage

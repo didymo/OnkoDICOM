@@ -1,0 +1,152 @@
+\chapterimage{OnkoDICOM.page.png} % Chapter heading image
+\chapter{Introduction}
+
+The world of Radiation Oncology is a small one, but it is dominated by images. The diagnosis of cancer is made from a histopathological image. The stage of the cancer is mainly derived from radiological images. The definition of the areas to be treated with and avoided by radiation is based on overlays on radiological images. The investigation of patient outcomes uses radiological images.\\ \newline
+It's an imaging world and the radiation oncologist can't avoid it!\\ \newline
+While radiological images are typically viewed as a grey scale image, it is in fact a 3D matrix of numbers which are manipulated into a display image.\\ \newline
+For both CT and MRI, the range of numbers far exceeds the ability of the eye to perceive grey. As a result there is a need to manipulate the image for viewing to perceive changes which may be of minor numerical variation. The radiation oncologist has many pieces of software already available in their work environment to achieve this.\\ \newline
+The images obtained and stored are however also available for use in Radiomics research. It is hoped that in the future Radiomics will become a normal part of the radiation oncologist's decision making process, but at present the area is in its infancy, and it is not known how this will occur.\\ \newline
+\textbf{OnkoDICOM} provide one view of this future.
+
+\section{Radiation Oncology Research}
+
+Data has undergone a revolution with the introduction of the internet. Everything is now recorded and so new tools and techniques have been developed for data storage (new databases using different approaches from the well-known relational database), retrieval (the use of the Application Programming Interface or API that allows an outsider to access your available data), and data structure (the development of ontologies describing knowledge structure).\\ \newline
+Basically the infantry of $\chi^2$, Student t-test, Kaplan-Meier and log-rank are being challenged by the the new squires of statistics who are called Linear Regression, Logistic Regression, Decision Tree, Support Vector Machine, Naive Bayes Algorithm, \textit{k}-Nearest Neighbours, \textit{k}-Means and Neural Networks  known as and who serve the Lords of Machine Learning known as Multi-Layer Perceptron, Convolutional Neural Networks living in or close to the hallowed country of Deep Learning.\\ \newline
+Fortunately the old algorithm of radiation oncology and medical research has not changed dramatically, just the data curation method and statistical tools.\\ \newline
+
+\subsection{Data Management in the 20th Century}
+
+Until now Medical Research has started with a clinical question, following which there is the collection of pertinent data that is then analysed and finally interpreted in light of the original clinical question. \\ \newline
+While this process still works, it is poorly matched to our modern Oncology Information Systems which will store our medical data. Our medical data comes in two categories - there is the set of data points that are present and defined for the most or all patients. Take the cancer site for instance. The pre-OIS method was to write or dictate ``Prostate Cancer'' into a letter/note. The researcher would open the documentation, read the site and enter it into their bespoke spreadsheet in a column called `Cancer Site' or `Site'. They might enter \textit{prostate} or \textit{C61}; or if they were tired and a little careless, enter \textit{\textbf{prostrate}} ... and so their data would suffer a diminution in quality and an error in analysis. Following data analysis and manuscript completion, the spreadsheet would be stored ... somewhere ... and rarely reused again, even when the same study were undertaken 5 years later. \\ \newline
+WHAT A BLESSED WASTE OF RESEARCH TIME! Always dredging the same data out of the same notes!\\ \newline
+
+\subsection{Data Management in the IT-enabled 21st Century}
+
+There is an alternative. During your routine clinical work, you meet data items that occur repetitively (in fact, 20\% of our items occur 80\% of the time, and 80\% of our items occur 20\% of the time!). The following modern business rules are consistent with oncological knowledge structure, ubiquitous and therefore NOT optional:
+\begin{itemize}
+    \item All cancer patients has a site specified according to the ICD10-Topography list.
+    \item All cancer diagnoses are described by a histopathology specified according to the ICD10-Morphology list.
+    \item All cancer diagnoses are staged according to the AJCC/UICC TNM Classification.
+    \item All cancer patients after diagnosis and staging are seen in consultation to define a course of treatment that consists of therapies in a defined order.
+    \item Following completion of treatment decided at consultation, cancer patients are assessed during follow up for local, regional and distant recurrence.
+\end{itemize}
+If the organisation of a department requires that these data points (e.g., site, histopathology, stage, treatment components, therapy prescription, etc) are recorded in the OIS using drop-down choices (or more accurately NOT in free text), this \textbf{Routine Clinical Data} becomes almost instantaneously and repetitively retrievable. If entered, it can be retrieved by database report, and that same report can be used to measure consistency and completeness leaving the research effort to quality assurance correctness and collect new non-routine data. \\ \newline
+In this way, each researcher adds and enhances the collected data. By this method, larger data repositories can result. But this means that oncologists must know how to use their OIS to store data (if you don't store it, you can't retrieve it!). So if you want to do Radiomics research, you need to get your head around data collection and how to make it easy. \\ \newline
+There is another change in the Routine Clinical Data era. Since the data is already collected, you can start asking clinical questions of the data you have, rather than using the clinical question as an impetus to collect data.
+
+\subsection{Data Management and Artificial Intelligence}
+
+Artificial Intelligence is the rage word for the current "green cordial" to be imbibed by the masses in an orgy of optimism. Much of the optimism is pushed by individuals who either have little understanding of medicine and its ethos with respect to data, or by medical practitioners acutely unaware of the status of medical data as it exists. What is never mentioned is the role of curation of medical data by medical practitioners. \\
+
+AI usually starts with a process of "data cleaning" but this is NOT the same process as going back to notes and reports to establish that the data is correct. The process is much more akin to examining a field called \textit{Laterality} and reconciling entries such as "Left", "left", "L", "Left", "Loft", "left side" all to the same entry like "L". Generating data without these variations is best achieved by not having free text entries when choices are obvious and limited. \\
+
+AI is able to generate synthetic data when variable values are absent. When generating models, rows of data with missing values will generally be excluded. Data from my department has shown that only 18.84\% of patients have complete data, and that the distribution of data is skewed to diagnoses that have undergone quality assurance by medical staff. \\
+
+With its ability to collate clinical and imaging data, OnkoDICOM is uniquely positioned to permit the production of  Machine Learning models AND to apply them to future patients. Be warned though, a model can only be applied accurately if you present it with exactly the same data as was used to build the model.
+
+\section{Clinical Data}
+
+OnkoDICOM has the ability to hold Clinical Data in a DICOM Structured Report format. It will automatically upload those data from a correctly specified CSV file held in a correctly specified site (see Add-On Options for the details). \\
+
+\textcolor{red}{\textbf{Please be cognisant of the need for patient confidentiality if you are using data sets identified with the patient's name}}. To de-identify an image set, use \textbf{Save as Anonymous} (described with the File menu), which replaces the patient identifiers with pseudonyms. Do not make new ID numbers by hashing patient IDs or names with a fixed algorithm such as MD5: anyone who can guess the original IDs can hash them and link the records back to the patients. \\
+
+When opening a patient in OnkoDICOM, the CSV file will be checked and if there is a line matching the patient ID, the DICOM-SR file will be automatically generated. This happens only if the image set includes an RTDOSE file; without one, OnkoDICOM shows a warning in the Clinical Data tab and imports nothing. Only the first line matching the patient ID is used. \\
+
+The Batch Processing allows you to extract all the DICOM-SR data for all patients in the selected directory so that you can check for anonymisation. If an identoifying column remains, it can be deleted from that extracted CSV, and then can be reapplied from within Batch Processing.
+
+\subsection{Required Data}
+
+The amount of required data is determined by your clinical question, the known number of prognostic variables, and any variable which is being modelled. If you wish to model local recurrence after radiotherapy then you will need some fields with the instances of Radiotherapy = Y/N and Local Recurrence = Y/N.
+
+My basic set of required data includes 31 fields and is listed in Table 1.1.
+
+\begin{table}
+    \centering
+    \begin{tabular}{llll}
+        Patient ID & Date of Birth & Gender & Marital Status   \\
+        Date of Diagnosis & ICD10 Site & ICD10 Morphology & Grade   \\
+        Laterality & Size (mm)  &   &     \\
+        max. T stage & max. N stage & max M stage & max Overall Stage   \\
+        Intent (first course) & Surgery & Radiotherapy & Chemotherapy   \\
+        & Immunotherapy & Hormone therapy & Brachytherapy  \\
+        Local Control Status & Regional Control Status & Distant Control Status &  \\
+        Local Control Date & Regional Control Date & Distant Control Date &  \\
+        Alive Status & Cancer Death Status & Last Contact Date  & Date of Death    \\
+    \end{tabular}
+    \caption{List of personally Mandatory, Basic Data Elements}
+    \label{tab:placeholder}
+\end{table}
+
+These elements are sufficient to answer many of the major oncological questions, e.g., what is the cure rate of one group of therapies rather than a different group of therapies for a particular disease and disease stage?
+
+Obviously there are many other variables for particular cancers which are also needed, e.g., Gleason score, ER/PR/HER2 status, but these are additional to the above data rather than substitutionary.
+
+\section{Radiomics}
+
+Radiomics is concerned with extracting features from the area of the image which has been defined as cancer by the oncologist. A feature is a pattern in the image, for example, ``\textit{a 15 pixel row where all have identical CT numbers}'', or ``\textit{a 5x5x5 3D group of pixels, where all pixel values are separated by more than 10 CT numbers}''. \\ \newline 
+Unsurprisingly, you can have any number of patterns. Other features can include a reading frame's \textit{energy} (the sum of the squared pixel values, a measure of their magnitude; not their average, which is the \textit{mean}) or \textit{entropy} (clumping of high or low values on one side) or \textit{kurtosis} (pixel distribution not following a normal curve). In fact the possible number of features is very high (thousands!).\\ \newline
+At present, in order to undertake this kind of data collection you need either very high levels of IT ability (we are talking coding-skills here, not email sending!) or a lot of money to buy one of the commercial offerings that will make the process easy (got \$80K+ to spare?).\\ \newline
+If you are an individual radiation oncologist who wants to get involved by collecting and curating the base data, these are the two challenges. Either take courses to get proficient in Python\footnote{Arguably the most popular computer programming language at present, it is Open Source and has a multitude of libraries of computer functions.}/MatLab\footnote{An extremely popular closed-source prototyping software tool freely distributed in academia but costly in the real world.}, or trry to convince your department to spend a lot of money on something that they probably don't understand or think is worthwhile.
+
+\subsection{Features}
+The terms ``features'' in Radiomics refers to the particular statistical methods used to analyse an area of the image defined by an overlying ROI. There are many features that can be calculated. For example, the average of the CT\# of the enclosed pixels could be calculated, that would be a `feature', or its median value. There are many ways to characterise the selected image area using features such as energy, entropy, distribution, kurtosis, volume, sphericity, length of consecutive pixels of similar grey scan,etc, etc, etc. 
+
+\subsection{PyRadiomics}
+In OnkoDICOM, the extraction of features from image area defined by the ROI *is undertaken by the \textbf{PyRadiomics} library. This is an open source Python library and has been widely used and is validated, and produces ~100 feature variables. There are of course many more features that can be extracted, but these will wait until there are widely available libraries to use. Other commercially available products like {\href{https://radiomics.bio/Radiomix-Toolbox/}{Radiomics Toolbox}} will produce more (~3900) features.
+
+\section{DICOM Standard}
+
+The DICOM standard is the current agreed structure for image configuration to permit interoperability, that is, allow images from one place to be viewed any other place in a viewer configured to this predictable standard. \\ \newline
+These files consist of many parts - a lot of metadata and a lot of image data. The image data is all numerical and is converted to grey scale display by the viewing software. The metadata is defined in 'tags' which can be perused in the OnkoDICOM interface. Some of this metadata is easily understood (patient name, patient ID, referrer's name, time of scan, type of scanner), while others are not. Needless to say it all has some purpose.
+
+\subsection{Viewing DICOM files}
+
+OnkoDICOM is based around imaging file sets of all types:
+\begin{itemize}
+    \item plain imaging files 
+        \begin{itemize}
+            \item CT 
+            \item MR
+            \item PT
+        \end{itemize}
+    \item paired imaging file sets 
+        \begin{itemize}
+            \item PT/CT
+            \item PT/MR
+        \end{itemize}
+    \item radiotherapy file sets, a.k.a. \textbf{DICOM-RT}, a subset of the DICOM standard. The well formed data set consists of 4-6 file types which are all referenced to each other, and these are: 
+    \begin{itemize}
+        \item the CT image files 
+        \item one RTSTRUCT file \\
+        These files are either prefixed with `\textit{RT-}' or called `\textit{rtss}'. DICOM allows an image set to have more than one RTSTRUCT file, but OnkoDICOM works with \textbf{only ONE} at a time. If you find an image set with 2 or more RTSTRUCT files, do not discard any of them: copy the image set, and keep a different RTSTRUCT file with each copy. Within this file, the ROI names should be unique.
+        \item one RTPLAN file \\
+        This file contains the beam parameters for the machine which was to deliver the radiotherapy.
+        \item one RTDOSE file \\ 
+        RTDOSE files can represent beams or whole plan dosimetry, make sure that you retrieve RTDOSE files for the whole plan, not individual beams. The RTDOSE file can also hold a calculated DVH.
+        \item SR files \\
+        Structured Report files are DICOM-compatible files which contain text. In OnkoDICOM, SR files are used to hold PyRadiomics (PyRadiomics-SR) and Clinical Data (ClinicalData-SR).
+    \end{itemize}
+\end{itemize}
+
+\subsection{Business Rules of DICOM-RT function}
+OnkoDICOM will work with radiotherapy files in multiple ways. Complete or partial DICOM-RT file sets will be opened, although:
+\begin{enumerate}
+    \item IF no imaging file set is selected for viewing, other DICOM-RT files cannot be opened
+    \item IF a RTDOSE file is not included, isodose display and DVH functions will not work
+    \item IF a RTSTRUCT file is not included, ROI display and PyRadiomics will not work, however an RTSTRUCT can be produced by Create ROI, ISO2ROI or SUV2ROI.
+    \item The RTPLAN file is not used for anything at present.
+\end{enumerate}
+
+\subsection{Storing Derived Data in DICOM }
+OnkoDICOM will store additional data in various DICOM compatible sites:
+\begin{itemize}
+    \item \textbf{DVH parameters} will be calculated and stored in RTDOSE. \\ The opportunity to produce this will occur the first time a RTDOSE file is opened in OnkoDICOM. After changes to the ROIs present in the RTSTRUCT file, the DVH can be recalculated using the button in the DVH Tab screen.
+    \item \textbf{PyRadiomics output} will be calculated and stored in a DICOM-SR file. This file will be linked to the image set used for the calculation.
+    \item \textbf{Clinical Data} will be pulled from a provided spreadsheet (in CSV format) where the patient's ID numbers will be matched to identify the correct row, and stored in a DICOM-SR linked to the image set open during the import. This process will be described and illustrated later.
+\end{itemize}
+
+\subsection{Exporting Derived Data from DICOM files}
+
+OnkoDICOM can export individual PyRadiomics and DVH data into CSV spreadsheets after calculation. OnkoDICOM can also export aggregated PyRadiomics, DVH and Clinical data from multiple image sets.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newpage

@@ -1,0 +1,58 @@
+\chapter{Suggestions for Use of OnkoDICOM}
+
+\section{Initial Curation of DICOM-RT files}
+At the start there is a learning curve discovering what is actually in your DICOM-RT files, and discovering whether you are actually able to access other DICOM-RT, diagnostic and follow up scans necessary.  \\ \newline
+OnkoDICOM use revolves around a directory structure rather than a PACS system and files are manually downloaded and organised by the user.  \\ \newline
+
+
+\section{Curation and Quality Assurance of DICOM-RT files}
+My DICOM-RT files are over-populated with RT/planner/dosimetrist generated volumes that have not been removed. Naming is non-standardised, highly variable and often erroneous. In the same way that retrospective data has to be `cleaned', so these variations have to be harmonised. Until you have explored many individual DICOM-RTs to understand the consistent patterns, you shouldn't do Batch Processing on ROI Names. \\ \newline
+Start by obtaining some DICOM-RT files that consist of CT, RTSTRUCT, RTPLAN and RTDOSE from your physicist. If there are multiple plans available decide which is most applicable, probably the last plan before the date of treatment start.  \\ \newline
+Learn how to harmonise the names. OnkoDICOM uses a paradigm where the name that you use consistently must match a FMA\underline{ }ID number. It doesn't matter that we may call it a `left eye', but others may call it `eye left', `Eye\underline{ }L', L\underline{ }Eye', 'globe', `GLOBE' or even 'eyeball', so long as you are consistent with your name and it is linked to \textbf{FMA\underline{ }ID 12515}\footnote{Search FMA anatomical names here - https://bioportal.bioontology.org/ontologies/FMA/?p=classes\&conceptid=root}. OnkoDICOM has a function to interchange your names into FMA\underline{ }ID when you want to collaborate, and to change FMA\underline{ }ID back into your names in a shared file. Hence my names can be turned into your names throught the link of FMA\underline{ }ID numbers. In this way the data is interoperable. 
+
+\section{Anonymity of Patient Files }
+Plan how you will deal with your image repository. The hospital servers are an excellent place as the directory will become very large very quickly. One DICOM-RT can be ~120-150MB. Many commercial CTs and MRIs will be substantially larger as they will provide many coronal and sagittal reconstruction image sets, personally I just keep the axial scans of narrow thickness only. While your scans stay on the hospital servers, you are protected by hospital security. Patient confidentiality is greatly at risk if you do not anonymise your patients' files when uploading them to repositories outside of your servers, even on portable laptops. 
+\begin{quote}
+    {\color{red}\textbf{It is your professional and ethical responsibility to maintain patient confidentiality when using OnkoDICOM, OnkoDICOM will not do it for you.}}
+\end{quote}
+
+\section{How much Data is Enough?}
+The image sets you will need will be determined by your research questions. If you wish to correlate something from pre-diagnostic imaging to treatment (e.g., when did the site of the GTVp start to change its PyRadiomic signal?), or something post-treatment with treatment (see pneumonitis question below), then you are going to need more image sets. The Patient IDs in all the image sets must be identical if you are to undertake the research. With the advent of the subgroup selection function in Batch Processing, it now makes sense to arrange the repositories according to the clinical phase of discovery, rather than by patient. \\ \newline
+\noindent Give thought based on whether you will want to include multiple image sets whether before or after radiotherapy. OnkoDICOM can anonymise any image set it can open, and \textbf{Save as Anonymous} gives every image set with the same original Patient ID the same pseudonym, as long as they are anonymised with the same secret value (the pepper, kept in \texttt{\textasciitilde/.OnkoDICOM/pseudonymisation.toml}). So multiple image sets stay linked. Do not make shared IDs by hashing patient data with a fixed algorithm and no secret: anyone who can guess the patient data can recompute the IDs and link the image sets back to the patients. \\ \newline
+
+\section{Research Questions}
+The field of Radiomics can only achieve significance in Oncology if important clinical questions are answered. Clinical questions are asked by oncologists, not data miners. Oncologists already know that clinical data for investigation must be pristine, and so quality assurance of the data substrate which is engineered for the clinical investigation is required. OnkoDICOM can support your image based research questions by allowing you to produce new ROIs and output data for analysis. \\ \newline
+For example if you wish to investigate the imaging differences between the radiotherapy and immunotherapy causes of pneumonitis, you are likely to have a DICOM-RT with the radiation plan, and at least one follow up CT scans with changes of pneumonitis. OnkoDICOM can produce the following: \\
+
+\begin{enumerate}
+    \item Using the DICOM-RT, produce DVH data for the plan
+    \item Using the DICOM-RT, employ \textbf{ISO2ROI} to render a number of isodose lines in ROIs (e.g., ISO2000) on the DICOM-RT
+    \item Using the Follow Up scan, employ \textbf{CreateROI} to define all of the pneumonitis in any arrangement you desire (all in Lung\underline{ }R, all in Lung\underline{ }L). This can be done by contouring all of the pneumonitis changes and then employing \textbf{ManipulateROI} to select out the pneumonitis overlapping either lung.
+    \item Using Image Fusion, employ \textbf{TransferROI} to copy ISO2000 from the DICOM-RT to the Follow Up scan.
+    \item Using the follow Up scan with the transferred ISO2000, employ \textbf{ManipulateROI} to further subdivide the pneumonitis into those inside ISO2000 and those outside.
+    \item Use \textbf{PyRadiomics} to calculate the features of these newly defined ROIs.
+\end{enumerate}
+
+\noindent If you have a large number of pneumonitis image files in one directory, the batch processing allows you:
+\begin{itemize}
+    \item to calculate all the DVH graphs for all DICOM-RT in the directory and export them all to one spreadsheet file.
+    \item to perform ISO2ROI on the whole directory
+    \item perform PyRadiomics on all image sets with CT and RTSTRUCT files produce a PyRadiomics-SR file, and export all PyRadiomics data from the SR file to a spreadsheet file.
+\end{itemize}
+
+\section{Here's what my data looks like!}
+This section will reveal to you why OnkoDICOM exists. Clinical data requires curation. This short pictorial essay to show what I start with. The pictures relate to just 6 H\&N plans.
+
+\subsection{ROI Names}
+Here are the five (yes, FIVE) screens worth of ROI names from the 6 patients. Those that match the Standardised Names are not displayed, those requiring only a case change are auto-selected for checking. All others have to be deleted, modified or ignored. \\
+
+\noindent \includegraphics[width=4.5cm,frame]{Pictures/OnkoDICOM.Batch.6DICOMRT.01.png} \hspace{1cm}
+\includegraphics[width=4.5cm,frame]{Pictures/OnkoDICOM.Batch.6DICOMRT.02.png} \hspace{1cm}
+\includegraphics[width=4.5cm,frame]{Pictures/OnkoDICOM.Batch.6DICOMRT.03.png} \\
+\includegraphics[width=4.5cm,frame]{Pictures/OnkoDICOM.Batch.6DICOMRT.04.png} \hspace{1cm}
+\includegraphics[width=4.5cm,frame]{Pictures/OnkoDICOM.Batch.6DICOMRT.05.png}
+
+\section{Manage Frustration}
+OnkoDICOM will not do everything that you desire, it is software that undergoes development once a year according to the number of University of Wollongong Computer Science students who elect to be involved in the project. The current state of the software is the result of 8 excellent motivated teams working over four years. To date, all Computer Science students in the teams have gained High Distinctions for their work, and when seeking employment all have used the project as evidence of their proficiency in software development. \\ \newline
+The project is developed in Python, and collaboration is invited. The project owners invite feedback, though users should understand that OnkoDICOM2023 will be released around October 2023, and so any real dysfunction and perceived lack of functionality will remain at least until then. 
+\newpage

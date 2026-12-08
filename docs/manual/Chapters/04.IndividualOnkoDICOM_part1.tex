@@ -1,0 +1,381 @@
+\chapter{``Individual'' OnkoDICOM}
+
+\section{Why?}
+    In the initial learning phase, it is important to start curating DICOM-RT image sets using the individual functions. There are patterns of use peculiar to individual departments which must be perceived before they can be altered as a batch. Individual use of the components will also give insight into how ROIs and other data might be used and combined to answer clinical questions.
+    
+\section{Splash screen}
+    When you open OnkoDICOM you will be greeted with a splash screen. \begin{figure}[H]
+    \includegraphics[scale=0.4, frame]{Pictures/OnkoDICOM.Second.png}
+    \centering\end{figure}
+
+\section{Select Patient Window}
+    After selecting the individual patient option, the patient selection screen will appear displaying the contents of the default directory listed according to their DICOM tag/UID links, rather than according to the directory groupings. \\ 
+    
+    \begin{figure}[H]
+    \includegraphics[scale=0.4,frame]{Pictures/OnkoDICOM.SelectPatientWindow.png}
+    \centering
+    \end{figure}
+    This process will take more time with larger directories. Once the files structure has been loaded, you will find that if you return the data will display unchanged. However if you remove or add files into the directory, the file data will be out of date. \\ \newline 
+    To select a patient or set of files, the specific boxes must be ticked. You cannot open files from different patients at the same time. The selected line has a purple background. \\ \newline
+    \begin{figure}[H]
+    \includegraphics[scale=0.4, frame]{Pictures/OnkoDICOM.SelectedPatient.png}
+    \centering
+    \end{figure}
+    \noindent Here the top DICOM study for the patient has been selected. If a collection of DICOM studies are available and wish to be considered together (e.g., fused, or ROIs interchanged), care must be taken to use the same identifiers on all image sets. \\ \newline
+    {\color{ocre}OnkoDICOM's pseudo-anonymising function (``Anon``, \textbf{Save as Anonymous}) gives every study with the same original Patient ID the same pseudonym, so anonymised studies can still be considered together. The pseudonyms depend on a secret value, the pepper, kept in \texttt{\textasciitilde/.OnkoDICOM/pseudonymisation.toml}. Studies anonymised on another computer, or after that file is lost or replaced, get different pseudonyms; to link them, the same file must be used.}
+
+
+\section{Main Screen}
+If the selected image set includes an RTDOSE and RTSTRUCT, you will have the opportunity to calculate DVHs. If the file is being opened for the first time, it is advisable to NOT calculate the DVH as there may be many non-clinical ROIs present in the RTSTRUCT file. It is better to clean the ROI list and then calculate the DVHs. 
+
+\begin{figure}[H]
+\includegraphics[scale=0.4,frame]{Pictures/OnkoDICOM.SelectDVHcalculationWindow.png}
+\centering
+\end{figure}
+    
+After answering the DVH question, the OnkoDICOM Main Screen will appear. All individual functions are accessed from this screen.
+\newline
+\begin{figure}[H]
+\includegraphics[scale=0.4, frame]{Pictures/OnkoDICOM.MainWindow.png}
+\centering
+\end{figure}
+\vspace{1em}
+\noindent The layout consists of several rows across the top with a drop down menu strip, a strip of purple icons, a strip containing the patient's identifiers, and then two vertical tabbed areas. \\ \newline
+The left hand vertical area contains information and functions relating to Structures or Regions of Interest (ROIs) pulled from RTSTRUCT, and Isodoses pulled from RTDOSE. \\ \newline
+The right hand vertical area contains 6 tabs for the DICOM View of individual image set (either CT, MR or PT), the Dose-Volume Histogram (DVH) view, the DICOM Tree, Clinical Data, Image Fusion and PET-CT viewer. These will be explained in detail below.
+
+%%%
+\section{Main Screen - Drop-down Menu Strip}
+\vspace{1em}
+
+\subsubsection{File}
+
+    \begin{figure}[H]
+    \includegraphics[scale=2, frame]{Pictures/OnkoDICOM.Menu.File.png}
+    \centering
+    \end{figure}
+%%%
+\begin{quote}
+The File item has 4 choices: \\
+\begin{description}
+    \item \textbf{Open New Patient} \\
+    When the curation of the current image set is complete, and you wish to open another image set.\\
+    This menu choice has an identical function with the first icon on the next Icon line.
+    \item \textbf{Save RTSTRUCT changes} \\
+    After you have made manual changes to ROIs, either by renaming, deleting or creating ROIs, you will be asked to confirm these actions and finally need to save the updates.\\
+    If you try to open a New Patient and have unsaved RTSTRUCT changes, you will be asked to confirm saving or losing of the RTSTRUCT changes.
+    \item \textbf{Save as Anonymous}\\
+    If you wish to de-identify the image set, the ANON process  will change the patient identifiers in all of the files , and ask if you wish to undertake PyRadiomics after the identity change. If you have run PyRadiomics before de-identification, you so not need to run it again.\\
+    The ANON process replaces a defined list of identifying values with pseudonyms. It deliberately leaves PatientSex, PatientWeight and PatientSize unchanged (and, in structured reports (SR), SeriesDescription, which OnkoDICOM uses to identify them), and it does not alter the image pixels, so any name or date burned into an image remains. It makes no claim of conformance to a DICOM de-identification profile. \textbf{Check the anonymised files before you share them.}\\
+    The ANON process will also write the old and new identifiers into a CSV file which is displayed in Add On Options under the \textbf{Patient ID - Hash ID} tab
+    \item \textbf{Exit} \\
+    This choice will close OnkoDICOM.
+\end{description}
+\end{quote}
+%%%
+\newpage
+\subsubsection{Tools}
+\begin{figure}[H]
+\includegraphics[scale=2, frame]{Pictures/OnkoDICOM.Menu.Tools.png}
+\centering
+\end{figure}
+\begin{quote}
+The Tools item has 5 choices:
+\begin{description}
+    \item \textbf{Zoom Out} \\
+    This menu choice will decrease the size of the image. \\
+    This menu choice has an identical function with the second icon on the next Icon line (magnifying glass -).
+    \item \textbf{Zoom In} \\
+    This menu choice will increase the size of the image. \\
+    This menu choice has an identical function with the third icon on the next Icon line (magnifying glass +).
+    \item \textbf{Windowing} \\
+    This menu choice will change the image setting - Lung, Soft Tissue, Bone, or Brain settings. \\
+    This menu choice has an identical function with the fourth icon on the next Icon line.
+    New Windowing settings can be added using the \textbf{Image Windowing} tab in Add On Options
+    \item \textbf{Transect} \\
+    This menu choice allows a line to be drawn across the image display, and produces a graph showing the CT\# traversed by the line. \\
+    This menu choice has an identical function with the fifth icon on the next Icon line.    
+    \item \textbf{Add On Options} \\
+    This menu choice will open a screen with multiple tabs which will allow you to set multiple preferences for OnkoDICOM. \\
+    This menu choice has an identical function with the last icon on the next Icon line.    
+\end{description}
+\end{quote}
+%%%
+\newpage
+\subsubsection{Export}
+\begin{figure}[H]
+\includegraphics[scale=2, frame]{Pictures/OnkoDICOM.Menu.Export.png}
+\centering
+\end{figure}
+\begin{quote}
+The Export item has 2 choices:
+\begin{description}
+    \item \textbf{Export PyRadiomics} \\
+    This menu item engages the PyRadiomics pipeline that produces the 132 features of all of the ROIs present inside the RTSTRUCT file. Once started the process cannot be aborted without closing the program. The results will be saved into a DICOM-compatible Structured Report in the directory holding the image set.
+\item \textbf{Export DVH} \\
+    This menu item produces DVH data from the RTDOSE and RTSTRUCT files in the image set. Computed DVH data is saved inside the RTDOSE file. \\
+    When an image set containing a RTDOSE/RTSTRUCT pair is opened and there is no stored DVH data, the DVH will be calculated and stored.
+\end{description}
+\end{quote}
+%%%
+\subsubsection{Help}
+\begin{figure}[H]
+\includegraphics[scale=2, frame]{Pictures/OnkoDICOM.Menu.Help.png}
+\centering
+\end{figure}
+\begin{quote}
+\begin{description}
+    \item \textbf{Help} \\
+    This menu item will open a web browser and load the OnkoDICOM website where you will find this document.
+\end{description}  
+\end{quote}
+%%%
+\newpage
+\section{Main Screen - Purple Icon Strip}
+\begin{figure}[H]
+\includegraphics[scale=0.4, frame]{Pictures/OnkoDICOM.Icon.List.png}
+\centering
+\end{figure}
+The Icon strip contains 11 icons on the left and 3 on the right. The icons from the left are:
+\vspace{1em}
+\subsection{Open New Patient}
+    \vspace{1em}
+    \begin{quote}
+    \includegraphics[scale=1.4]{Pictures/OnkoDICOM.Icon.1.png} \\
+    When the curation of the current image set is complete, and you wish to open another image set.
+    \end{quote}
+\vspace{1em}
+\subsection{Zoom Out}
+    \vspace{1em}
+    \begin{quote}
+    \includegraphics[scale=1.4]{Pictures/OnkoDICOM.Icon.2.png} \\
+    This menu choice will decrease the size of the image.
+    \end{quote}
+\vspace{1em}    
+\subsection{Zoom In}
+\vspace{1em}
+    \begin{quote}
+    \includegraphics[scale=1.4]{Pictures/OnkoDICOM.Icon.3.png} \\
+        This menu choice will increase the size of the image.
+    \end{quote}
+\vspace{1em}    
+\subsection{Windowing}
+    \vspace{1em}
+    \begin{quote}
+    \includegraphics[scale=1]{Pictures/OnkoDICOM.Icon.4.png} \\
+    This menu choice will change the image setting - Lung, Soft Tissue, Bone, or Brain settings.
+    \end{quote}
+\vspace{1em}    
+\subsection{Transect}
+    \vspace{1em}
+    \begin{quote}
+    \includegraphics[scale=1.4]{Pictures/OnkoDICOM.Icon.5.png} \\
+    
+    This menu choice allows a line to be drawn across the image display, and produces a graph showing the CT\# traversed by the line.\\
+    
+    \includegraphics[height=4cm]{Pictures/OnkoDICOM.Icon.5a.png} 
+    \includegraphics[height=4cm]{Pictures/Arrows.png} 
+    \includegraphics[height=4cm]{Pictures/OnkoDICOM.Icon.5b.png} 
+    \end{quote}
+\vspace{1em}    
+\subsection{Single Window DICOM View}
+    \vspace{1em}
+    \begin{quote}
+    \includegraphics[scale=1.4]{Pictures/OnkoDICOM.Icon.6.png} \\
+    
+    This is the default view of any DICOM images opened in OnkoDICOM, whether CT, MR or PT.\\
+    
+    \includegraphics[height=4cm]{Pictures/OnkoDICOM.Icon.6a.png}
+    \end{quote}
+\newpage  
+\subsection{Four window DICOM View}
+    \vspace{1em}
+    \begin{quote}
+    \includegraphics[scale=1.4]{Pictures/OnkoDICOM.Icon.7.png} \\
+    
+    This is an optional view of any DICOM images opened in OnkoDICOM, whether CT, MR or PT. A 3D view can be activated in the fourth window if desired. \\
+    
+    \includegraphics[height=4cm]{Pictures/OnkoDICOM.Icon.7a.png}
+    \includegraphics[height=4cm]{Pictures/Arrows.png} 
+    \includegraphics[height=4cm]{Pictures/OnkoDICOM.Icon.7b.png}
+    \end{quote}
+\vspace{1em}    
+\subsection{Show Cut Lines (Cross hairs in Four Window DICOM View)}
+    \vspace{1em}
+    \begin{quote}
+    \includegraphics[scale=1.4]{Pictures/OnkoDICOM.Icon.8.png} \\
+    
+    The cross hairs in the 3 windows show the position of the displayed image\\
+    
+    \includegraphics[scale=1]{Pictures/OnkoDICOM.Icon.8a.png}\\
+    
+    The sliders to the right will move the image and the cross hairs on the other views.\\
+    
+    \includegraphics[scale=1]{Pictures/OnkoDICOM.Icon.8b.png}\\
+    
+    Clicking the mouse inside the image will move the three views to that position.\\
+    
+    \includegraphics[scale=1]{Pictures/OnkoDICOM.Icon.8c.png}
+    \end{quote}
+\newpage 
+
+\subsection{Image Fusion}
+    \vspace{1em}
+    \begin{quote}
+    \includegraphics[scale=0.5]{Pictures/OnkoDICOM.Icon.10a.png} \\
+    
+    Image Fusion can be undertaken as either a manual or an automated process. \\ \newline
+    Pressing the image fusion button activates a process which uses the loaded image set as the base for the fusion. A second patient selection window will open. Only non-identical image sets with the same identifiers can be loaded for fusion. \\ 
+    
+    \includegraphics[scale=0.4]{Pictures/OnkoDICOM.Icon.10b.png} \\
+    
+\subsubsection{AutoFusion}
+
+    The auto-fusion process will run and then switch to a 3-window view and display the results. One scan will project in green, the second in purple. Areas of matching contrast, i.e., bone over bone, lung over lung will appear as grey scale. \\ 
+    
+    In the fourth window is a button allowing transfer of ROIs between the two scans. All or selected ROIs can be transferred. If an identically named ROI is present on both scans, a suffix will be added to the imported ROI.\\
+    
+    The ROIs are selected for transfer by double click on individual ROIs or by using the arrow button for all ROIs.
+
+\subsubsection{Manual Fusion}
+
+    Once the \textit{Base} and \textit{Overlay} image sets have been loaded, they are displayed in a 3-axis view like AutoFusion, in a new tab along with the additional manual controls.\\
+
+    \begin{itemize}
+        \item There is an option called \textbf{Overlay Colours} to change the Base/Overlay fusion colour pairing from Purple/Green, to Blue/Yellow, or Red/Cyan as desired.\\
+        \item The three buttons under the colour selection are for \textbf{\textit{fine control}}. \\
+        \begin{itemize}
+            \item The first \textbf{crossroads button} parallels the adjustment for Translate and is achieved by clicking on the part of the screen towards which the \textit{overlay} image should move. 
+            \item The second \textbf{rotary button} parallels the adjustment for Rotate, but is a little more difficult to use. 
+            \item The \textbf{window button} provide an area in the fusion which only shows the base image to check parts of the image for confluence.\\
+        \end{itemize}
+        \item The slider controls under \textbf{Translate} provide L/R, P/A and I/S adjustment.\\
+        \item The slider controls under \textbf{Rotate} provide Pitch, Yaw and Roll adjustment.\\
+        \item \textbf{Opacity} can also be adjusted by moving the slide to make the \textit{base} or the \textit{overlay} more transparent as needed.\\
+        \item The remaining four buttons allow for: \\
+        \begin{itemize}
+            \item resetting a fusion back to the starting overlay,
+            \item saving the DICOM Transform object back into the directory of the \textit{overlay} image set,
+            \item loading of the DICOM Transform object from the \textit{overlay} image's directory to re-enact a previous fusion, and
+            \item visualisation of the Transform object current parameters.
+        \end{itemize}
+        
+    \end{itemize}
+     
+    In the fourth window is a button allowing transfer of ROIs between the two scans. All or selected ROIs can be transferred. If an identically named ROI is present on both scans, a suffix will be added to the imported ROI.\\
+    
+    The ROIs are selected for transfer by double click on individual ROIs or by using the arrow button for all ROIs.
+    
+%    \includegraphics[scale=1.25]{Pictures/OnkoDICOM.Icon.9a.png} \\
+    \end{quote}
+\newpage
+
+\subsection{Add-On Options}
+    \begin{quote}
+    \includegraphics[scale=1.4]{Pictures/OnkoDICOM.Icon.9.png} \\
+    
+    This menu choice will open a screen with multiple tabs which will allow you to set multiple preferences for OnkoDICOM. \\
+    
+    \includegraphics[scale=1.25]{Pictures/OnkoDICOM.Icon.9a.png} \\
+    \end{quote}
+    
+\subsubsection{Image Windowing} 
+    
+    The Image Windowing tab allows the user to add additional settings to view different image types and tissues.\\
+    
+    \includegraphics[scale=1.25]{Pictures/OnkoDICOM.Icon.9b.png} \\
+    
+\subsubsection{Standard Organ Names} 
+    
+    The use of Standardised Naming is a fundamental requirement to allow collaboration between different individuals and groups in research. This is particularly important in Radiomics research where the definitions of various names should be explicit and correct and inter-operable. The current most appropriate method is to use the Foundational Model of Anatomy which assigns an ID to each anatomical entity. This module contains a listing of applicable codes correlated with FMA IDs and the web page that defines the entity. \\
+    
+    It is incumbent on the user to ensure that changes to the Standard Names are anatomically consistent with reality. \\
+    
+    Batch Processing converts Standard Names to FMA IDs, and FMA IDs back to Standard Names (see ROIName2FMA\underline{ }ID in Batch Processing).\\
+    
+    \includegraphics[scale=1.25]{Pictures/OnkoDICOM.Icon.9c.png} \\
+    
+\subsubsection{Standard Volume Names} 
+
+    The use of Standard Prefixes is peculiar to Radiation Oncology. This list covers the accepted prefixes in use in the definitions of volumes - GTV, CTV, ITV and PTV. \\
+    The standard prefixes for ROIs autogenerated from isodoses (ISO) and PT scans (SUV) are also included. \\
+    
+    The prefix OTR covers ``Overlap Target Volume'' defining overlaps between PTV and OAR/PRV where dose may be ameliorated.\\
+    
+    \includegraphics[scale=1.25]{Pictures/OnkoDICOM.Icon.9d.png}\\
+    
+\subsubsection{Create ROIs from Isodoses} 
+
+    The Create ROIs from Isodoses is new functionality activated by a button in the lower part of the Isodoses window. When used it will produce ROIs from the isodoses present in the configured list. \\
+    
+    The isodose levels can be set as absolute isodoses (6000cGy \textgreater\textgreater ISO6000) or as a percentage of the prescribed dose (50\% isodose \textgreater\textgreater ISOp\underline{ }0). \\
+    
+    The list can be increased or reduced as desired.\\
+    
+    \includegraphics[scale=1.25]{Pictures/OnkoDICOM.Icon.9e.png}\\
+\newpage    
+\subsubsection{Patient ID - Hash ID} 
+
+    The Patient ID - Hash ID was described previously. When the ANON function is used a new directory is produced with a Hash ID that relates to the image set, and the identifying values in the DICOM tags are replaced with pseudonyms, with the exceptions described under \textbf{Save as Anonymous}. The old and new identifiers are written into a spreadsheet that can be saved elsewhere.\\
+    
+    {\color{red} \rule{\linewidth}{0.5mm} \\%}
+    \textbf{The contents of this file identifies patients, if it is use, you have the  responsibility to ensure the security of this file.}\\
+    %{\color{red} 
+    \rule{\linewidth}{0.5mm} }\\
+    
+    \includegraphics[scale=1.25]{Pictures/OnkoDICOM.Icon.9f.png} \\
+    
+\subsubsection{Line \& Fill Configuration} 
+
+    The Line \& Fill Configuration allows the user to alter the appearance of the ROI and isodose overlays in the main DICOM View windows.\\
+    
+    \includegraphics[scale=1.25]{Pictures/OnkoDICOM.Icon.9g.png} \\
+  
+\subsubsection{Default Directory} 
+
+    The Default Directory will always have an entry as it is set with the first start of OnkoDICOM. A different default directory can be set here.\\
+    
+    \includegraphics[scale=1.25]{Pictures/OnkoDICOM.Icon.9h.png} \\
+    
+\subsubsection{Clinical Data Directory} 
+
+    This Option identifies the location a clinical data CSV file. Apart from 2 columns, any text data can be added, so long as three conditions are met:
+    \begin{enumerate}
+        \item It is a CSV (Comma Separated Variable) format file.
+        \item The first spreadsheet column is the Patient ID.
+        \item Clinical Data Patient ID in CSV matches the Image set Patient ID (Clinical Data). No match, no imported.
+        \item The second spreadsheet column is the Patient Diagnosis (use ICD10).
+    \end{enumerate}
+
+    {\color{red} \rule{\linewidth}{0.5mm} \\%}
+    \textbf{The Patient ID column must match the image sets' Patient ID, so if those IDs identify patients, this file identifies them too: protect it as you protect the image sets. The other columns must contain no patient identifiers. Record durations rather than dates as entries are recorded in plain text.}\\
+    %{\color{red} 
+    \rule{\linewidth}{0.5mm} }\\
+
+     \includegraphics[scale=0.3]{Pictures/OnkoDICOM.AddOnOptions.ClinicalData.png} \\
+     
+\subsubsection{Export Data}
+
+This icon provides the choice to export PyRadiomics data or DVH data. In both cases the data will be exported to DICOM-SR files stored with the imaging files.\\
+
+\includegraphics[scale=0.75]{Pictures/OnkoDICOM.IconBar.ExportIcon.png} \\
+
+\subsubsection{ANON}
+
+This icon will launch the Pseudo-anonymisation process to de-identify the DICOM files associated with the selected image set. At the end of the process, the old Patient ID and the new Patient ID will be recorded in the \textbf{Add-On Options | Patient ID - Hash ID} section \\
+
+\includegraphics[scale=0.75]{Pictures/OnkoDICOM.IconBar.ANON.png} \\
+ 
+\subsubsection{Save RTSTRUCT}
+
+After using the Create ROI, Delete ROI or Manipulate ROI buttons, the RTSTRUCT changes need to be saved into the RTSTRUCT file. This file activates the save.\\ \newline If you forget to save the changes, you will be reminded if you try to change to a new patient. \\
+
+\includegraphics[scale=0.75]{Pictures/OnkoDICOM.IconBar.SaveRTSTRUCT.png} \\
+ 
+\newpage
+\section{Main Screen - Patient Identity Strip}
+The third line down provides the information present in the DICOM tags that identify the patient.\\
+    
+\noindent The \textbf{ID:} entry is important if you wish to pull Clinical Data in with the image files as a DICOM-SR (Structured Report) file. The patient's image file ID and the entry into the first column of the Clinical Data CSV file (`Patient\underline{ }ID') \underline{must} match.\\
+    
+\includegraphics[width=\textwidth]{Pictures/OnkoDICOM.IDstrip.png} \\

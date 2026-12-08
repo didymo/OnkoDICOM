@@ -1,0 +1,54 @@
+%% Create ROI
+
+\subsection{Draw ROI}
+    [Renewed in 2025]\\
+    
+    To create ROIs, first set the main DICOM View to the desired window level display. Press the \textbf{Draw ROI} button and a new window will appear. \\
+
+    \includegraphics[height=10cm,frame]{Pictures/OnkoDICOM.MainWindow.ROI.Create.01.png} \\
+    
+    The top row provides five functions that permit you to \textbf{Set the Colour} of the ROI, \textbf{Undo} or \textbf{Redo} the last action, take the current ROI and \textbf{Quick Copy Up} one Slice, or \textbf{Quick Copy Down} one Slice. \\
+
+    \noindent Below this are thirteen buttons and five value selections which allow for manipulation of the Draw functions. Moving down and left to right, the functions are:\\
+    \begin{itemize}
+        \item \textbf{Select ROI Name} which provides a Standardised List of Anatomical Names based on the FMA\footnote{Foundational Model of Anatomy}. You must choose one name. [If you wish to have a novel, non-standard name, choose any name, do the contour, save it and then change the name in the DICOM View window.]\\
+        \item \textbf{Brush} provides a circular brush of the size listed in the first value setting box under the purple buttons. The perimeter of the brush will be the selected colour. When drawn across the image the colour will be superimposed, and on mouse button release only the pixels matching the \textbf{Pixel Range} will be retained. To contour:\\
+        
+        \begin{itemize}
+            \item LUNGS, set the Pixel Range to 0 -- 850.
+            \item BONES, set the Pixel Range to 1125 -- 6000
+            \item FAT, set the Pixel Range to 900 -- 960
+            \item PAROTID GLANDS, set the Pixel Range to 980 -- 1040
+            \item MUSCLE, set the Pixel Range to 1000 -- 1120
+            \item ... it pays to experiment to find the correct numbers!\\
+        \end{itemize} 
+        
+        \item \textbf{Pen} provides a tool to draw a loop. All of the pixels inside the loop matching the Pixel range will be selected. \\
+        \item \textbf{Trim ROI} provides a function to \textit{reduce the ROI borders}, it will not expand the borders.\\
+        \item \textbf{Remove ROI} will remove the drawn ROI on the current slice, but leave other slices intact.\\
+        \item \textbf{Multi} creates an ROI for the pixel range described within the nominated slices.\\
+        
+        \includegraphics[height=3cm]{Pictures/Screenshot_20251021_230208.png}\\
+        \item \textbf{Fill} functions to 'lasso' an area matching the pixel value boundary set on click of the mouse.\\
+        \item \textbf{Copy ROI} permits the drawn ROI to be copied to the nominated slices. \\
+        
+        \includegraphics[height=3cm]{Pictures/Screenshot_20251021_230627.png}\\
+        \item \textbf{Zapper} is a delete function. a Click of the mouse on an unwanted area will remove the individual contour. \\
+        \item \textbf{Transect} is a function which allows a line to be drawn across the screen to interrogate the CT numbers of pixels. This can inform your choice of min and max on the Pixel Range.\\
+        \item \textbf{Erase DAGs} will remove small islands that have been selected when using the Pixel Range function \footnote{Originally a word meaning the dried faeces left dangling from the wool on a sheep's rear end; used colloquially for small hanging bits of refuse like pilling on a jersey.}.\\
+        \item \textbf{Save} will save the ROI and exit the window back to the DICOM View screen. The RTSTRUCT must be saved for this to become permanent. \\
+        \item \textbf{Cancel} will exit the Draw ROI function and return you to the DICOM View window, discarding all changes.\\
+    \end{itemize} 
+    
+    \includegraphics[height=10cm,frame]  {Pictures/OnkoDICOM.MainWindow.ROI.Create.01.png} \\
+
+    The five value selection boxes include the following:\\
+
+    \begin{itemize}
+        \item \textbf{Brush Size}, I'm not going to explain this! \\
+        \item \textbf{Opacity}, where a value of 0 is complete transparency. This is unusable as the selected pixels cannot be appreciated. Values below 50 are not recommended. A value of 255 will render the selection completely opaque, which is also of limited usefulness if you wish to use \textbf{Trim ROI} as the new boundary cannot be appreciated.\\
+        \item \textbf{Erase Dags} sets the number of connected pixels which will be erased by the \textbf{Erase DAGs} function. Setting this number too high risks losing required contours.\\
+        \item \textbf{Pixel Range Min:} sets the value for exclusion of pixels, namely that all pixels \textbf{LESS} than the selected value will be ignored. \\
+        \item \textbf{Pixel Range Max:} similarly sets the value for exclusion of pixels, namely that all pixels \textbf{MORE} than the selected value will be ignored.
+    \end{itemize}
+\newpage
