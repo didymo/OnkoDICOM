@@ -22,7 +22,7 @@
     \centering
     \end{figure}
     \noindent Here the top DICOM study for the patient has been selected. If a collection of DICOM studies are available and wish to be considered together (e.g., fused, or ROIs interchanged), care must be taken to use the same identifiers on all image sets. \\ \newline
-    {\color{ocre}OnkoDICOM has a pseudo-anonymising function (``Anon``) but this will not produce the same identifiers for multiple studies. At the moment, CT \& MRI can be anonymised by dicompyler\footnote{\href{https://www.dicompyler.com/}{https://www.dicompyler.com/}} or Aliza\footnote{A capable and cheap DICOM viewer - \href{https://www.aliza-dicom-viewer.com/}{https://www.aliza-dicom-viewer.com/}}, and PET can be anonymised by Aliza.}
+    {\color{ocre}OnkoDICOM's pseudo-anonymising function (``Anon``, \textbf{Save as Anonymous}) gives every study with the same original Patient ID the same pseudonym, so anonymised studies can still be considered together. The pseudonyms depend on a secret value, the pepper, kept in \texttt{\textasciitilde/.OnkoDICOM/pseudonymisation.toml}. Studies anonymised on another computer, or after that file is lost or replaced, get different pseudonyms; to link them, the same file must be used.}
 
 
 \section{Main Screen}
@@ -66,6 +66,7 @@ The File item has 4 choices: \\
     If you try to open a New Patient and have unsaved RTSTRUCT changes, you will be asked to confirm saving or losing of the RTSTRUCT changes.
     \item \textbf{Save as Anonymous}\\
     If you wish to de-identify the image set, the ANON process  will change the patient identifiers in all of the files , and ask if you wish to undertake PyRadiomics after the identity change. If you have run PyRadiomics before de-identification, you so not need to run it again.\\
+    The ANON process replaces a defined list of identifying values with pseudonyms. It deliberately leaves PatientSex, PatientWeight and PatientSize unchanged (and, in structured reports (SR), SeriesDescription, which OnkoDICOM uses to identify them), and it does not alter the image pixels, so any name or date burned into an image remains. It makes no claim of conformance to a DICOM de-identification profile. \textbf{Check the anonymised files before you share them.}\\
     The ANON process will also write the old and new identifiers into a CSV file which is displayed in Add On Options under the \textbf{Patient ID - Hash ID} tab
     \item \textbf{Exit} \\
     This choice will close OnkoDICOM.
@@ -109,7 +110,7 @@ The Tools item has 5 choices:
 \begin{quote}
 The Export item has 2 choices:
 \begin{description}
-    \textbf{Export PyRadiomics} \\
+    \item \textbf{Export PyRadiomics} \\
     This menu item engages the PyRadiomics pipeline that produces the 132 features of all of the ROIs present inside the RTSTRUCT file. Once started the process cannot be aborted without closing the program. The results will be saved into a DICOM-compatible Structured Report in the directory holding the image set.
 \item \textbf{Export DVH} \\
     This menu item produces DVH data from the RTDOSE and RTSTRUCT files in the image set. Computed DVH data is saved inside the RTDOSE file. \\
@@ -290,7 +291,7 @@ The Icon strip contains 11 icons on the left and 3 on the right. The icons from 
     
     It is incumbent on the user to ensure that changes to the Standard Names are anatomically consistent with reality. \\
     
-    In future editions, OnkoDICOM will possess a function to interchange Standard Name with FMA ID.\\
+    Batch Processing converts Standard Names to FMA IDs, and FMA IDs back to Standard Names (see ROIName2FMA\underline{ }ID in Batch Processing).\\
     
     \includegraphics[scale=1.25]{Pictures/OnkoDICOM.Icon.9c.png} \\
     
@@ -315,7 +316,7 @@ The Icon strip contains 11 icons on the left and 3 on the right. The icons from 
 \newpage    
 \subsubsection{Patient ID - Hash ID} 
 
-    The Patient ID - Hash ID was described previously. When the ANON function is used a new directory is produced with a Hash ID that relates to the image set but has no identifiers of the original patient left in the DICOM tags. The old and new identifiers are written into a spreadsheet that can be saved elsewhere.\\
+    The Patient ID - Hash ID was described previously. When the ANON function is used a new directory is produced with a Hash ID that relates to the image set, and the identifying values in the DICOM tags are replaced with pseudonyms, with the exceptions described under \textbf{Save as Anonymous}. The old and new identifiers are written into a spreadsheet that can be saved elsewhere.\\
     
     {\color{red} \rule{\linewidth}{0.5mm} \\%}
     \textbf{The contents of this file identifies patients, if it is use, you have the  responsibility to ensure the security of this file.}\\
@@ -347,7 +348,7 @@ The Icon strip contains 11 icons on the left and 3 on the right. The icons from 
     \end{enumerate}
 
     {\color{red} \rule{\linewidth}{0.5mm} \\%}
-    \textbf{Ensure that the CSV contents have no patient identifiers. Record durations rather than dates as entries are recorded in plain text.}\\
+    \textbf{The Patient ID column must match the image sets' Patient ID, so if those IDs identify patients, this file identifies them too: protect it as you protect the image sets. The other columns must contain no patient identifiers. Record durations rather than dates as entries are recorded in plain text.}\\
     %{\color{red} 
     \rule{\linewidth}{0.5mm} }\\
 
