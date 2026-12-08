@@ -6,11 +6,11 @@ The first ability is rare in a radiation oncologist, and even if you were able, 
 And mixed in with difficulties is the problem of data curation. Here are some of the data realities:
 \subsubsection{Rubbish Data}
 It has been said often, \textit{rubbish in, rubbish out}. It's corollary however is rarely stated, \textit{good data in, good analysis out}. \\ \newline
-Unfortunately most data mining activities in medicine at present belong in the rubbish category for several reasons. \\ \newline 
-The extent and quality of routine oncology data is very poor.\footnote{A 2017 report on routine data quality in the local Oncology Information System using an instantaneous data pull revealed that for 12000+ patients with an entered cancer diagnosis, only 18.84\% had all 19 basic `should know' clinical data points were completed. The author was heard to say that this data set is probably 18.8\% better than any other data source in his state. \\ https://pubmed.ncbi.nlm.nih.gov/29968624} Even data collected by registry staff and dedicated nurses is consistently 20\% in error. This stems from the fact that it takes 10 years to train a willing brain to understand the oncological paradigm in detail so that nuances of oncology knowledge structure (and thus the data) can be understood and fit into an oncologically relevant storage scheme. \\ \newline Generally this is achieved by using the out-of-date paradigms that have us filling in spreadsheets, rather than reporting data directly from Information Systems. 
+Unfortunately most data mining activities in medicine at present belong in the rubbish category for several reasons. \\ \newline
+The extent and quality of routine oncology data is very poor.\footnote{A 2017 report on routine data quality in the local Oncology Information System using an instantaneous data pull revealed that for 12000+ patients with an entered cancer diagnosis, only 18.84\% had all 19 basic `should know' clinical data points were completed. The author was heard to say that this data set is probably 18.8\% better than any other data source in his state. \\ https://pubmed.ncbi.nlm.nih.gov/29968624} Even data collected by registry staff and dedicated nurses is consistently 20\% in error. This stems from the fact that it takes 10 years to train a willing brain to understand the oncological paradigm in detail so that nuances of oncology knowledge structure (and thus the data) can be understood and fit into an oncologically relevant storage scheme. \\ \newline Generally this is achieved by using the out-of-date paradigms that have us filling in spreadsheets, rather than reporting data directly from Information Systems.
 \subsubsection{Quality Assurance}
 As for all clinical reports in the literature, oncology imaging and clinical data has to be quality assured. For imaging data that means access to a system with capabilities like the treatment planning system.
-\subsubsection{Standard Naming} 
+\subsubsection{Standard Naming}
 The Regions of Interest (ROI) defining anatomical contours and tumour volumes in imaging files have to be standardised if data is to be supplied collaboratively for research. \footnote{The local radiotherapy department undertook an analysis before Standardised Naming was introduced that showed that 75 lung cancer plans possessed 760 discrete ROI names.} OnkoDICOM implements a Standardised Naming list which consists of Local Name, and Foundational Model of Anatomy ID number with which is associated definitions and Preferred Name. OnkoDICOM also possesses the ability to change all local names into FMA ID numbers. It also possesses the ability to change FMA ID numbers into local names. This permits data harmonisation across international borders.
 \subsubsection{Data Quantity}
 It is now believed that medical data is ``Big Data''. This is not true. The majority of medical data storage consists of unstructured, untagged medical imaging. As an illustration, a recent PET/CT scan pair (218 PET \& 546 CT images) occupied 293MB of disk storage, while the attached report occupied 16.7kB. \\ \newline
@@ -24,13 +24,13 @@ OnkoDICOM assists with easy ROI Deletion, either in individual or batch mode.
 While file curation costs time, it requires software. \\ \newline
 You could use the department's TPS but this can be problematic in getting access, getting files in and out, and having restive physicists who don't like TPS being man-handled for other purposes by people they don't trust!
 \subsubsection{Clinical Questions}
-The hope of Radiomics, indeed of all efforts based on Machine Learning, is that data in the image might help with decision making in clinical medicine. In order to achieve this reality, clinical questions must be set by oncologists and answered from curated data trusted by the oncologist. The process of data mining and analysis is driven by the clinical question, not vice versa. \\ \newline 
+The hope of Radiomics, indeed of all efforts based on Machine Learning, is that data in the image might help with decision making in clinical medicine. In order to achieve this reality, clinical questions must be set by oncologists and answered from curated data trusted by the oncologist. The process of data mining and analysis is driven by the clinical question, not vice versa. \\ \newline
 At present the enthusiasm for techniques such as Deep Learning hide several difficulties:
 \begin{itemize}
     \item What is actually going on with these statistical techniques? There is disquiet with published data sets being inaccurate. There are instances of systemic inaccuracy being driven by non-representative training samples.
     \item Media publicity and academic publication do not establish usefulness.
     \item Machine Learning research is unstable with new and altered algorithms being used.
-    \item `Clinical' endpoints used available are generally limited and blunt, e.g., death, cancer type. 
+    \item `Clinical' endpoints used available are generally limited and blunt, e.g., death, cancer type.
     \item You can see nothing, it's all numbers. Doctors are inherently visual people, Radiomics researchers have not discovered how to provide pictures for us.
     \item the conclusions of the machine learning algorithms are rarely presented in a manner which means anything to a clinician.
 \end{itemize}
@@ -48,7 +48,7 @@ OnkoDICOM will also pull data from a spreadsheet file based on common identifier
 Feature extraction from the imaging data underlying the ROIs is achieved using the PyRadiomics pipeline which produces NRRD \& mask files and a large amount of Radiomics data (~100 individual items) which are saved in DICOM-SR format (PyRadiomics-SR). The Radiomics, DVH and Clinical Data held with the imaging data forms an independent data repository that can be selected in Batch Processing mode for aggregated data extraction and Machine Learning to address clinical questions and discover new knowledge.\\ \newline
 Finally a plugin ('Anon') undertakes an automated batch process of hash anonymisation, saving anonymised files to a new anonymised directory, with production of the DVH, Radiomics and Clinical Data, all with the same anonymised identifier. A paired list of patient identifiers and anonymised ID is also produced. This automated process allows for the generation of predictable directory structures to aid later research. \\ \newline
 Within OnkoDICOM there are plugins for mapping Standard Names. The included names are all mapped to a Foundational Model of Anatomy (FMA) ID, and the process of updating names can be batched for a single directory containing many patients. Volumes have predefined prefixes (GTV, CTV, PTV, OTV) and permit any suffix decided. This standardisation allows the harmonisation of collected DVH and PyRadiomics data across multiple datasets without further modification. The latest version of ONkoDICOM also permits Standard Names to be translated into FMA ID numbers, and back again. This is useful since the individual user can decide on their own Standard Naming pattern, but allow conversion into a different standard via the FMA ID correlation. \\ \newline
-Other functionality includes the transfer of preset isodose levels to ROIs (ISO2ROI; requires only a RTDOSE file), and the transfer of preset SUV values to ROIs (SUV2ROI; only requires patient weight and a PET scan) with automated naming. \\ \newline 
+Other functionality includes the transfer of preset isodose levels to ROIs (ISO2ROI; requires only a RTDOSE file), and the transfer of preset SUV values to ROIs (SUV2ROI; only requires patient weight and a PET scan) with automated naming. \\ \newline
 The appearance of ROIs and isodoses in the DICOM View window can be configured for variable line \& fill appearances.\\ \newline
 Other functions permit the manipulations of ROIs by deletion, renaming, \& creation, PET/CT overlay, and image fusion.\\ \newline
 The completion of the 2022 work cycle in OnkoDICOM has seen the Draw ROI function completely re-written, a Force Linking function, a new start window, patient subgroup selection for batch processing and a function for Machine Learning.\\ \newline
@@ -80,7 +80,7 @@ During the installation a new directory ('\textbf{OnkoDICOM}') will be written i
     \item \textbf{volumeName.csv} \\
     a spreadsheet file of 2 columns listing the Standard Prefixes used to name volume structures. The columns include the Standard Name (e.g., Gross Tumour Volume), and the Standard Prefix to be used. The initial list includes GTV, CTV, ITV, PTV\underline{ }, OTV, SUV, ISO and LN\underline{ }, as these are my default prefixes. Characters following the prefixes are ignored in checking for compliance. Other values can also be added in Add-On Options.
     \item \textbf{imageFusion.json} \\
-    a JSON file that should be manipulated in the Add-On Options screen called Image Fusion -- Autoregistration. 
+    a JSON file that should be manipulated in the Add-On Options screen called Image Fusion -- Autoregistration.
     \item \textbf{ICD10\underline{ }Morphology.csv} \\
     a spreadsheet listing the ICD10 Morphology (histopathology; adenocarcinoma, squamous cell carcinoma, etc) codes for different tissue types. There is no mechanism to change these values in OnkoDICOM.
     \item \textbf{ICD10\underline{ }Topography.csv} \\
@@ -103,7 +103,7 @@ When you open OnkoDICOM you will be greeted with a splash screen. The first inst
 \includegraphics[scale=0.6]{Pictures/OnkoDICOM.Start.Screen.png}
 \centering\end{figure}
 
-This window will only appear on the first launch of OnkoDICOM, and will ask the user to nominate the directory folder containing the image sets.\\ \newline 
+This window will only appear on the first launch of OnkoDICOM, and will ask the user to nominate the directory folder containing the image sets.\\ \newline
 The CSV file chosen will be used to automatically load and update clinical data for any opened image set whose identifiers match the Patient ID. \\ \newline
 If the user wishes to change the default directory later, it can be changed in the \textbf{Add-On Options} window.
 \newpage
@@ -118,10 +118,9 @@ If the user wishes to change the default directory later, it can be changed in t
 
 \subsection{Individual Patient Curation}
 This button will allow the opening of a single image set for the purposes of visualisation, curation and manipulation of a single patient's image set. \\ \newline
-This is where you can use and learn to understand the functionality. Repetitive manipulation is supported in the second option. 
+This is where you can use and learn to understand the functionality. Repetitive manipulation is supported in the second option.
 
-\subsection{Batch Processing} 
+\subsection{Batch Processing}
 Batch Processing of a whole directory will ease data cleaning and harmonisation, and data export of ROIs, Naming, and derived data. \\ \newline
 This functionality will be described later. \\ \newline
 \newpage
-
