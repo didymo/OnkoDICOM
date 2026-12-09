@@ -47,6 +47,8 @@ jobs:
       DISPLAY: ':99.0'
       TestDataUrl: 'https://zenodo.org/record/5147737/files/DICOM-RT-02.zip'
       # USER_ONKODICOM_HIDDEN: '/tmp/.onkodicom'
+      # `uv run` must not sync: a sync would replace the CPU-only torch installed below with the CUDA build.
+      UV_NO_SYNC: '1'
 
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -71,10 +73,35 @@ jobs:
         sudo apt-get update
         sudo apt-get install plastimatch
 
-    - name: Install dependencies
+    # CPU-only torch, in CI only. The runners have no GPU, and on Linux the torch in uv.lock is the CUDA build,
+    # which brings triton and about 15 nvidia-* packages: several GB that CI downloads and can never use.
+    # So CI installs uv.lock's versions with the CPU build of torch instead. pyproject.toml and uv.lock are
+    # unchanged, so users are unaffected: a Linux user with a GPU still gets CUDA torch.
+    # (The Windows job needs none of this: torch's Windows wheels on PyPI are CPU-only.)
+    - name: Install dependencies (CPU-only torch)
       run: |
-        # python -m pip install --upgrade pip wheel setuptools
-        uv sync --locked --python ${{ matrix.python }}
+        req="$RUNNER_TEMP/requirements.txt"
+        uv export --quiet --locked --no-hashes --no-emit-project --no-annotate -o "$req"
+        # Drop torch's CUDA-only dependencies; the CPU build of torch does not need them.
+        grep -vE '^(nvidia-|triton==)' "$req" > "$req.cpu"
+        uv venv --python ${{ matrix.python }} .venv
+        uv pip install --python .venv/bin/python --torch-backend=cpu -r "$req.cpu"
+
+    - name: Check that torch is the CPU-only build
+      run: |
+        .venv/bin/python - <<'PY'
+        import importlib.metadata as md
+
+        import torch
+
+        cuda = torch.version.cuda
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+        print(f"torch {torch.__version__}; CUDA build: {cuda} (expected None); device used: {device}")
+        names = sorted(d.metadata["Name"] for d in md.distributions())
+        gpu = [n for n in names if n.lower().startswith(("nvidia-", "triton"))]
+        if cuda is not None or gpu:
+            raise SystemExit(f"expected CPU-only torch, got torch.version.cuda={cuda} and CUDA packages {gpu}")
+        PY
 
     # currently uv going straight to the github main branch for pyradiomics ~ 3.1.1
     # - name: Workaround Install pyradiomics (no-use-pep517)
