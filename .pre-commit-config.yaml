@@ -8,6 +8,9 @@ repos:
     rev: v0.17.5  # the ruff in uv.lock
     hooks:
       - id: ruff-check  # ruff.toml's gate, the same one CI runs
+        # Fixes what it can, but a commit it changed stops, so the author sees the diff and re-stages.
+        # The fixes follow ruff.toml's select: adding I or F401 there would start rewriting imports.
+        args: [--fix, --exit-non-zero-on-fix]
       - id: ruff-format  # ruff.toml's [format]: 127 characters, double quotes
   - repo: https://github.com/astral-sh/uv-pre-commit
     rev: 0.13.8  # the uv CI pins
