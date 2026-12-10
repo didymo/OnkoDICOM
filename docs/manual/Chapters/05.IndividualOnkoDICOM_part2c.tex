@@ -1,13 +1,13 @@
 \subsection{Isodoses Tab}
-	
+
 The second left hand vertical window lists a range of isodose levels that can be displayed over the image in the DICOM View window. The isodoses for display cannot be configured, only turned on or off. \\ \newline
 At the bottom of the window is one button, this functionality will take specified isodoses and using the ISO2ROI function will produce new ROIs and save them in the RTSTRUCT file. The isodose levels that can be specified in the \textbf{Add-On Options} screen as either isodose (cGy) or percentage levels [see above].\\
 
     \includegraphics[height=8cm]{Pictures/OnkoDICOM.MainWindow.ISO.png} \\
-    
+
 \noindent The button titled \textbf{Convert isodoses to ROIs} triggers the conversion of specified isodoses derived from the dose data in the RTDOSE file into ROIs stored in the RTSTRUCT file. The process is also called \textit{ISO2ROI}. \\ \newline
 The specification of isodoses to be converted is entered into the \textbf{Add-On Options | Create ROIs from Isodoses} screen.
-		
+
 \newpage
 
 \subsection{Right hand Vertical Window}
@@ -52,7 +52,7 @@ The images can be windowed as with other views, however you will need to define 
 \newpage
 
 \subsubsection{Clinical Data Tab}
-The sixth tab displays the imported Clinical Data present in the ClinicalData-SR file. \\ \newline 
+The sixth tab displays the imported Clinical Data present in the ClinicalData-SR file. \\ \newline
 The import of Clinical Data into OnkoDICOM is automatic if the required CSV file is present and structured properly. The first column of the CSV view is called ``\textbf{Patient\underline{ }ID}'' and must contain the same identifier as the DICOM files, and the second column is called ``\textbf{ICD10}'' and contains the diagnosis identifier. Only the first row matching the patient's ID is imported, so use one row per patient; later rows for the same patient are ignored. Clinical Data is imported only if the image set includes an RTDOSE file. The site of the ClinicalData.CSV file is entered into the configuration screen in Add-On Options.\\
 
 \includegraphics[height=8cm]{Pictures/OnkoDICOM.MainWindow.ClinicalDataTab.png}
@@ -60,13 +60,13 @@ The import of Clinical Data into OnkoDICOM is automatic if the required CSV file
 \newpage
 
 \subsubsection{Isodoses Tab}
-	
+
 The second left hand vertical window lists a range of isodose levels that can be displayed over the image in the DICOM View window. The isodoses for display cannot be configured, only turned on or off. \\ \newline
 At the bottom of the window is one button, this functionality will take specified isodoses and using the ISO2ROI function will produce new ROIs and save them in the RTSTRUCT file. The isodose levels that can be specified in the \textbf{Add-On Options} screen as either isodose (cGy) or percentage levels [see above].\\
 
     \includegraphics[height=8cm]{Pictures/OnkoDICOM.MainWindow.ISO.png} \\
-    
+
 \noindent The button titled \textbf{Convert isodoses to ROIs} triggers the conversion of specified isodoses derived from the dose data in the RTDOSE file into ROIs stored in the RTSTRUCT file. The process is also called \textit{ISO2ROI}. \\ \newline
 The specification of isodoses to be converted is entered into the \textbf{Add-On Options | Create ROIs from Isodoses} screen.
-		
+
 \newpage
