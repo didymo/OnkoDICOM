@@ -18,6 +18,9 @@ MIDNIGHT_BOUND = timedelta(hours=12)
 # data, not a dynamic scan, and gives no SUV: computing it would raise every SUV by 2^(t/half-life), about 3x for
 # F-18 at 3 h. The value is a clinical choice.
 PRE_INJECTION_TOLERANCE = timedelta(minutes=10)
+# The longest uptake computed, in half-lives: 9.2 h for F-18, 16 days for Zr-89. The longest real uptake in a
+# survey of 1,114 IDC PET headers was 4.5 h (2.5 F-18 half-lives); the errors it found were 13.6 h and 24 h.
+MAX_HALF_LIVES = 5
 
 
 def _combine(date_value, time_value):
@@ -317,6 +320,12 @@ class SUV2ROI:
         # = 253.3 MBq, so 5000 Bq/mL is SUV 5000 * 70000 / 253.3e6 = 1.382 (0.946, 32% low, without the decay).
         # As QIBA notes, residual activity in the syringe is not subtracted: Radionuclide Total Dose does not record it.
         decay_time = (scan - injection).total_seconds()
+        # An uptake time of more than MAX_HALF_LIVES half-lives is bad data (an injection dated a day early, a
+        # 12-hour clock error), not a scan: computing it would raise SUV by 2^(decay time / half-life), about
+        # 8,900x for F-18 at 24 h. Measured in half-lives so long-lived tracers (Zr-89, scanned days later) still work.
+        if decay_time > MAX_HALF_LIVES * half_life:
+            self.failure_reason = "TIME"
+            return None
         decayed_dose = injected_dose * 2 ** (-decay_time / half_life)
         return self.patient_weight / decayed_dose
 

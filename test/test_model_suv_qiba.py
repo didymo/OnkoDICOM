@@ -157,6 +157,34 @@ def test_an_injection_9_min_after_the_scan_start_is_within_the_tolerance():
     np.testing.assert_allclose(suv, _expected_suv(-540), rtol=1e-9)
 
 
+def test_an_uptake_of_exactly_five_half_lives_is_computed():
+    injection = SCAN_START - timedelta(seconds=5 * F18_HALF_LIFE_S)
+    suv, _ = _suv(_pet(injection=injection))
+    np.testing.assert_allclose(suv, _expected_suv(5 * F18_HALF_LIFE_S), rtol=1e-9)
+
+
+@pytest.mark.parametrize(
+    "uptake",
+    [timedelta(seconds=5 * F18_HALF_LIFE_S + 60), timedelta(hours=13, minutes=36), timedelta(hours=24)],
+    ids=["just-over-5-half-lives", "12-hour-clock-error", "dated-a-day-early"],
+)
+def test_an_uptake_of_more_than_five_half_lives_has_no_suv(uptake):
+    """Real errors in IDC headers: 13.6 h (01:11 for 13:11) and 24 h (injection dated a day early)."""
+    suv, suv2roi = _suv(_pet(injection=SCAN_START - uptake))
+    assert suv is None
+    assert suv2roi.failure_reason == "TIME"
+
+
+def test_a_long_lived_tracer_scanned_days_later_is_computed():
+    """Zr-89 (half-life 78.41 h) scanned 4 days after injection: 1.2 half-lives, well inside the limit."""
+    zr89 = 78.41 * 3600
+    ds = _pet(injection=SCAN_START - timedelta(days=4))
+    ds.RadiopharmaceuticalInformationSequence[0].RadionuclideHalfLife = zr89
+    suv, _ = _suv(ds)
+    expected = STORED * (WEIGHT_KG * 1000) / (DOSE_BQ * 2 ** (-4 * 86400 / zr89))
+    np.testing.assert_allclose(suv, expected, rtol=1e-9)
+
+
 def test_an_injection_more_than_12_h_after_the_scan_start_has_no_suv():
     suv, suv2roi = _suv(_pet(injection=SCAN_START + timedelta(hours=13)))
     assert suv is None
