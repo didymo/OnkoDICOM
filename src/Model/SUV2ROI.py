@@ -10,6 +10,11 @@ from src.Model.PatientDictContainer import PatientDictContainer
 from src.View.InputDialogs import PatientWeightDialog
 
 
+# A start time-of-day more than this after the scan start is taken to be the previous day; an injection more than
+# this after the scan start (with its full date) gives no SUV.
+MIDNIGHT_BOUND = timedelta(hours=12)
+
+
 def _combine(date_value, time_value):
     """A naive datetime from DICOM DA and TM values, or None if either is missing or unreadable."""
     if not date_value or not time_value:
@@ -87,9 +92,10 @@ def injection_datetime(radiopharmaceutical_info, scan):
     """
     The injection time: Radiopharmaceutical Start DateTime when present, else
     Radiopharmaceutical Start Time on the scan's date, a day earlier if that
-    would be after the scan (an injection before midnight). QIBA says the
-    Series Date; the scan date is the same when the series time is trusted,
-    and still right for a post-processed series. None if neither is present.
+    would be more than MIDNIGHT_BOUND after the scan (an injection before
+    midnight). QIBA says the Series Date; the scan date is the same when the
+    series time is trusted, and still right for a post-processed series.
+    None if neither is present.
     :param radiopharmaceutical_info: an item of Radiopharmaceutical Information Sequence.
     :param scan: the scan start, from pet_scan_datetime.
     """
@@ -98,9 +104,11 @@ def injection_datetime(radiopharmaceutical_info, scan):
     if start is not None:
         return start
     # Older data records only the time of day. An injection at 23:30 and a scan at 00:30 would otherwise give
-    # -23 hours, so a start time later than the scan on the same date belongs to the day before.
+    # -23 hours, so a start time far later than the scan on the same date belongs to the day before. Only FAR
+    # later: a dynamic acquisition can start shortly before injection (an ACRIN-FLT-Breast Philips series starts
+    # 41 s before it), and moving that injection back a day would be a 24 h error. 12 h separates the two.
     start = _combine(scan.strftime("%Y%m%d"), radiopharmaceutical_info.get("RadiopharmaceuticalStartTime"))
-    if start is not None and start > scan:
+    if start is not None and start - scan > MIDNIGHT_BOUND:
         start -= timedelta(days=1)
     return start
 
@@ -154,6 +162,7 @@ class SUV2ROI:
         self.generate_ROI(contour_data, progress_callback)
         progress_callback.emit(("Reloading Window. Please Wait...", 95))
         self.suv2roi_status = True
+        return True
 
     def find_PET_datasets(self):
         """
@@ -290,7 +299,9 @@ class SUV2ROI:
 
         scan = pet_scan_datetime(dataset, half_life)
         injection = injection_datetime(info, scan) if scan is not None else None
-        if scan is None or injection is None or injection > scan:
+        # An injection a little after the scan start is real (a dynamic acquisition started before injection);
+        # QIBA's formula takes the negative decay time as it is. One more than MIDNIGHT_BOUND after is not.
+        if scan is None or injection is None or injection - scan > MIDNIGHT_BOUND:
             self.failure_reason = "TIME"
             return None
 

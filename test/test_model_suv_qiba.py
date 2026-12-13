@@ -14,7 +14,9 @@ Reference: QIBA, "SUV vendor-neutral pseudo-code", revision 2018-06-26
    frame, (1/lambda) * ln(lambda * d / (1 - exp(-lambda * d))) for frame duration d = Actual Frame Duration / 1000.
    (QIBA also offers the earliest Acquisition Time in the series, and marks it wrong for multi-injection studies.)
 4. The injection time is Radiopharmaceutical Start DateTime (0018,1078) when present, else Radiopharmaceutical
-   Start Time (0018,1072) on the Series Date, "but consider spanning midnight".
+   Start Time (0018,1072) on the Series Date, "but consider spanning midnight". Here a start time-of-day more
+   than 12 h after the scan start is the previous day; a dynamic scan may start shortly BEFORE injection, and
+   the formula then takes the negative decay time as it is.
 5. Rescale Slope may vary per slice, so it is applied per image.
 6. Units CNTS: the scale factor is Philips' private (7053,1000, "Philips PET Private Group").
 7. Units GML: the scale factor is 1.0 (the values are already SUVbw).
@@ -129,6 +131,21 @@ def test_an_injection_before_midnight_and_a_scan_after_it_is_one_hour_not_minus_
     injection = datetime(2024, 3, 5, 23, 30, 0)
     suv, _ = _suv(_pet(scan_start=injection + timedelta(hours=1), injection=injection, injection_datetime=False))
     np.testing.assert_allclose(suv, _expected_suv(3600), rtol=1e-9)
+
+
+@pytest.mark.parametrize("with_date", [True, False], ids=["start-datetime", "start-time-only"])
+def test_a_dynamic_scan_that_starts_41_s_before_injection_decays_the_dose_backwards(with_date):
+    """QIBA's 2^(-t/T) takes a negative decay time as it is. The case is real: an ACRIN-FLT-Breast Philips series
+    has SeriesTime 14:05:19 and injection 14:06:00. A start time-of-day only 41 s after the scan is the same day."""
+    injection = datetime(2024, 3, 5, 14, 6, 0)
+    suv, _ = _suv(_pet(scan_start=injection - timedelta(seconds=41), injection=injection, injection_datetime=with_date))
+    np.testing.assert_allclose(suv, _expected_suv(-41), rtol=1e-9)
+
+
+def test_an_injection_more_than_12_h_after_the_scan_start_has_no_suv():
+    suv, suv2roi = _suv(_pet(injection=SCAN_START + timedelta(hours=13)))
+    assert suv is None
+    assert suv2roi.failure_reason == "TIME"
 
 
 # --- rule 3: a post-processed series, whose series time is not the scan start -----------------------------------
