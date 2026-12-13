@@ -10,9 +10,14 @@ from src.Model.PatientDictContainer import PatientDictContainer
 from src.View.InputDialogs import PatientWeightDialog
 
 
-# A start time-of-day more than this after the scan start is taken to be the previous day; an injection more than
-# this after the scan start (with its full date) gives no SUV.
+# A start time-of-day more than this after the scan start is taken to be the previous day (an injection before
+# midnight, a scan after it). Used only to choose the day.
 MIDNIGHT_BOUND = timedelta(hours=12)
+# A dynamic acquisition can start shortly before injection (41 s in an ACRIN-FLT-Breast series), giving a small
+# negative decay time, which QIBA's formula takes as it is. An injection more than this after the scan start is bad
+# data, not a dynamic scan, and gives no SUV: computing it would raise every SUV by 2^(t/half-life), about 3x for
+# F-18 at 3 h. The value is a clinical choice.
+PRE_INJECTION_TOLERANCE = timedelta(minutes=10)
 
 
 def _combine(date_value, time_value):
@@ -300,8 +305,8 @@ class SUV2ROI:
         scan = pet_scan_datetime(dataset, half_life)
         injection = injection_datetime(info, scan) if scan is not None else None
         # An injection a little after the scan start is real (a dynamic acquisition started before injection);
-        # QIBA's formula takes the negative decay time as it is. One more than MIDNIGHT_BOUND after is not.
-        if scan is None or injection is None or injection - scan > MIDNIGHT_BOUND:
+        # QIBA's formula takes the negative decay time as it is. One more than PRE_INJECTION_TOLERANCE after is not.
+        if scan is None or injection is None or injection - scan > PRE_INJECTION_TOLERANCE:
             self.failure_reason = "TIME"
             return None
 
