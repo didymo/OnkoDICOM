@@ -1,9 +1,85 @@
+import math
+from datetime import datetime, timedelta
+
 import numpy
+from pydicom.valuerep import DA, DT, TM
 from skimage import measure
 from src.Model import ImageLoading
 from src.Model import ROI
 from src.Model.PatientDictContainer import PatientDictContainer
 from src.View.InputDialogs import PatientWeightDialog
+
+
+def _combine(date_value, time_value):
+    """A naive datetime from DICOM DA and TM values, or None if either is missing or unreadable."""
+    if not date_value or not time_value:
+        return None
+    try:
+        return datetime.combine(DA(date_value), TM(time_value).replace(tzinfo=None))
+    except (TypeError, ValueError):
+        return None
+
+
+def _from_dt(value):
+    """A naive datetime from a DICOM DT value, or None if it is missing or unreadable."""
+    if not value:
+        return None
+    try:
+        return DT(value).replace(tzinfo=None)
+    except (TypeError, ValueError):
+        return None
+
+
+def pet_scan_datetime(dataset, half_life):
+    """
+    The time a START decay-corrected PET image is corrected to, per QIBA:
+    Series Date and Time, unless that is after Acquisition Date and Time
+    (a post-processed series). Then GE's private scan Date and Time when
+    present, else back computed from the frame: Acquisition Date and Time
+    minus Frame Reference Time plus the average count rate time within the
+    frame. None if it cannot be determined.
+    :param dataset: a DICOM PET dataset.
+    :param half_life: Radionuclide Half Life in seconds.
+    """
+    series = _combine(dataset.get("SeriesDate"), dataset.get("SeriesTime"))
+    acquisition = _combine(dataset.get("AcquisitionDate"), dataset.get("AcquisitionTime"))
+    if series is not None and acquisition is not None and series <= acquisition:
+        return series
+    try:
+        ge_scan = _from_dt(dataset.get_private_item(0x0009, 0x0D, "GEMS_PETD_01").value)
+    except KeyError:
+        ge_scan = None
+    if ge_scan is not None:
+        return ge_scan
+    frame_reference_ms = dataset.get("FrameReferenceTime")
+    frame_duration_ms = dataset.get("ActualFrameDuration")
+    if acquisition is None or not frame_reference_ms or not frame_duration_ms:
+        return None
+    if float(frame_reference_ms) <= 0 or float(frame_duration_ms) <= 0:
+        return None
+    decay_constant = math.log(2) / half_life
+    decay_during_frame = decay_constant * float(frame_duration_ms) / 1000
+    average_count_rate_time = (1 / decay_constant) * math.log(decay_during_frame / (1 - math.exp(-decay_during_frame)))
+    return acquisition - timedelta(seconds=float(frame_reference_ms) / 1000 - average_count_rate_time)
+
+
+def injection_datetime(radiopharmaceutical_info, scan):
+    """
+    The injection time: Radiopharmaceutical Start DateTime when present, else
+    Radiopharmaceutical Start Time on the scan's date, a day earlier if that
+    would be after the scan (an injection before midnight). QIBA says the
+    Series Date; the scan date is the same when the series time is trusted,
+    and still right for a post-processed series. None if neither is present.
+    :param radiopharmaceutical_info: an item of Radiopharmaceutical Information Sequence.
+    :param scan: the scan start, from pet_scan_datetime.
+    """
+    start = _from_dt(radiopharmaceutical_info.get("RadiopharmaceuticalStartDateTime"))
+    if start is not None:
+        return start
+    start = _combine(scan.strftime("%Y%m%d"), radiopharmaceutical_info.get("RadiopharmaceuticalStartTime"))
+    if start is not None and start > scan:
+        start -= timedelta(days=1)
+    return start
 
 
 class SUV2ROI:
@@ -110,48 +186,88 @@ class SUV2ROI:
 
     def pet2suv(self, dataset):
         """
-        Converts DICOM PET pixel array values to SUV values. Currently
-        only handles PET datasets in Bq/mL that are attenuation and
-        decay corrected.
+        Converts DICOM PET pixel array values to body-weight SUV, following
+        QIBA's vendor-neutral pseudo-code (revision 2018-06-26,
+        https://qibawiki.rsna.org/index.php/Standardized_Uptake_Value_(SUV)).
+        SUV is calculated only for images corrected for attenuation and
+        decay (Corrected Image contains ATTN and DECY) with Decay Correction
+        START, in units BQML, CNTS (Philips private scale factor) or GML.
+        For BQML the injected dose is decayed to the scan start, the time
+        the image is decay corrected to.
         :param dataset: the DICOM PET dataset.
-        :return: DICOM PET pixel data in SUV.
+        :return: DICOM PET pixel data in SUV, or None with failure_reason
+                 set ("DECY", "UNIT", "WEIGHT", "DOSE" or "TIME").
         """
-        # Return if units are not Bq/mL
-        if not dataset.Units == "BQML":
-            self.failure_reason = "UNIT"
-            return None
-
-        # Return if CorrectedImage does not contain DECY, and
-        # decay correction is not START
-        if (["DECY"] not in dataset.CorrectedImage) and (dataset.DecayCorrection != "START"):
+        corrected = dataset.get("CorrectedImage", [])
+        corrected = [corrected] if isinstance(corrected, str) else list(corrected)
+        if not ("ATTN" in corrected and "DECY" in corrected and dataset.get("DecayCorrection") == "START"):
             self.failure_reason = "DECY"
             return None
 
-        # Return if patient weight not set
+        if self.weight_over_dose is None:
+            scale_factor = self._suv_scale_factor(dataset)
+            if scale_factor is None:
+                return None
+            self.weight_over_dose = scale_factor
+
+        # Rescale slope may vary per slice (GE), so it is applied per image
+        rescale_slope = dataset.RescaleSlope
+        rescale_intercept = dataset.RescaleIntercept
+        pixel_array = dataset.pixel_array
+        return (pixel_array * rescale_slope + rescale_intercept) * self.weight_over_dose
+
+    def _suv_scale_factor(self, dataset):
+        """
+        QIBA's SUVbwScaleFactor for one series, or None with failure_reason set.
+        :param dataset: a DICOM PET dataset of the series.
+        """
+        units = dataset.get("Units")
+        if units == "GML":
+            return 1.0
+        if units == "CNTS":
+            try:
+                return float(dataset.get_private_item(0x7053, 0x00, "Philips PET Private Group").value)
+            except KeyError:
+                pass
+            try:
+                to_bqml = float(dataset.get_private_item(0x7053, 0x09, "Philips PET Private Group").value)
+            except KeyError:
+                self.failure_reason = "UNIT"
+                return None
+            bqml_factor = self._bqml_scale_factor(dataset)
+            return None if bqml_factor is None else to_bqml * bqml_factor
+        if units != "BQML":
+            self.failure_reason = "UNIT"
+            return None
+        return self._bqml_scale_factor(dataset)
+
+    def _bqml_scale_factor(self, dataset):
+        """
+        Patient weight (g) over the injected dose decayed to the scan start (Bq).
+        """
         if self.patient_weight is None:
             self.failure_reason = "WEIGHT"
             return None
+        try:
+            info = dataset.RadiopharmaceuticalInformationSequence[0]
+            half_life = float(info.RadionuclideHalfLife)
+            injected_dose = float(info.RadionuclideTotalDose)
+        except (AttributeError, IndexError, TypeError, ValueError):
+            self.failure_reason = "DOSE"
+            return None
+        if half_life <= 0 or injected_dose <= 0:
+            self.failure_reason = "DOSE"
+            return None
 
-        # Get radiopharmaceutical information
-        radiopharmaceutical_info = dataset.RadiopharmaceuticalInformationSequence[0]
+        scan = pet_scan_datetime(dataset, half_life)
+        injection = injection_datetime(info, scan) if scan is not None else None
+        if scan is None or injection is None or injection > scan:
+            self.failure_reason = "TIME"
+            return None
 
-        # Calculate patient weight divided by total dose once
-        if self.weight_over_dose is None:
-            radionuclide_total_dose = radiopharmaceutical_info["RadionuclideTotalDose"].value
-            self.weight_over_dose = self.patient_weight / radionuclide_total_dose
-
-        # Get rescale slope and intercept
-        rescale_slope = dataset.RescaleSlope
-        rescale_intercept = dataset.RescaleIntercept
-
-        # Get pixel data
-        pixel_array = dataset.pixel_array
-
-        # Convert Bq/ml to SUV
-        suv = (pixel_array * rescale_slope + rescale_intercept) * self.weight_over_dose
-
-        # Return SUV data
-        return suv
+        decay_time = (scan - injection).total_seconds()
+        decayed_dose = injected_dose * 2 ** (-decay_time / half_life)
+        return self.patient_weight / decayed_dose
 
     def calculate_contours(self):
         """
