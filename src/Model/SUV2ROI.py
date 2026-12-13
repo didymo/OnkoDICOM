@@ -41,25 +41,45 @@ def pet_scan_datetime(dataset, half_life):
     :param dataset: a DICOM PET dataset.
     :param half_life: Radionuclide Half Life in seconds.
     """
+    # With Decay Correction START the scanner has corrected every frame (every bed position) to ONE reference time:
+    # the start of the whole acquisition. The dose has to be decayed to that same time, so that is what we need.
     series = _combine(dataset.get("SeriesDate"), dataset.get("SeriesTime"))
     acquisition = _combine(dataset.get("AcquisitionDate"), dataset.get("AcquisitionTime"))
+
+    # Normal case: Series Date/Time is the acquisition start. It is not later than this image's Acquisition Date/Time,
+    # which is the start of this image's bed position (later bed positions start later). We do not use the
+    # per-image Acquisition Time itself: that would decay each bed position by a different amount, when the scanner
+    # has already put them all on one clock.
     if series is not None and acquisition is not None and series <= acquisition:
         return series
+
+    # Series Date/Time after Acquisition Date/Time: a post-processed series (a vendor rewrote the series time when
+    # it created the series), so the series time says nothing about the acquisition. GE records the true scan start
+    # privately; use it when present.
     try:
         ge_scan = _from_dt(dataset.get_private_item(0x0009, 0x0D, "GEMS_PETD_01").value)
     except KeyError:
         ge_scan = None
     if ge_scan is not None:
         return ge_scan
+
+    # Otherwise back compute the scan start from this frame, which QIBA calls reliable in all cases. Frame Reference
+    # Time (ms) is the offset from the scan start to the frame's average count rate time; Acquisition Date/Time is
+    # the start of the frame. (QIBA's other option, the earliest Acquisition Time in the series, is wrong for
+    # multi-injection studies, so it is not used.)
     frame_reference_ms = dataset.get("FrameReferenceTime")
     frame_duration_ms = dataset.get("ActualFrameDuration")
     if acquisition is None or not frame_reference_ms or not frame_duration_ms:
-        return None
+        return None  # no way to know the scan start: better no SUV than a wrong one
     if float(frame_reference_ms) <= 0 or float(frame_duration_ms) <= 0:
         return None
+    # Activity decays during the frame, so the counts are weighted towards its start. The time at which the
+    # instantaneous count rate equals the frame's average is (1/lambda) * ln(lambda*d / (1 - exp(-lambda*d))) after
+    # the frame starts, for frame duration d. For F-18 and d = 180 s that is 89.86 s, a little before the midpoint.
     decay_constant = math.log(2) / half_life
     decay_during_frame = decay_constant * float(frame_duration_ms) / 1000
     average_count_rate_time = (1 / decay_constant) * math.log(decay_during_frame / (1 - math.exp(-decay_during_frame)))
+    # scan start = frame start + average count rate time within the frame - Frame Reference Time
     return acquisition - timedelta(seconds=float(frame_reference_ms) / 1000 - average_count_rate_time)
 
 
@@ -73,9 +93,12 @@ def injection_datetime(radiopharmaceutical_info, scan):
     :param radiopharmaceutical_info: an item of Radiopharmaceutical Information Sequence.
     :param scan: the scan start, from pet_scan_datetime.
     """
+    # The full date and time of injection, when recorded, is unambiguous.
     start = _from_dt(radiopharmaceutical_info.get("RadiopharmaceuticalStartDateTime"))
     if start is not None:
         return start
+    # Older data records only the time of day. An injection at 23:30 and a scan at 00:30 would otherwise give
+    # -23 hours, so a start time later than the scan on the same date belongs to the day before.
     start = _combine(scan.strftime("%Y%m%d"), radiopharmaceutical_info.get("RadiopharmaceuticalStartTime"))
     if start is not None and start > scan:
         start -= timedelta(days=1)
@@ -198,6 +221,10 @@ class SUV2ROI:
         :return: DICOM PET pixel data in SUV, or None with failure_reason
                  set ("DECY", "UNIT", "WEIGHT", "DOSE" or "TIME").
         """
+        # SUV is only meaningful for activity concentration that has been corrected for attenuation (ATTN) and
+        # decay (DECY), with the decay correction to the acquisition start (START), which is the time the dose is
+        # decayed to below. Anything else would need a different decay reference, so no SUV is given.
+        # Corrected Image holds one value as a string and several as a sequence; compare values, not a list.
         corrected = dataset.get("CorrectedImage", [])
         corrected = [corrected] if isinstance(corrected, str) else list(corrected)
         if not ("ATTN" in corrected and "DECY" in corrected and dataset.get("DecayCorrection") == "START"):
@@ -223,12 +250,14 @@ class SUV2ROI:
         """
         units = dataset.get("Units")
         if units == "GML":
-            return 1.0
+            return 1.0  # already SUV (g/mL); QIBA assumes body-weight SUV, not lean body mass
         if units == "CNTS":
+            # Philips stores counts. Its private SUV scale factor converts them directly...
             try:
                 return float(dataset.get_private_item(0x7053, 0x00, "Philips PET Private Group").value)
             except KeyError:
                 pass
+            # ...or, failing that, its counts-to-Bq/mL factor; then proceed as for BQML.
             try:
                 to_bqml = float(dataset.get_private_item(0x7053, 0x09, "Philips PET Private Group").value)
             except KeyError:
@@ -265,6 +294,12 @@ class SUV2ROI:
             self.failure_reason = "TIME"
             return None
 
+        # SUVbw = activity concentration (Bq/mL) / (dose (Bq) / weight (g)), taking 1 g/mL for tissue.
+        # Radionuclide Total Dose is the activity at injection. The image is decay corrected to the scan start, so
+        # the dose must be decayed to the scan start too, or SUV is low by the decay in between. Worked example:
+        # F-18 (half-life 6586.2 s), 370 MBq, 70 kg, scan 1 h after injection: decayed dose = 370 MBq * 2^(-3600/6586.2)
+        # = 253.3 MBq, so 5000 Bq/mL is SUV 5000 * 70000 / 253.3e6 = 1.382 (0.946, 32% low, without the decay).
+        # As QIBA notes, residual activity in the syringe is not subtracted: Radionuclide Total Dose does not record it.
         decay_time = (scan - injection).total_seconds()
         decayed_dose = injected_dose * 2 ** (-decay_time / half_life)
         return self.patient_weight / decayed_dose
