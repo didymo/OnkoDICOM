@@ -54,8 +54,11 @@ jobs:
       continue-on-error: true
       run: |
         uvx --from idc-index==0.12.5 idc download-from-selection \
-          --series-instance-uid "$PetSeries" --download-dir pet-testdata.partial \
-          && mv pet-testdata.partial pet-testdata
+          --series-instance-uid "$PetSeries" --download-dir pet-testdata.partial
+        # The two series hold 48 + 45 images; anything else is an incomplete download and is not cached.
+        found=$(find pet-testdata.partial -name '*.dcm' | wc -l)
+        if [ "$found" -ne 93 ]; then echo "::warning::IDC download incomplete: $found of 93 PET images"; exit 1; fi
+        mv pet-testdata.partial pet-testdata
 
 
   build_Linux:
@@ -327,6 +330,7 @@ jobs:
     - name: Install PET test data, or say why the PET tests will skip
       shell: pwsh
       run: |
+        $ErrorActionPreference = 'Stop'
         if (Test-Path pet-testdata) { Copy-Item -Recurse pet-testdata test\pet-testdata } else { Write-Output "::warning::PET test data not cached (IDC download failed); test_model_suv2roi.py will skip" }
 
     - name: Testing and Coverage with pytest
