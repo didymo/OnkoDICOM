@@ -83,13 +83,13 @@ Obviously there are many other variables for particular cancers which are also n
 
 \section{Radiomics}
 
-Radiomics is concerned with extracting features from the area of the image which has been defined as cancer by the oncologist. A feature is a pattern in the image, for example, ``\textit{a 15 pixel row where all have identical CT numbers}'', or ``\textit{a 5x5x5 3D group of pixels, where all pixel values are separated by more than 10 CT numbers}''. \\ \newline 
+Radiomics is concerned with extracting features from the area of the image which has been defined as cancer by the oncologist. A feature is a pattern in the image, for example, ``\textit{a 15 pixel row where all have identical CT numbers}'', or ``\textit{a 5x5x5 3D group of pixels, where all pixel values are separated by more than 10 CT numbers}''. \\ \newline
 Unsurprisingly, you can have any number of patterns. Other features can include a reading frame's \textit{energy} (the sum of the squared pixel values, a measure of their magnitude; not their average, which is the \textit{mean}) or \textit{entropy} (clumping of high or low values on one side) or \textit{kurtosis} (pixel distribution not following a normal curve). In fact the possible number of features is very high (thousands!).\\ \newline
 At present, in order to undertake this kind of data collection you need either very high levels of IT ability (we are talking coding-skills here, not email sending!) or a lot of money to buy one of the commercial offerings that will make the process easy (got \$80K+ to spare?).\\ \newline
 If you are an individual radiation oncologist who wants to get involved by collecting and curating the base data, these are the two challenges. Either take courses to get proficient in Python\footnote{Arguably the most popular computer programming language at present, it is Open Source and has a multitude of libraries of computer functions.}/MatLab\footnote{An extremely popular closed-source prototyping software tool freely distributed in academia but costly in the real world.}, or trry to convince your department to spend a lot of money on something that they probably don't understand or think is worthwhile.
 
 \subsection{Features}
-The terms ``features'' in Radiomics refers to the particular statistical methods used to analyse an area of the image defined by an overlying ROI. There are many features that can be calculated. For example, the average of the CT\# of the enclosed pixels could be calculated, that would be a `feature', or its median value. There are many ways to characterise the selected image area using features such as energy, entropy, distribution, kurtosis, volume, sphericity, length of consecutive pixels of similar grey scan,etc, etc, etc. 
+The terms ``features'' in Radiomics refers to the particular statistical methods used to analyse an area of the image defined by an overlying ROI. There are many features that can be calculated. For example, the average of the CT\# of the enclosed pixels could be calculated, that would be a `feature', or its median value. There are many ways to characterise the selected image area using features such as energy, entropy, distribution, kurtosis, volume, sphericity, length of consecutive pixels of similar grey scan,etc, etc, etc.
 
 \subsection{PyRadiomics}
 In OnkoDICOM, the extraction of features from image area defined by the ROI *is undertaken by the \textbf{PyRadiomics} library. This is an open source Python library and has been widely used and is validated, and produces ~100 feature variables. There are of course many more features that can be extracted, but these will wait until there are widely available libraries to use. Other commercially available products like {\href{https://radiomics.bio/Radiomix-Toolbox/}{Radiomics Toolbox}} will produce more (~3900) features.
@@ -103,25 +103,25 @@ These files consist of many parts - a lot of metadata and a lot of image data. T
 
 OnkoDICOM is based around imaging file sets of all types:
 \begin{itemize}
-    \item plain imaging files 
+    \item plain imaging files
         \begin{itemize}
-            \item CT 
+            \item CT
             \item MR
             \item PT
         \end{itemize}
-    \item paired imaging file sets 
+    \item paired imaging file sets
         \begin{itemize}
             \item PT/CT
             \item PT/MR
         \end{itemize}
-    \item radiotherapy file sets, a.k.a. \textbf{DICOM-RT}, a subset of the DICOM standard. The well formed data set consists of 4-6 file types which are all referenced to each other, and these are: 
+    \item radiotherapy file sets, a.k.a. \textbf{DICOM-RT}, a subset of the DICOM standard. The well formed data set consists of 4-6 file types which are all referenced to each other, and these are:
     \begin{itemize}
-        \item the CT image files 
+        \item the CT image files
         \item one RTSTRUCT file \\
         These files are either prefixed with `\textit{RT-}' or called `\textit{rtss}'. DICOM allows an image set to have more than one RTSTRUCT file, but OnkoDICOM works with \textbf{only ONE} at a time. If you find an image set with 2 or more RTSTRUCT files, do not discard any of them: copy the image set, and keep a different RTSTRUCT file with each copy. Within this file, the ROI names should be unique.
         \item one RTPLAN file \\
         This file contains the beam parameters for the machine which was to deliver the radiotherapy.
-        \item one RTDOSE file \\ 
+        \item one RTDOSE file \\
         RTDOSE files can represent beams or whole plan dosimetry, make sure that you retrieve RTDOSE files for the whole plan, not individual beams. The RTDOSE file can also hold a calculated DVH.
         \item SR files \\
         Structured Report files are DICOM-compatible files which contain text. In OnkoDICOM, SR files are used to hold PyRadiomics (PyRadiomics-SR) and Clinical Data (ClinicalData-SR).
