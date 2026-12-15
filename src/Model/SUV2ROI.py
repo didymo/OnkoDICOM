@@ -10,6 +10,19 @@ from src.Model.PatientDictContainer import PatientDictContainer
 from src.View.InputDialogs import PatientWeightDialog
 
 
+# A start time-of-day more than this after the scan start is taken to be the previous day (an injection before
+# midnight, a scan after it). Used only to choose the day.
+MIDNIGHT_BOUND = timedelta(hours=12)
+# A dynamic acquisition can start shortly before injection (41 s in an ACRIN-FLT-Breast series), giving a small
+# negative decay time, which QIBA's formula takes as it is. An injection more than this after the scan start is bad
+# data, not a dynamic scan, and gives no SUV: computing it would raise every SUV by 2^(t/half-life), about 3x for
+# F-18 at 3 h. The value is a clinical choice.
+PRE_INJECTION_TOLERANCE = timedelta(minutes=10)
+# The longest uptake computed, in half-lives: 9.2 h for F-18, 16 days for Zr-89. The longest real uptake in a
+# survey of 1,114 IDC PET headers was 4.5 h (2.5 F-18 half-lives); the errors it found were 13.6 h and 24 h.
+MAX_HALF_LIVES = 5
+
+
 def _combine(date_value, time_value):
     """A naive datetime from DICOM DA and TM values, or None if either is missing or unreadable."""
     if not date_value or not time_value:
@@ -87,9 +100,10 @@ def injection_datetime(radiopharmaceutical_info, scan):
     """
     The injection time: Radiopharmaceutical Start DateTime when present, else
     Radiopharmaceutical Start Time on the scan's date, a day earlier if that
-    would be after the scan (an injection before midnight). QIBA says the
-    Series Date; the scan date is the same when the series time is trusted,
-    and still right for a post-processed series. None if neither is present.
+    would be more than MIDNIGHT_BOUND after the scan (an injection before
+    midnight). QIBA says the Series Date; the scan date is the same when the
+    series time is trusted, and still right for a post-processed series.
+    None if neither is present.
     :param radiopharmaceutical_info: an item of Radiopharmaceutical Information Sequence.
     :param scan: the scan start, from pet_scan_datetime.
     """
@@ -98,9 +112,11 @@ def injection_datetime(radiopharmaceutical_info, scan):
     if start is not None:
         return start
     # Older data records only the time of day. An injection at 23:30 and a scan at 00:30 would otherwise give
-    # -23 hours, so a start time later than the scan on the same date belongs to the day before.
+    # -23 hours, so a start time far later than the scan on the same date belongs to the day before. Only FAR
+    # later: a dynamic acquisition can start shortly before injection (an ACRIN-FLT-Breast Philips series starts
+    # 41 s before it), and moving that injection back a day would be a 24 h error. 12 h separates the two.
     start = _combine(scan.strftime("%Y%m%d"), radiopharmaceutical_info.get("RadiopharmaceuticalStartTime"))
-    if start is not None and start > scan:
+    if start is not None and start - scan > MIDNIGHT_BOUND:
         start -= timedelta(days=1)
     return start
 
@@ -154,6 +170,7 @@ class SUV2ROI:
         self.generate_ROI(contour_data, progress_callback)
         progress_callback.emit(("Reloading Window. Please Wait...", 95))
         self.suv2roi_status = True
+        return True
 
     def find_PET_datasets(self):
         """
@@ -290,7 +307,9 @@ class SUV2ROI:
 
         scan = pet_scan_datetime(dataset, half_life)
         injection = injection_datetime(info, scan) if scan is not None else None
-        if scan is None or injection is None or injection > scan:
+        # An injection a little after the scan start is real (a dynamic acquisition started before injection);
+        # QIBA's formula takes the negative decay time as it is. One more than PRE_INJECTION_TOLERANCE after is not.
+        if scan is None or injection is None or injection - scan > PRE_INJECTION_TOLERANCE:
             self.failure_reason = "TIME"
             return None
 
@@ -301,6 +320,12 @@ class SUV2ROI:
         # = 253.3 MBq, so 5000 Bq/mL is SUV 5000 * 70000 / 253.3e6 = 1.382 (0.946, 32% low, without the decay).
         # As QIBA notes, residual activity in the syringe is not subtracted: Radionuclide Total Dose does not record it.
         decay_time = (scan - injection).total_seconds()
+        # An uptake time of more than MAX_HALF_LIVES half-lives is bad data (an injection dated a day early, a
+        # 12-hour clock error), not a scan: computing it would raise SUV by 2^(decay time / half-life), about
+        # 8,900x for F-18 at 24 h. Measured in half-lives so long-lived tracers (Zr-89, scanned days later) still work.
+        if decay_time > MAX_HALF_LIVES * half_life:
+            self.failure_reason = "TIME"
+            return None
         decayed_dose = injected_dose * 2 ** (-decay_time / half_life)
         return self.patient_weight / decayed_dose
 

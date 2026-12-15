@@ -14,7 +14,9 @@ Reference: QIBA, "SUV vendor-neutral pseudo-code", revision 2018-06-26
    frame, (1/lambda) * ln(lambda * d / (1 - exp(-lambda * d))) for frame duration d = Actual Frame Duration / 1000.
    (QIBA also offers the earliest Acquisition Time in the series, and marks it wrong for multi-injection studies.)
 4. The injection time is Radiopharmaceutical Start DateTime (0018,1078) when present, else Radiopharmaceutical
-   Start Time (0018,1072) on the Series Date, "but consider spanning midnight".
+   Start Time (0018,1072) on the Series Date, "but consider spanning midnight". Here a start time-of-day more
+   than 12 h after the scan start is the previous day; a dynamic scan may start shortly BEFORE injection, and
+   the formula then takes the negative decay time as it is, up to 10 min (more is refused as bad data).
 5. Rescale Slope may vary per slice, so it is applied per image.
 6. Units CNTS: the scale factor is Philips' private (7053,1000, "Philips PET Private Group").
 7. Units GML: the scale factor is 1.0 (the values are already SUVbw).
@@ -129,6 +131,64 @@ def test_an_injection_before_midnight_and_a_scan_after_it_is_one_hour_not_minus_
     injection = datetime(2024, 3, 5, 23, 30, 0)
     suv, _ = _suv(_pet(scan_start=injection + timedelta(hours=1), injection=injection, injection_datetime=False))
     np.testing.assert_allclose(suv, _expected_suv(3600), rtol=1e-9)
+
+
+@pytest.mark.parametrize("with_date", [True, False], ids=["start-datetime", "start-time-only"])
+def test_a_dynamic_scan_that_starts_41_s_before_injection_decays_the_dose_backwards(with_date):
+    """QIBA's 2^(-t/T) takes a negative decay time as it is. The case is real: an ACRIN-FLT-Breast Philips series
+    has SeriesTime 14:05:19 and injection 14:06:00. A start time-of-day only 41 s after the scan is the same day."""
+    injection = datetime(2024, 3, 5, 14, 6, 0)
+    suv, _ = _suv(_pet(scan_start=injection - timedelta(seconds=41), injection=injection, injection_datetime=with_date))
+    np.testing.assert_allclose(suv, _expected_suv(-41), rtol=1e-9)
+
+
+@pytest.mark.parametrize("with_date", [True, False], ids=["start-datetime", "start-time-only"])
+@pytest.mark.parametrize("after", [timedelta(minutes=11), timedelta(hours=2), timedelta(hours=11, minutes=59)])
+def test_an_injection_more_than_10_min_after_the_scan_start_has_no_suv(with_date, after):
+    """Bad data, not a dynamic scan: computing it would raise every SUV by 2^(t/T), 2.1x at 2 h for F-18 (Cyril, #126).
+    With the time of day only, anything up to 12 h after the scan is the same day, so it is refused too."""
+    suv, suv2roi = _suv(_pet(injection=SCAN_START + after, injection_datetime=with_date))
+    assert suv is None
+    assert suv2roi.failure_reason == "TIME"
+
+
+def test_an_injection_9_min_after_the_scan_start_is_within_the_tolerance():
+    suv, _ = _suv(_pet(injection=SCAN_START + timedelta(minutes=9)))
+    np.testing.assert_allclose(suv, _expected_suv(-540), rtol=1e-9)
+
+
+def test_an_uptake_of_exactly_five_half_lives_is_computed():
+    injection = SCAN_START - timedelta(seconds=5 * F18_HALF_LIFE_S)
+    suv, _ = _suv(_pet(injection=injection))
+    np.testing.assert_allclose(suv, _expected_suv(5 * F18_HALF_LIFE_S), rtol=1e-9)
+
+
+@pytest.mark.parametrize(
+    "uptake",
+    [timedelta(seconds=5 * F18_HALF_LIFE_S + 60), timedelta(hours=13, minutes=36), timedelta(hours=24)],
+    ids=["just-over-5-half-lives", "12-hour-clock-error", "dated-a-day-early"],
+)
+def test_an_uptake_of_more_than_five_half_lives_has_no_suv(uptake):
+    """Real errors in IDC headers: 13.6 h (01:11 for 13:11) and 24 h (injection dated a day early)."""
+    suv, suv2roi = _suv(_pet(injection=SCAN_START - uptake))
+    assert suv is None
+    assert suv2roi.failure_reason == "TIME"
+
+
+def test_a_long_lived_tracer_scanned_days_later_is_computed():
+    """Zr-89 (half-life 78.41 h) scanned 4 days after injection: 1.2 half-lives, well inside the limit."""
+    zr89 = 78.41 * 3600
+    ds = _pet(injection=SCAN_START - timedelta(days=4))
+    ds.RadiopharmaceuticalInformationSequence[0].RadionuclideHalfLife = zr89
+    suv, _ = _suv(ds)
+    expected = STORED * (WEIGHT_KG * 1000) / (DOSE_BQ * 2 ** (-4 * 86400 / zr89))
+    np.testing.assert_allclose(suv, expected, rtol=1e-9)
+
+
+def test_an_injection_more_than_12_h_after_the_scan_start_has_no_suv():
+    suv, suv2roi = _suv(_pet(injection=SCAN_START + timedelta(hours=13)))
+    assert suv is None
+    assert suv2roi.failure_reason == "TIME"
 
 
 # --- rule 3: a post-processed series, whose series time is not the scan start -----------------------------------
