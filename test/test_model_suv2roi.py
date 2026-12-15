@@ -217,15 +217,12 @@ def _off_the_boundary(rows, columns, suv_image, reach):
     return off
 
 
-def test_the_conversion_writes_suv_rois_on_the_suv_boundary_of_their_image(fdg_ge):
-    """Within 2 pixels, which tolerates the one-pixel shift of #125 but not a row/column swap or a wrong slice."""
-    rows, columns, suv_image = _converted_suv1_points(fdg_ge)
-    assert _off_the_boundary(rows, columns, suv_image, reach=2) == []
-
-
-@pytest.mark.xfail(strict=True, reason="Gitea OnkoDICOM #125: pixel_to_rcs indexes x - 1, so points are one pixel off")
 def test_the_conversion_writes_suv_rois_exactly_at_their_pixels(fdg_ge):
-    """Each written point is within one pixel of where the SUV crosses 1, as the iso-line it came from is."""
+    """Each written point is within one pixel of where the SUV crosses 1, as the iso-line it came from is.
+
+    Before Gitea OnkoDICOM #125 every point was written one pixel up and left of its pixel, so this failed.
+    It also fails for a row/column swap or a contour written on the wrong slice.
+    """
     rows, columns, suv_image = _converted_suv1_points(fdg_ge)
     assert _off_the_boundary(rows, columns, suv_image, reach=1) == []
 
