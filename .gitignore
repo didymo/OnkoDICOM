@@ -8,6 +8,7 @@ venv/
 # Ignore testdata
 test/testdata
 test/batchtestdata
+test/pet-testdata
 # What the test session's restore leaves beside a directory when it fails
 # (test/conftest.py restore_dir). data/.csv.* can hold patientHash.csv.
 test/.testdata.*
