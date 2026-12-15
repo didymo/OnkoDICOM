@@ -417,6 +417,22 @@ def get_pixluts(dict_ds):
     return dict_pixluts
 
 
+def _nearest_pixels(pixlut, contour):
+    """
+    Map each (x, y, z) contour point to the [column, row] of the nearest pixel centre.
+    pixlut holds the patient coordinate of each column and row centre, zero-based, in
+    whatever direction ImageOrientationPatient gives, so nearest-centre is right for every
+    patient position. It is the exact inverse of pixel_to_rcs (OnkoDICOM #125: the old
+    "first coordinate greater than" lookup put a point on a pixel centre one pixel too far).
+    """
+    np_x = np.asarray(pixlut[0], dtype=float)
+    np_y = np.asarray(pixlut[1], dtype=float)
+    return [
+        [int(np.argmin(np.abs(np_x - contour[i]))), int(np.argmin(np.abs(np_y - contour[i + 1])))]
+        for i in range(0, len(contour), 3)
+    ]
+
+
 def calculate_pixels(pixlut, contour, prone=False, feetfirst=False):
     """
     Calculate (Convert) contour points.
@@ -426,33 +442,7 @@ def calculate_pixels(pixlut, contour, prone=False, feetfirst=False):
     :param feetfirst: label of feetfirst or head first
     :return: contour pixels
     """
-    pixels = []
-
-    np_x = np.array(pixlut[0])
-    np_y = np.array(pixlut[1])
-    if not feetfirst and not prone:
-        for i in range(0, len(contour), 3):
-            con_x = contour[i]
-            con_y = contour[i + 1]
-            x = np.argmax(np_x > con_x)
-            y = np.argmax(np_y > con_y)
-            pixels.append([x, y])
-    if feetfirst and not prone:
-        for i in range(0, len(contour), 3):
-            con_x = contour[i]
-            con_y = contour[i + 1]
-            x = np.argmin(np_x < con_x)
-            y = np.argmax(np_y > con_y)
-            pixels.append([x, y])
-    if prone:
-        for i in range(0, len(contour), 3):
-            con_x = contour[i]
-            con_y = contour[i + 1]
-            x = np.argmin(np_x < con_x)
-            y = np.argmin(np_y < con_y)
-            pixels.append([x, y])
-
-    return pixels
+    return _nearest_pixels(pixlut, contour)
 
 
 def calculate_pixels_sagittal(pixlut, contour, prone=False, feetfirst=False):
@@ -467,31 +457,7 @@ def calculate_pixels_sagittal(pixlut, contour, prone=False, feetfirst=False):
     ----------
     contour : object
     """
-    pixels = []
-    np_x = np.array(pixlut[0])
-    np_y = np.array(pixlut[1])
-    if not feetfirst and not prone:
-        for i in range(0, len(contour), 3):
-            con_x = contour[i]
-            con_y = contour[i + 1]
-            x = np.argmax(np_x > con_x)
-            y = np.argmax(np_y > con_y)
-            pixels.append([x, y])
-    if feetfirst and not prone:
-        for i in range(0, len(contour), 3):
-            con_x = contour[i]
-            con_y = contour[i + 1]
-            x = np.argmin(np_x < con_x)
-            y = np.argmax(np_y > con_y)
-            pixels.append([x, y])
-    if prone:
-        for i in range(0, len(contour), 3):
-            con_x = contour[i]
-            con_y = contour[i + 1]
-            x = np.argmin(np_x < con_x)
-            y = np.argmin(np_y < con_y)
-            pixels.append([x, y])
-    return pixels
+    return _nearest_pixels(pixlut, contour)
 
 
 def convert_hull_list_to_contours_data(rois_to_save, patient_dict_container):
@@ -578,8 +544,11 @@ def pixel_to_rcs(pixlut, x, y):
     np_x = np.array(pixlut[0])
     np_y = np.array(pixlut[1])
 
-    x_on_pixlut = np_x[x - 1]
-    y_on_pixlut = np_y[y - 1]
+    # pixlut is zero-based: pixel i's centre is pixlut[i]. Indexing with x - 1 wrote every point one pixel
+    # off, and pixel 0 wrapped to the far edge (OnkoDICOM #125). A point rounded just past the last pixel
+    # is clamped onto it rather than raising.
+    x_on_pixlut = np_x[min(max(int(x), 0), len(np_x) - 1)]
+    y_on_pixlut = np_y[min(max(int(y), 0), len(np_y) - 1)]
 
     return x_on_pixlut, y_on_pixlut
 
