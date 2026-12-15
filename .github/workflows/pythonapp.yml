@@ -3,8 +3,10 @@ name: Python APP
 on: [pull_request]
 
 env:
-  # The IDC series test/test_model_suv2roi.py uses (citations in that file).
-  PetSeries: '1.3.6.1.4.1.14519.5.2.1.1620.1226.332333896793406924325706512322,1.3.6.1.4.1.14519.5.2.1.7009.2401.182946542121908784098913036318'
+  # The IDC series test/test_model_suv2roi.py uses (citations in that file). Two variables, not one comma-joined
+  # list: actions/cache rejects a key containing a comma.
+  PetSeriesFdg: '1.3.6.1.4.1.14519.5.2.1.1620.1226.332333896793406924325706512322'
+  PetSeriesFlt: '1.3.6.1.4.1.14519.5.2.1.7009.2401.182946542121908784098913036318'
 
 jobs:
   fetch_cache:
@@ -40,7 +42,7 @@ jobs:
         enableCrossOsArchive: true
         lookup-only: true
         path: pet-testdata
-        key: idc-v24-pet-${{ env.PetSeries }}
+        key: idc-v24-pet-${{ env.PetSeriesFdg }}-${{ env.PetSeriesFlt }}
 
     - name: uv, pinned
       if: steps.cache-PetTestData.outputs.cache-hit != 'true'
@@ -54,10 +56,15 @@ jobs:
       continue-on-error: true
       run: |
         uvx --from idc-index==0.12.5 idc download-from-selection \
-          --series-instance-uid "$PetSeries" --download-dir pet-testdata.partial
-        # The two series hold 48 + 45 images; anything else is an incomplete download and is not cached.
-        found=$(find pet-testdata.partial -name '*.dcm' | wc -l)
-        if [ "$found" -ne 93 ]; then echo "::warning::IDC download incomplete: $found of 93 PET images"; exit 1; fi
+          --series-instance-uid "$PetSeriesFdg,$PetSeriesFlt" --download-dir pet-testdata.partial \
+          || { rc=$?; echo "::warning::IDC download failed (exit $rc); the PET tests will skip"; exit 1; }
+        # Count each series as the test finds it (a path containing its UID): FDG 48 images, FLT 45. Anything else is
+        # an incomplete download, or a layout the test would not find, and is not cached.
+        fdg=$(find pet-testdata.partial -path "*${PetSeriesFdg}*" -name '*.dcm' | wc -l)
+        flt=$(find pet-testdata.partial -path "*${PetSeriesFlt}*" -name '*.dcm' | wc -l)
+        if [ "$fdg" -ne 48 ] || [ "$flt" -ne 45 ]; then
+          echo "::warning::IDC download incomplete: FDG $fdg of 48, FLT $flt of 45 PET images"; exit 1
+        fi
         mv pet-testdata.partial pet-testdata
 
 
@@ -177,7 +184,7 @@ jobs:
       with:
         enableCrossOsArchive: true
         path: pet-testdata
-        key: idc-v24-pet-${{ env.PetSeries }}
+        key: idc-v24-pet-${{ env.PetSeriesFdg }}-${{ env.PetSeriesFlt }}
 
     - name: Install PET test data, or say why the PET tests will skip
       run: |
@@ -325,7 +332,7 @@ jobs:
       with:
         enableCrossOsArchive: true
         path: pet-testdata
-        key: idc-v24-pet-${{ env.PetSeries }}
+        key: idc-v24-pet-${{ env.PetSeriesFdg }}-${{ env.PetSeriesFlt }}
 
     - name: Install PET test data, or say why the PET tests will skip
       shell: pwsh
