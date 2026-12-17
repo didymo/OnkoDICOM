@@ -12,6 +12,8 @@ jobs:
   fetch_cache:
     name: fetch cache
     runs-on: 'ubuntu-24.04'
+    # The IDC download is bounded to 10 min (timeout 600) and the job to 20, so a stalled service cannot hold a PR.
+    timeout-minutes: 20
     env:
       TestDataUrl: 'https://zenodo.org/record/5147737/files/DICOM-RT-02.zip'
 
@@ -55,7 +57,7 @@ jobs:
       if: steps.cache-PetTestData.outputs.cache-hit != 'true'
       continue-on-error: true
       run: |
-        uvx --from idc-index==0.12.5 idc download-from-selection \
+        timeout 600 uvx --from idc-index==0.12.5 idc download-from-selection \
           --series-instance-uid "$PetSeriesFdg,$PetSeriesFlt" --download-dir pet-testdata.partial \
           || { rc=$?; echo "::warning::IDC download failed (exit $rc); the PET tests will skip"; exit 1; }
         # Count each series as the test finds it (a path containing its UID): FDG 48 images, FLT 45. Anything else is

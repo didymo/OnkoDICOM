@@ -84,7 +84,11 @@ def pet_scan_datetime(dataset, half_life):
     frame_duration_ms = dataset.get("ActualFrameDuration")
     if acquisition is None or not frame_reference_ms or not frame_duration_ms:
         return None  # no way to know the scan start: better no SUV than a wrong one
-    if float(frame_reference_ms) <= 0 or float(frame_duration_ms) <= 0:
+    try:
+        frame_reference_ms, frame_duration_ms = float(frame_reference_ms), float(frame_duration_ms)
+    except (TypeError, ValueError):
+        return None  # an unreadable frame time is no scan time, not a crash
+    if frame_reference_ms <= 0 or frame_duration_ms <= 0:
         return None
     # Activity decays during the frame, so the counts are weighted towards its start. The time at which the
     # instantaneous count rate equals the frame's average is (1/lambda) * ln(lambda*d / (1 - exp(-lambda*d))) after
@@ -101,8 +105,10 @@ def injection_datetime(radiopharmaceutical_info, scan):
     The injection time: Radiopharmaceutical Start DateTime when present, else
     Radiopharmaceutical Start Time on the scan's date, a day earlier if that
     would be more than MIDNIGHT_BOUND after the scan (an injection before
-    midnight). QIBA says the Series Date; the scan date is the same when the
-    series time is trusted, and still right for a post-processed series.
+    midnight), a day later if more than MIDNIGHT_BOUND before it (a scan
+    started before midnight, injected after). QIBA says the Series Date; the
+    scan date is the same when the series time is trusted, and still right
+    for a post-processed series.
     None if neither is present.
     :param radiopharmaceutical_info: an item of Radiopharmaceutical Information Sequence.
     :param scan: the scan start, from pet_scan_datetime.
@@ -118,7 +124,38 @@ def injection_datetime(radiopharmaceutical_info, scan):
     start = _combine(scan.strftime("%Y%m%d"), radiopharmaceutical_info.get("RadiopharmaceuticalStartTime"))
     if start is not None and start - scan > MIDNIGHT_BOUND:
         start -= timedelta(days=1)
+    # The other side of midnight: a dynamic scan started at 23:58 and injected at 00:05 records 00:05, which on the
+    # scan's date is almost 24 h BEFORE the scan. Time-only data cannot tell a real uptake of over 12 h from this, and
+    # over 12 h is already refused for F-18 (MAX_HALF_LIVES), so the nearer reading wins.
+    elif start is not None and scan - start > MIDNIGHT_BOUND:
+        start += timedelta(days=1)
     return start
+
+
+FAILURE_MESSAGES = {
+    "UNIT": (
+        "The PET units are not supported. OnkoDICOM can calculate SUV from Bq/mL,\n"
+        "from Philips counts with a scale factor, or from images already in SUV (g/mL)."
+    ),
+    "DECY": (
+        "The PET images are not corrected for attenuation and for decay to the\n"
+        "start of the scan, so SUV cannot be calculated from them."
+    ),
+    "WEIGHT": "No patient weight was given. SUV needs the patient's weight.",
+    "DOSE": "The PET images do not record a usable injected dose or radionuclide half-life.",
+    "TIME": (
+        "The scan or injection time in the PET images is missing or implausible,\n"
+        "so the injected dose cannot be decayed to the scan time."
+    ),
+}
+
+
+def failure_message(reason):
+    """
+    The message shown to a user when SUV2ROI fails, for a failure_reason
+    set by SUV2ROI (one of FAILURE_MESSAGES' keys), or a general one.
+    """
+    return FAILURE_MESSAGES.get(reason, "The SUV2ROI process has failed.")
 
 
 class SUV2ROI:
@@ -129,6 +166,7 @@ class SUV2ROI:
     def __init__(self):
         self.patient_weight = None
         self.weight_over_dose = None
+        self._scale_for = None  # (SeriesInstanceUID, patient weight) that weight_over_dose was computed for
         self.suv2roi_status = False
         self.failure_reason = None
 
@@ -248,11 +286,15 @@ class SUV2ROI:
             self.failure_reason = "DECY"
             return None
 
-        if self.weight_over_dose is None:
+        # One scale factor per series and weight. Cached because every image of a series shares it, but never
+        # reused for another series or after the weight changes: a stale factor gives a wrong SUV silently.
+        scale_for = (dataset.get("SeriesInstanceUID"), self.patient_weight)
+        if self.weight_over_dose is None or self._scale_for != scale_for:
+            self.weight_over_dose, self._scale_for = None, None
             scale_factor = self._suv_scale_factor(dataset)
             if scale_factor is None:
                 return None
-            self.weight_over_dose = scale_factor
+            self.weight_over_dose, self._scale_for = scale_factor, scale_for
 
         # Rescale slope may vary per slice (GE), so it is applied per image
         rescale_slope = dataset.RescaleSlope
