@@ -51,6 +51,16 @@ def _series_files(uid):
     return files
 
 
+def test_the_github_workflow_downloads_the_series_these_tests_use():
+    """If the workflow's series ever differ from these, CI would cache the wrong data and every PET test would skip
+    in a green job. This test reads the workflow, so it runs everywhere, data or not."""
+    import re
+
+    workflow = Path.cwd().joinpath(".github", "workflows", "pythonapp.yml").read_text()
+    found = dict(re.findall(r"^  (PetSeries\w+): '([0-9.]+)'$", workflow, re.MULTILINE))
+    assert found == {"PetSeriesFdg": FDG_GE, "PetSeriesFlt": FLT_PHILIPS}
+
+
 PET_SOP_CLASS = "1.2.840.10008.5.1.4.1.1.128"
 
 
