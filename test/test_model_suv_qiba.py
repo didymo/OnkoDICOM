@@ -35,7 +35,7 @@ from pydicom.dataset import Dataset, FileMetaDataset
 from pydicom.sequence import Sequence
 from pydicom.uid import ExplicitVRLittleEndian
 
-from src.Model.SUV2ROI import SUV2ROI
+from src.Model.SUV2ROI import SUV2ROI, failure_message
 
 F18_HALF_LIFE_S = 6586.2
 DOSE_BQ = 370e6
@@ -303,3 +303,51 @@ def test_without_the_half_life_or_the_dose_there_is_no_suv(missing):
     suv, suv2roi = _suv(ds)
     assert suv is None
     assert suv2roi.failure_reason is not None
+
+
+# --- found in review of upstream #473 ---------------------------------------------------------------------------
+
+
+def test_a_scan_before_midnight_and_an_injection_after_it_is_minutes_not_minus_24_hours():
+    """A dynamic scan started at 23:58 and injected 7 min later, recorded as time of day only (00:05)."""
+    scan = datetime(2024, 3, 5, 23, 58, 0)
+    injection = scan + timedelta(minutes=7)
+    suv, _ = _suv(_pet(scan_start=scan, injection=injection, injection_datetime=False))
+    np.testing.assert_allclose(suv, _expected_suv(-420), rtol=1e-9)
+
+
+def test_an_unreadable_frame_time_is_no_scan_time_not_an_exception():
+    ds = _pet(series_time=SCAN_START + timedelta(hours=4), acquisition_time=SCAN_START + timedelta(minutes=6))
+    ds.add_new(0x00181242, "IS", 180000)  # Actual Frame Duration
+    ds.add_new(0x00541300, "LO", "not a number")  # Frame Reference Time, unreadable
+    suv, suv2roi = _suv(ds)
+    assert suv is None
+    assert suv2roi.failure_reason == "TIME"
+
+
+def test_a_second_series_gets_its_own_scale_factor():
+    """One SUV2ROI instance (as MainPage keeps) must not reuse the first series' factor for the next."""
+    first = _pet()
+    first.SeriesInstanceUID = "1.2.3.1"
+    second = _pet(scan_start=INJECTION + timedelta(hours=2))
+    second.SeriesInstanceUID = "1.2.3.2"
+    suv2roi = SUV2ROI()
+    suv2roi.patient_weight = WEIGHT_KG * 1000
+    suv2roi.pet2suv(first)
+    np.testing.assert_allclose(suv2roi.pet2suv(second), _expected_suv(7200), rtol=1e-9)
+
+
+def test_a_changed_weight_is_used_for_the_next_image():
+    ds = _pet()
+    suv2roi = SUV2ROI()
+    suv2roi.patient_weight = 35000.0
+    suv2roi.pet2suv(ds)
+    suv2roi.patient_weight = WEIGHT_KG * 1000
+    np.testing.assert_allclose(suv2roi.pet2suv(ds), _expected_suv(3600), rtol=1e-9)
+
+
+@pytest.mark.parametrize("reason", ["UNIT", "DECY", "WEIGHT", "DOSE", "TIME"])
+def test_every_failure_reason_has_its_own_message(reason):
+    """pet2suv documents these five reasons; the user must be told which one, not a general failure."""
+    assert failure_message(reason) != failure_message(None)
+    assert len({failure_message(r) for r in ["UNIT", "DECY", "WEIGHT", "DOSE", "TIME"]}) == 5
