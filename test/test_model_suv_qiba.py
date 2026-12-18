@@ -185,6 +185,24 @@ def test_a_long_lived_tracer_scanned_days_later_is_computed():
     np.testing.assert_allclose(suv, expected, rtol=1e-9)
 
 
+@pytest.mark.parametrize("hours", [3, 24 * 4 + 3])
+def test_a_long_lived_tracer_with_only_a_time_of_day_has_no_suv(hours):
+    """Zr-89 recorded as time of day only: 3 h and 4 days 3 h after injection read the same, so neither is guessed."""
+    ds = _pet(injection=SCAN_START - timedelta(hours=hours), injection_datetime=False)
+    ds.RadiopharmaceuticalInformationSequence[0].RadionuclideHalfLife = 78.41 * 3600
+    suv, suv2roi = _suv(ds)
+    assert suv is None
+    assert suv2roi.failure_reason == "TIME"
+
+
+@pytest.mark.parametrize("half_life_h, computed", [(2.4, True), (2.41, False)])
+def test_time_of_day_injections_are_used_while_five_half_lives_fit_in_12_h(half_life_h, computed):
+    ds = _pet(injection_datetime=False)
+    ds.RadiopharmaceuticalInformationSequence[0].RadionuclideHalfLife = half_life_h * 3600
+    suv, _ = _suv(ds)
+    assert (suv is not None) is computed
+
+
 def test_an_injection_more_than_12_h_after_the_scan_start_has_no_suv():
     suv, suv2roi = _suv(_pet(injection=SCAN_START + timedelta(hours=13)))
     assert suv is None

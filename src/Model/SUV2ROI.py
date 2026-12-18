@@ -137,7 +137,7 @@ def _has_offset(value):
         return False
 
 
-def injection_datetime(radiopharmaceutical_info, scan, utc_offset=None):
+def injection_datetime(radiopharmaceutical_info, scan, utc_offset=None, half_life=None):
     """
     The injection time: Radiopharmaceutical Start DateTime when present, else
     Radiopharmaceutical Start Time on the scan's date, a day earlier if that
@@ -146,10 +146,13 @@ def injection_datetime(radiopharmaceutical_info, scan, utc_offset=None):
     started before midnight, injected after). QIBA says the Series Date; the
     scan date is the same when the series time is trusted, and still right
     for a post-processed series.
-    None if neither is present.
+    None if neither is present, or if only the time of day is recorded for
+    a tracer whose accepted uptake (MAX_HALF_LIVES half-lives) exceeds
+    MIDNIGHT_BOUND: its uptake can be days, which a time of day cannot tell.
     :param radiopharmaceutical_info: an item of Radiopharmaceutical Information Sequence.
     :param scan: the scan start, from pet_scan_datetime.
     :param utc_offset: the dataset's Timezone Offset From UTC, from _utc_offset.
+    :param half_life: Radionuclide Half Life in seconds; None skips the long-lived tracer check.
     """
     # The full date and time of injection, when recorded, is unambiguous.
     recorded = radiopharmaceutical_info.get("RadiopharmaceuticalStartDateTime")
@@ -159,6 +162,12 @@ def injection_datetime(radiopharmaceutical_info, scan, utc_offset=None):
     # An offset that cannot be put on the scan's clock: the time of day would carry the same doubt, so no injection
     # time. (An unreadable value still falls back to the time of day, as before.)
     if _has_offset(recorded):
+        return None
+    # A time of day fixes the injection only to within whole days. That is enough when every accepted uptake is
+    # under MIDNIGHT_BOUND (F-18: 5 half-lives = 9.2 h), because the nearest reading is then the only one accepted.
+    # A long-lived tracer (Cu-64, Zr-89, I-124) is scanned up to days later, so the date cannot be guessed: no
+    # injection time, rather than an SUV decayed over the wrong number of days (Stuart, 18 Dec 2026).
+    if half_life is not None and timedelta(seconds=MAX_HALF_LIVES * half_life) > MIDNIGHT_BOUND:
         return None
     # Older data records only the time of day. An injection at 23:30 and a scan at 00:30 would otherwise give
     # -23 hours, so a start time far later than the scan on the same date belongs to the day before. Only FAR
@@ -395,7 +404,7 @@ class SUV2ROI:
             return None
 
         scan = pet_scan_datetime(dataset, half_life)
-        injection = injection_datetime(info, scan, _utc_offset(dataset)) if scan is not None else None
+        injection = injection_datetime(info, scan, _utc_offset(dataset), half_life) if scan is not None else None
         # An injection a little after the scan start is real (a dynamic acquisition started before injection);
         # QIBA's formula takes the negative decay time as it is. One more than PRE_INJECTION_TOLERANCE after is not.
         if scan is None or injection is None or injection - scan > PRE_INJECTION_TOLERANCE:
