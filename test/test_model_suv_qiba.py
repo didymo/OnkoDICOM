@@ -398,9 +398,7 @@ def test_an_invalid_scan_offset_does_not_stop_times_without_offsets(offset):
     np.testing.assert_allclose(suv, _expected_suv(3600), rtol=1e-9)
 
 
-@pytest.mark.parametrize(
-    "offset, misread_hours", [("+2500", 0), ("+0960", 10), ("+1500", 15), ("-1300", -13)]
-)
+@pytest.mark.parametrize("offset, misread_hours", [("+2500", 0), ("+0960", 10), ("+1500", 15), ("-1300", -13)])
 def test_an_invalid_scan_offset_with_an_offset_injection_datetime_has_no_suv(offset, misread_hours):
     """Injected at UTC 09:00. Each scan is one hour later if the invalid offset were read at face value, so only
     refusing the offset (not the uptake checks) gives TIME."""
