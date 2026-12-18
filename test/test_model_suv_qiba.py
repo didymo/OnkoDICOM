@@ -185,6 +185,24 @@ def test_a_long_lived_tracer_scanned_days_later_is_computed():
     np.testing.assert_allclose(suv, expected, rtol=1e-9)
 
 
+@pytest.mark.parametrize("hours", [3, 24 * 4 + 3])
+def test_a_long_lived_tracer_with_only_a_time_of_day_has_no_suv(hours):
+    """Zr-89 recorded as time of day only: 3 h and 4 days 3 h after injection read the same, so neither is guessed."""
+    ds = _pet(injection=SCAN_START - timedelta(hours=hours), injection_datetime=False)
+    ds.RadiopharmaceuticalInformationSequence[0].RadionuclideHalfLife = 78.41 * 3600
+    suv, suv2roi = _suv(ds)
+    assert suv is None
+    assert suv2roi.failure_reason == "TIME"
+
+
+@pytest.mark.parametrize("half_life_h, computed", [(2.4, True), (2.41, False)])
+def test_time_of_day_injections_are_used_while_five_half_lives_fit_in_12_h(half_life_h, computed):
+    ds = _pet(injection_datetime=False)
+    ds.RadiopharmaceuticalInformationSequence[0].RadionuclideHalfLife = half_life_h * 3600
+    suv, _ = _suv(ds)
+    assert (suv is not None) is computed
+
+
 def test_an_injection_more_than_12_h_after_the_scan_start_has_no_suv():
     suv, suv2roi = _suv(_pet(injection=SCAN_START + timedelta(hours=13)))
     assert suv is None
@@ -344,6 +362,87 @@ def test_a_changed_weight_is_used_for_the_next_image():
     suv2roi.pet2suv(ds)
     suv2roi.patient_weight = WEIGHT_KG * 1000
     np.testing.assert_allclose(suv2roi.pet2suv(ds), _expected_suv(3600), rtol=1e-9)
+
+
+class _ConvertsAnotherSeriesWhenItsPixelsAreRead(Dataset):
+    """A dataset whose pixel read runs a conversion of another series on the same SUV2ROI first: the window in which
+    a second conversion (MainPage reuses one instance, and closing the progress dialog does not stop a running
+    worker) replaced the shared scale factor after the first had computed its own."""
+
+    def convert_first(self, suv2roi, other):
+        self._suv2roi, self._other = suv2roi, other
+
+    @property
+    def pixel_array(self):
+        self._suv2roi.pet2suv(self._other)
+        return super().pixel_array
+
+
+def test_a_conversion_keeps_its_own_scale_factor_when_another_runs_meanwhile():
+    first = _ConvertsAnotherSeriesWhenItsPixelsAreRead(_pet())
+    first.file_meta = _pet().file_meta
+    first.SeriesInstanceUID = "1.2.3.1"
+    second = _pet(scan_start=INJECTION + timedelta(hours=2))
+    second.SeriesInstanceUID = "1.2.3.2"
+    suv2roi = SUV2ROI()
+    suv2roi.patient_weight = WEIGHT_KG * 1000
+    first.convert_first(suv2roi, second)
+    np.testing.assert_allclose(suv2roi.pet2suv(first), _expected_suv(3600), rtol=1e-9)
+
+
+def test_an_injection_datetime_with_an_offset_is_put_on_the_scans_clock():
+    """Injected 09:00 UTC, scanned 23:00 at +1300 (10:00 UTC): one hour, not 14."""
+    ds = _pet(scan_start=datetime(2024, 3, 5, 23, 0, 0))
+    ds.TimezoneOffsetFromUTC = "+1300"
+    ds.RadiopharmaceuticalInformationSequence[0].RadiopharmaceuticalStartDateTime = "20240305090000+0000"
+    suv, _ = _suv(ds)
+    np.testing.assert_allclose(suv, _expected_suv(3600), rtol=1e-9)
+
+
+def test_an_injection_datetime_with_an_offset_and_no_scan_offset_has_no_suv():
+    """The scan's own offset is unknown, so the uptake time is too; the time of day would carry the same doubt."""
+    ds = _pet()
+    ds.RadiopharmaceuticalInformationSequence[0].RadiopharmaceuticalStartDateTime = "20240305090000+0000"
+    suv, suv2roi = _suv(ds)
+    assert suv is None
+    assert suv2roi.failure_reason == "TIME"
+
+
+@pytest.mark.parametrize("offset", ["+2500", "+0099", "-1300", "+1401", "1300", "+13:00"])
+def test_an_invalid_scan_offset_does_not_stop_times_without_offsets(offset):
+    ds = _pet()
+    ds.TimezoneOffsetFromUTC = offset
+    suv, _ = _suv(ds)
+    np.testing.assert_allclose(suv, _expected_suv(3600), rtol=1e-9)
+
+
+@pytest.mark.parametrize("offset, misread_hours", [("+2500", 0), ("+0960", 10), ("+1500", 15), ("-1300", -13)])
+def test_an_invalid_scan_offset_with_an_offset_injection_datetime_has_no_suv(offset, misread_hours):
+    """Injected at UTC 09:00. Each scan is one hour later if the invalid offset were read at face value, so only
+    refusing the offset (not the uptake checks) gives TIME."""
+    ds = _pet(scan_start=datetime(2024, 3, 5, 10, 0, 0) + timedelta(hours=misread_hours))
+    ds.TimezoneOffsetFromUTC = offset
+    ds.RadiopharmaceuticalInformationSequence[0].RadiopharmaceuticalStartDateTime = "20240305090000+0000"
+    suv, suv2roi = _suv(ds)
+    assert suv is None
+    assert suv2roi.failure_reason == "TIME"
+
+
+@pytest.mark.parametrize("offset, hours", [("-1200", -12), ("+1400", 14), ("+0545", 5.75)])
+def test_the_extreme_and_fractional_scan_offsets_are_used(offset, hours):
+    """Injected at UTC 09:00; the scan is one hour later on the dataset's own clock."""
+    ds = _pet(scan_start=datetime(2024, 3, 5, 10, 0, 0) + timedelta(hours=hours))
+    ds.TimezoneOffsetFromUTC = offset
+    ds.RadiopharmaceuticalInformationSequence[0].RadiopharmaceuticalStartDateTime = "20240305090000+0000"
+    suv, _ = _suv(ds)
+    np.testing.assert_allclose(suv, _expected_suv(3600), rtol=1e-9)
+
+
+def test_an_unreadable_injection_datetime_still_falls_back_to_the_time_of_day():
+    ds = _pet()
+    ds.RadiopharmaceuticalInformationSequence[0].RadiopharmaceuticalStartDateTime = "not a datetime"
+    suv, _ = _suv(ds)
+    np.testing.assert_allclose(suv, _expected_suv(3600), rtol=1e-9)
 
 
 @pytest.mark.parametrize("reason", ["UNIT", "DECY", "WEIGHT", "DOSE", "TIME"])
