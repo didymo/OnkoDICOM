@@ -11,7 +11,7 @@ from src.Controller.AutoSegmentationController import AutoSegmentationController
 from src.Controller.MainPageController import MainPageCallClass
 from src.Controller.ROIOptionsController import ROIDrawOption
 from src.Model.PatientDictContainer import PatientDictContainer
-from src.Model.SUV2ROI import SUV2ROI
+from src.Model.SUV2ROI import SUV2ROI, failure_message
 from src.Model.Windowing import set_windowing_slider
 from src.View.ImageFusion.ImageFusionTabBuilder import ImageFusionTabBuilder
 from src.View.ImageFusion.ROITransferOptionView import ROITransferOptionView
@@ -765,19 +765,7 @@ class UIMainWindow:
             )
         else:
             # Alert user that SUV2ROI failed and for what reason
-            if self.suv2roi.failure_reason == "UNIT":
-                failure_reason = (
-                    "PET units are not Bq/mL. OnkoDICOM can currently only\n"
-                    "perform SUV2ROI on PET images stored in these units."
-                )
-            elif self.suv2roi.failure_reason == "DECY":
-                failure_reason = (
-                    "PET is not decay corrected. OnkoDICOM can currently "
-                    "only\nperform SUV2ROI on PET images that are decay "
-                    "corrected."
-                )
-            else:
-                failure_reason = "The SUV2ROI process has failed."
+            failure_reason = failure_message(self.suv2roi.failure_reason)
             button_reply = QtWidgets.QMessageBox(
                 QtWidgets.QMessageBox.Icon.Warning,
                 "SUV2ROI Failed",

@@ -2,10 +2,18 @@ name: Python APP
 
 on: [pull_request]
 
+env:
+  # The IDC series test/test_model_suv2roi.py uses (citations in that file). Two variables, not one comma-joined
+  # list: actions/cache rejects a key containing a comma.
+  PetSeriesFdg: '1.3.6.1.4.1.14519.5.2.1.1620.1226.332333896793406924325706512322'
+  PetSeriesFlt: '1.3.6.1.4.1.14519.5.2.1.7009.2401.182946542121908784098913036318'
+
 jobs:
   fetch_cache:
     name: fetch cache
     runs-on: 'ubuntu-24.04'
+    # The IDC download is bounded to 10 min (timeout 600) and the job to 20, so a stalled service cannot hold a PR.
+    timeout-minutes: 20
     env:
       TestDataUrl: 'https://zenodo.org/record/5147737/files/DICOM-RT-02.zip'
 
@@ -24,6 +32,42 @@ jobs:
       run: |
         sudo apt-get install wget
         wget -O DICOM-RT-02.zip $TestDataUrl
+
+    # PET series for test/test_model_suv2roi.py, from the NCI Imaging Data Commons (IDC v24; citations in that
+    # file). Not in the repository. If the download fails, this step does not fail the workflow and nothing is
+    # cached, so the next run tries again; the PET tests are skipped with the reason shown. Downloaded into a
+    # temporary directory and moved only when complete, so a partial download is never cached.
+    - name: Cache PET Test Data
+      id: cache-PetTestData
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        enableCrossOsArchive: true
+        lookup-only: true
+        path: pet-testdata
+        key: idc-v24-pet-${{ env.PetSeriesFdg }}-${{ env.PetSeriesFlt }}
+
+    - name: uv, pinned
+      if: steps.cache-PetTestData.outputs.cache-hit != 'true'
+      uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      with:
+        version: "0.13.8"
+        enable-cache: false
+
+    - name: Download PET Test Data from IDC
+      if: steps.cache-PetTestData.outputs.cache-hit != 'true'
+      continue-on-error: true
+      run: |
+        timeout 600 uvx --from idc-index==0.12.5 idc download-from-selection \
+          --series-instance-uid "$PetSeriesFdg,$PetSeriesFlt" --download-dir pet-testdata.partial \
+          || { rc=$?; echo "::warning::IDC download failed (exit $rc); the PET tests will skip"; exit 1; }
+        # Count each series as the test finds it (a path containing its UID): FDG 48 images, FLT 45. Anything else is
+        # an incomplete download, or a layout the test would not find, and is not cached.
+        fdg=$(find pet-testdata.partial -path "*${PetSeriesFdg}*" -name '*.dcm' | wc -l)
+        flt=$(find pet-testdata.partial -path "*${PetSeriesFlt}*" -name '*.dcm' | wc -l)
+        if [ "$fdg" -ne 48 ] || [ "$flt" -ne 45 ]; then
+          echo "::warning::IDC download incomplete: FDG $fdg of 48, FLT $flt of 45 PET images"; exit 1
+        fi
+        mv pet-testdata.partial pet-testdata
 
 
   build_Linux:
@@ -134,6 +178,19 @@ jobs:
         unzip DICOM-RT-02.zip -d test/batchtestdata
         sudo chmod -R 777 test/testdata
         sudo chmod -R 777 test/batchtestdata
+
+    - name: Download Cached PET Test Data
+      id: pet-Linux
+      continue-on-error: true
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        enableCrossOsArchive: true
+        path: pet-testdata
+        key: idc-v24-pet-${{ env.PetSeriesFdg }}-${{ env.PetSeriesFlt }}
+
+    - name: Install PET test data, or say why the PET tests will skip
+      run: |
+        if [ -d pet-testdata ]; then cp -r pet-testdata test/pet-testdata; else echo "::warning::PET test data not cached (IDC download failed); test_model_suv2roi.py will skip"; fi
 
     - name: Testing setup
       run: |
@@ -269,6 +326,21 @@ jobs:
       run: |
         7z x DICOM-RT-02.zip -o${{ github.workspace }}\test\testdata
         7z x DICOM-RT-02.zip -o${{ github.workspace }}\test\batchtestdata
+
+    - name: Download Cached PET Test Data
+      id: pet-Windows
+      continue-on-error: true
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        enableCrossOsArchive: true
+        path: pet-testdata
+        key: idc-v24-pet-${{ env.PetSeriesFdg }}-${{ env.PetSeriesFlt }}
+
+    - name: Install PET test data, or say why the PET tests will skip
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        if (Test-Path pet-testdata) { Copy-Item -Recurse pet-testdata test\pet-testdata } else { Write-Output "::warning::PET test data not cached (IDC download failed); test_model_suv2roi.py will skip" }
 
     - name: Testing and Coverage with pytest
       # Tests on Windows are unstable. We do not want them to fail the entire test result
