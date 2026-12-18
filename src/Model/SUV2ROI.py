@@ -1,5 +1,5 @@
 import math
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 import numpy
 from pydicom.valuerep import DA, DT, TM
@@ -33,14 +33,43 @@ def _combine(date_value, time_value):
         return None
 
 
-def _from_dt(value):
-    """A naive datetime from a DICOM DT value, or None if it is missing or unreadable."""
+def _utc_offset(dataset):
+    """
+    The dataset's Timezone Offset From UTC (0008,0201) as a timezone, or None
+    if absent or not a valid offset: &ZZXX, minutes 00-59, from -1200 to +1400
+    (PS3.3 C.12.1.1.8). An invalid offset is no offset, never an exception.
+    """
+    value = str(dataset.get("TimezoneOffsetFromUTC") or "").strip()
+    if len(value) != 5 or value[0] not in "+-" or not value[1:].isdigit():
+        return None
+    hours, minutes = int(value[1:3]), int(value[3:5])
+    offset = timedelta(hours=hours, minutes=minutes)
+    if minutes > 59 or offset > (timedelta(hours=12) if value[0] == "-" else timedelta(hours=14)):
+        return None
+    return timezone(-offset if value[0] == "-" else offset)
+
+
+def _from_dt(value, utc_offset):
+    """
+    A naive datetime from a DICOM DT value, on the same clock as the dataset's
+    DA and TM values, or None if it is missing, unreadable, or cannot be put
+    on that clock.
+    A DT without an offset is already on that clock (PS3.5 6.2). One with an
+    offset is converted to the dataset's Timezone Offset From UTC; without
+    that the scan's offset is unknown, so the two cannot be compared.
+    :param utc_offset: the dataset's offset, from _utc_offset.
+    """
     if not value:
         return None
     try:
-        return DT(value).replace(tzinfo=None)
+        parsed = DT(value)
     except (TypeError, ValueError):
         return None
+    if parsed.tzinfo is None:
+        return parsed
+    if utc_offset is None:
+        return None  # better no SUV than one decayed over a time zone difference
+    return parsed.astimezone(utc_offset).replace(tzinfo=None)
 
 
 def pet_scan_datetime(dataset, half_life):
@@ -70,7 +99,7 @@ def pet_scan_datetime(dataset, half_life):
     # it created the series), so the series time says nothing about the acquisition. GE records the true scan start
     # privately; use it when present.
     try:
-        ge_scan = _from_dt(dataset.get_private_item(0x0009, 0x0D, "GEMS_PETD_01").value)
+        ge_scan = _from_dt(dataset.get_private_item(0x0009, 0x0D, "GEMS_PETD_01").value, _utc_offset(dataset))
     except KeyError:
         ge_scan = None
     if ge_scan is not None:
@@ -100,7 +129,15 @@ def pet_scan_datetime(dataset, half_life):
     return acquisition - timedelta(seconds=float(frame_reference_ms) / 1000 - average_count_rate_time)
 
 
-def injection_datetime(radiopharmaceutical_info, scan):
+def _has_offset(value):
+    """Whether a DICOM DT value is readable and carries a UTC offset."""
+    try:
+        return bool(value) and DT(value).tzinfo is not None
+    except (TypeError, ValueError):
+        return False
+
+
+def injection_datetime(radiopharmaceutical_info, scan, utc_offset=None, half_life=None):
     """
     The injection time: Radiopharmaceutical Start DateTime when present, else
     Radiopharmaceutical Start Time on the scan's date, a day earlier if that
@@ -109,14 +146,29 @@ def injection_datetime(radiopharmaceutical_info, scan):
     started before midnight, injected after). QIBA says the Series Date; the
     scan date is the same when the series time is trusted, and still right
     for a post-processed series.
-    None if neither is present.
+    None if neither is present, or if only the time of day is recorded for
+    a tracer whose accepted uptake (MAX_HALF_LIVES half-lives) exceeds
+    MIDNIGHT_BOUND: its uptake can be days, which a time of day cannot tell.
     :param radiopharmaceutical_info: an item of Radiopharmaceutical Information Sequence.
     :param scan: the scan start, from pet_scan_datetime.
+    :param utc_offset: the dataset's Timezone Offset From UTC, from _utc_offset.
+    :param half_life: Radionuclide Half Life in seconds; None skips the long-lived tracer check.
     """
     # The full date and time of injection, when recorded, is unambiguous.
-    start = _from_dt(radiopharmaceutical_info.get("RadiopharmaceuticalStartDateTime"))
+    recorded = radiopharmaceutical_info.get("RadiopharmaceuticalStartDateTime")
+    start = _from_dt(recorded, utc_offset)
     if start is not None:
         return start
+    # An offset that cannot be put on the scan's clock: the time of day would carry the same doubt, so no injection
+    # time. (An unreadable value still falls back to the time of day, as before.)
+    if _has_offset(recorded):
+        return None
+    # A time of day fixes the injection only to within whole days. That is enough when every accepted uptake is
+    # under MIDNIGHT_BOUND (F-18: 5 half-lives = 9.2 h), because the nearest reading is then the only one accepted.
+    # A long-lived tracer (Cu-64, Zr-89, I-124) is scanned up to days later, so the date cannot be guessed: no
+    # injection time, rather than an SUV decayed over the wrong number of days (Stuart, 18 Dec 2026).
+    if half_life is not None and timedelta(seconds=MAX_HALF_LIVES * half_life) > MIDNIGHT_BOUND:
+        return None
     # Older data records only the time of day. An injection at 23:30 and a scan at 00:30 would otherwise give
     # -23 hours, so a start time far later than the scan on the same date belongs to the day before. Only FAR
     # later: a dynamic acquisition can start shortly before injection (an ACRIN-FLT-Breast Philips series starts
@@ -165,8 +217,9 @@ class SUV2ROI:
 
     def __init__(self):
         self.patient_weight = None
-        self.weight_over_dose = None
-        self._scale_for = None  # (SeriesInstanceUID, patient weight) that weight_over_dose was computed for
+        # ((SeriesInstanceUID, patient weight), scale factor) for the last series converted. One attribute, read and
+        # replaced whole, so a conversion never pairs one series' key with another's factor.
+        self._scale_cache = None
         self.suv2roi_status = False
         self.failure_reason = None
 
@@ -288,19 +341,22 @@ class SUV2ROI:
 
         # One scale factor per series and weight. Cached because every image of a series shares it, but never
         # reused for another series or after the weight changes: a stale factor gives a wrong SUV silently.
+        # The factor is kept in a local: another conversion on this instance may replace the cache meanwhile.
         scale_for = (dataset.get("SeriesInstanceUID"), self.patient_weight)
-        if self.weight_over_dose is None or self._scale_for != scale_for:
-            self.weight_over_dose, self._scale_for = None, None
+        cache = self._scale_cache
+        if cache is not None and cache[0] == scale_for:
+            scale_factor = cache[1]
+        else:
             scale_factor = self._suv_scale_factor(dataset)
             if scale_factor is None:
                 return None
-            self.weight_over_dose, self._scale_for = scale_factor, scale_for
+            self._scale_cache = (scale_for, scale_factor)
 
         # Rescale slope may vary per slice (GE), so it is applied per image
         rescale_slope = dataset.RescaleSlope
         rescale_intercept = dataset.RescaleIntercept
         pixel_array = dataset.pixel_array
-        return (pixel_array * rescale_slope + rescale_intercept) * self.weight_over_dose
+        return (pixel_array * rescale_slope + rescale_intercept) * scale_factor
 
     def _suv_scale_factor(self, dataset):
         """
@@ -348,7 +404,7 @@ class SUV2ROI:
             return None
 
         scan = pet_scan_datetime(dataset, half_life)
-        injection = injection_datetime(info, scan) if scan is not None else None
+        injection = injection_datetime(info, scan, _utc_offset(dataset), half_life) if scan is not None else None
         # An injection a little after the scan start is real (a dynamic acquisition started before injection);
         # QIBA's formula takes the negative decay time as it is. One more than PRE_INJECTION_TOLERANCE after is not.
         if scan is None or injection is None or injection - scan > PRE_INJECTION_TOLERANCE:
