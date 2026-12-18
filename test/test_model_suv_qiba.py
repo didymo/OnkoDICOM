@@ -390,6 +390,38 @@ def test_an_injection_datetime_with_an_offset_and_no_scan_offset_has_no_suv():
     assert suv2roi.failure_reason == "TIME"
 
 
+@pytest.mark.parametrize("offset", ["+2500", "+0099", "-1300", "+1401", "1300", "+13:00"])
+def test_an_invalid_scan_offset_does_not_stop_times_without_offsets(offset):
+    ds = _pet()
+    ds.TimezoneOffsetFromUTC = offset
+    suv, _ = _suv(ds)
+    np.testing.assert_allclose(suv, _expected_suv(3600), rtol=1e-9)
+
+
+@pytest.mark.parametrize(
+    "offset, misread_hours", [("+2500", 0), ("+0960", 10), ("+1500", 15), ("-1300", -13)]
+)
+def test_an_invalid_scan_offset_with_an_offset_injection_datetime_has_no_suv(offset, misread_hours):
+    """Injected at UTC 09:00. Each scan is one hour later if the invalid offset were read at face value, so only
+    refusing the offset (not the uptake checks) gives TIME."""
+    ds = _pet(scan_start=datetime(2024, 3, 5, 10, 0, 0) + timedelta(hours=misread_hours))
+    ds.TimezoneOffsetFromUTC = offset
+    ds.RadiopharmaceuticalInformationSequence[0].RadiopharmaceuticalStartDateTime = "20240305090000+0000"
+    suv, suv2roi = _suv(ds)
+    assert suv is None
+    assert suv2roi.failure_reason == "TIME"
+
+
+@pytest.mark.parametrize("offset, hours", [("-1200", -12), ("+1400", 14), ("+0545", 5.75)])
+def test_the_extreme_and_fractional_scan_offsets_are_used(offset, hours):
+    """Injected at UTC 09:00; the scan is one hour later on the dataset's own clock."""
+    ds = _pet(scan_start=datetime(2024, 3, 5, 10, 0, 0) + timedelta(hours=hours))
+    ds.TimezoneOffsetFromUTC = offset
+    ds.RadiopharmaceuticalInformationSequence[0].RadiopharmaceuticalStartDateTime = "20240305090000+0000"
+    suv, _ = _suv(ds)
+    np.testing.assert_allclose(suv, _expected_suv(3600), rtol=1e-9)
+
+
 def test_an_unreadable_injection_datetime_still_falls_back_to_the_time_of_day():
     ds = _pet()
     ds.RadiopharmaceuticalInformationSequence[0].RadiopharmaceuticalStartDateTime = "not a datetime"

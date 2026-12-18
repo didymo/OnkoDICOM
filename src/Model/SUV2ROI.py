@@ -34,11 +34,18 @@ def _combine(date_value, time_value):
 
 
 def _utc_offset(dataset):
-    """The dataset's Timezone Offset From UTC (0008,0201) as a timezone, or None if absent or unreadable."""
+    """
+    The dataset's Timezone Offset From UTC (0008,0201) as a timezone, or None
+    if absent or not a valid offset: &ZZXX, minutes 00-59, from -1200 to +1400
+    (PS3.3 C.12.1.1.8). An invalid offset is no offset, never an exception.
+    """
     value = str(dataset.get("TimezoneOffsetFromUTC") or "").strip()
     if len(value) != 5 or value[0] not in "+-" or not value[1:].isdigit():
         return None
-    offset = timedelta(hours=int(value[1:3]), minutes=int(value[3:5]))
+    hours, minutes = int(value[1:3]), int(value[3:5])
+    offset = timedelta(hours=hours, minutes=minutes)
+    if minutes > 59 or offset > (timedelta(hours=12) if value[0] == "-" else timedelta(hours=14)):
+        return None
     return timezone(-offset if value[0] == "-" else offset)
 
 
