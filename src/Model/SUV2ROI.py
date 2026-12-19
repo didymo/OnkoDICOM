@@ -341,13 +341,15 @@ class SUV2ROI:
 
         # One scale factor per series and weight. Cached because every image of a series shares it, but never
         # reused for another series or after the weight changes: a stale factor gives a wrong SUV silently.
-        # The factor is kept in a local: another conversion on this instance may replace the cache meanwhile.
-        scale_for = (dataset.get("SeriesInstanceUID"), self.patient_weight)
+        # The factor is kept in a local: another conversion on this instance may replace the cache meanwhile. The
+        # weight is read once, so the factor is computed with the weight its cache key records.
+        weight = self.patient_weight
+        scale_for = (dataset.get("SeriesInstanceUID"), weight)
         cache = self._scale_cache
         if cache is not None and cache[0] == scale_for:
             scale_factor = cache[1]
         else:
-            scale_factor = self._suv_scale_factor(dataset)
+            scale_factor = self._suv_scale_factor(dataset, weight)
             if scale_factor is None:
                 return None
             self._scale_cache = (scale_for, scale_factor)
@@ -358,10 +360,11 @@ class SUV2ROI:
         pixel_array = dataset.pixel_array
         return (pixel_array * rescale_slope + rescale_intercept) * scale_factor
 
-    def _suv_scale_factor(self, dataset):
+    def _suv_scale_factor(self, dataset, weight):
         """
         QIBA's SUVbwScaleFactor for one series, or None with failure_reason set.
         :param dataset: a DICOM PET dataset of the series.
+        :param weight: patient weight in grams, or None.
         """
         units = dataset.get("Units")
         if units == "GML":
@@ -378,18 +381,19 @@ class SUV2ROI:
             except KeyError:
                 self.failure_reason = "UNIT"
                 return None
-            bqml_factor = self._bqml_scale_factor(dataset)
+            bqml_factor = self._bqml_scale_factor(dataset, weight)
             return None if bqml_factor is None else to_bqml * bqml_factor
         if units != "BQML":
             self.failure_reason = "UNIT"
             return None
-        return self._bqml_scale_factor(dataset)
+        return self._bqml_scale_factor(dataset, weight)
 
-    def _bqml_scale_factor(self, dataset):
+    def _bqml_scale_factor(self, dataset, weight):
         """
         Patient weight (g) over the injected dose decayed to the scan start (Bq).
+        :param weight: patient weight in grams, or None.
         """
-        if self.patient_weight is None:
+        if weight is None:
             self.failure_reason = "WEIGHT"
             return None
         try:
@@ -425,7 +429,7 @@ class SUV2ROI:
             self.failure_reason = "TIME"
             return None
         decayed_dose = injected_dose * 2 ** (-decay_time / half_life)
-        return self.patient_weight / decayed_dose
+        return weight / decayed_dose
 
     def calculate_contours(self):
         """
