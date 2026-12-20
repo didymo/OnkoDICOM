@@ -390,6 +390,23 @@ def test_a_conversion_keeps_its_own_scale_factor_when_another_runs_meanwhile():
     np.testing.assert_allclose(suv2roi.pet2suv(first), _expected_suv(3600), rtol=1e-9)
 
 
+def test_a_weight_changed_while_the_factor_is_computed_is_not_cached_under_the_old_weight(monkeypatch):
+    """Another conversion on the same instance sets a new weight while this one is computing its factor."""
+    from src.Model import SUV2ROI as suv2roi_module
+
+    suv2roi = SUV2ROI()
+    suv2roi.patient_weight = WEIGHT_KG * 1000
+    real_scan_time = suv2roi_module.pet_scan_datetime
+
+    def scan_time_while_the_weight_changes(dataset, half_life):
+        suv2roi.patient_weight = 35000.0
+        return real_scan_time(dataset, half_life)
+
+    monkeypatch.setattr(suv2roi_module, "pet_scan_datetime", scan_time_while_the_weight_changes)
+    np.testing.assert_allclose(suv2roi.pet2suv(_pet()), _expected_suv(3600), rtol=1e-9)
+    assert suv2roi._scale_cache[0][1] == WEIGHT_KG * 1000
+
+
 def test_an_injection_datetime_with_an_offset_is_put_on_the_scans_clock():
     """Injected 09:00 UTC, scanned 23:00 at +1300 (10:00 UTC): one hour, not 14."""
     ds = _pet(scan_start=datetime(2024, 3, 5, 23, 0, 0))
