@@ -23,8 +23,9 @@ class SUV2ROIOptions(QtWidgets.QWidget):
         self.text_font = QtGui.QFont()
         text_info = (
             "SUV2ROI can currently only be performed on PET images "
-            "that are stored in units of Bq/mL and that are decay "
-            "corrected. For best results, please ensure only one set "
+            "in Bq/mL, in Philips counts with a scale factor, or already "
+            "in SUV (g/mL), that are corrected for attenuation and for "
+            "decay to the start of the scan. For best results, please ensure only one set "
             "of compliant PET images is present in each dataset that "
             "you wish to perform SUV2ROI on. For more information "
             "on SUV2ROI functionality, see the User Manual."

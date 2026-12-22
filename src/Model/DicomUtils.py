@@ -1,3 +1,8 @@
+from collections.abc import Sequence
+
+from pydicom.valuerep import format_number_as_ds
+
+
 def truncate_ds_fields(ds):
     """
     Truncates all DICOM DS (Decimal String) fields in the dataset to a maximum of 16 characters.
@@ -15,8 +20,8 @@ def truncate_ds_fields(ds):
 
     # TODO if u want to log errors here make sure to sanitise the data
     def _truncate_float_str(val):
-        """Convert value to float and return as string, max 16 chars."""
-        return f"{float(val):.10g}"[:16]
+        """Convert value to float and return it as the most precise DS string of at most 16 chars."""
+        return format_number_as_ds(float(val))
 
     def _extract_floats_from_str_list(val):
         """Extract floats from a stringified list and return as list of strings."""
@@ -35,7 +40,8 @@ def truncate_ds_fields(ds):
         if elem.VR != "DS":
             continue
         value = elem.value
-        if isinstance(value, (list, tuple)):
+        # A multi-valued element is a pydicom MultiValue, which is a Sequence but not a list or tuple.
+        if isinstance(value, Sequence) and not isinstance(value, (str, bytes)):
             new_vals = []
             for v in value:
                 try:
@@ -43,6 +49,8 @@ def truncate_ds_fields(ds):
                 except (ValueError, TypeError):
                     if isinstance(v, str) and "[" in v and "]" in v:
                         new_vals.extend(_extract_floats_from_str_list(v))
+                    else:
+                        new_vals.append(v)  # never drop a value: it would shift every later coordinate
             elem.value = new_vals
         else:
             try:
