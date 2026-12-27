@@ -155,6 +155,27 @@ def test_a_contour_that_is_not_on_one_slice_raises_rather_than_ending_the_progra
         _mask(ct, {"Body": [tilted]}, ["Body"])
 
 
+HOLE = [(210, 220), (303, 307)]
+
+
+@pytest.mark.parametrize("technique", ["nested", "xor", "keyhole"])
+def test_a_hole_is_left_out_of_the_mask(ct: sitk.Image, technique) -> None:
+    """Contract: a ring's hole is not filled, however it is written (PS3.3 C.8.8.6.3, and nested CLOSED_PLANAR, which
+    planning systems write). The hole's own outline belongs to the ring."""
+    k, cols, rows = 20, (200, 240), (300, 310)
+    if technique == "keyhole":
+        outer = [(200, 300), (240, 300), (240, 310), (200, 310), (200, 305)]
+        inner = [(210, 305), (210, 307), (220, 307), (220, 303), (210, 303), (210, 305), (200, 305)]
+        rtss = _rtss({"Ring": [_contour(ct, k, outer + inner)]})
+    else:
+        rtss = _rtss({"Ring": [_rectangle(ct, k, *HOLE), _rectangle(ct, k, cols, rows)]})
+    if technique == "xor":
+        for contour in rtss.ROIContourSequence[0].ContourSequence:
+            contour.ContourGeometricType = "CLOSEDPLANAR_XOR"
+    masks, _ = transform_point_set_from_dicom_struct(ct, rtss, ["Ring"])
+    assert _voxels(masks[0]) == _box(k, cols, rows) - _box(k, (211, 219), (304, 306))
+
+
 @pytest.mark.parametrize("shift", [(0, 0, 0), (3, 0, 0), (0, -5, 0), (0, 0, 2), (4, -2, 1)])
 def test_a_whole_voxel_translation_moves_the_mask_by_exactly_those_voxels(ct: sitk.Image, shift) -> None:
     """Contract: transferring a mask with a translation of whole voxels moves every voxel by that many voxels.

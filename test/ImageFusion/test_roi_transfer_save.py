@@ -103,3 +103,128 @@ def test_a_real_roi_transferred_with_no_motion_stays_on_its_slices(patient) -> N
     contours = _save(container, voxels, f"{names[index]}_transferred")
     saved = {_slice_of(container, c.ContourImageSequence[0].ReferencedSOPInstanceUID) for c in contours}
     assert saved == original, f"{names[index]} was on slices {sorted(original)}, saved on {sorted(saved)}"
+
+
+def _reread(container, image, name: str) -> set[tuple[int, int, int]]:
+    """The saved ROI's voxels (slice, row, column), read back through the transfer's own contour reader."""
+    masks, names = transform_point_set_from_dicom_struct(image, container.get("dataset_rtss"), [name])
+    assert names == [name]
+    return {tuple(int(v) for v in voxel) for voxel in np.argwhere(sitk.GetArrayViewFromImage(masks[0]) > 0)}
+
+
+def test_a_ring_with_an_island_is_saved_and_read_back_voxel_for_voxel(patient) -> None:
+    """Contract: what is saved is the transferred mask itself: its holes are kept (#157) and it does not move (#160)."""
+    container, image = patient
+    k = image.GetSize()[2] // 2
+    mask = np.zeros((image.GetSize()[1], image.GetSize()[0]), dtype=bool)
+    mask[200:240, 240:300] = True
+    mask[210:230, 250:270] = False
+    mask[210:230, 275:290] = False
+    mask[216:224, 256:264] = True
+    voxels = np.array([(k, r, c) for r, c in np.argwhere(mask)])
+    contours = _save(container, voxels, "Ring")
+    assert {c.ContourGeometricType for c in contours} == {"CLOSED_PLANAR"}
+    assert len(contours) == 2, "the ring, its two holes cut in, and the island"
+    assert _reread(container, image, "Ring") == {tuple(int(v) for v in voxel) for voxel in voxels}
+
+
+def _window(container, **attributes):
+    from src.View.ImageFusion.UITransferROIWindow import UITransferROIWindow
+
+    window = SimpleNamespace(patient_dict_container=container, moving_dict_container=None, transfer_problems=[], **attributes)
+    for method in ("transfer_rois", "_transfer_roi", "save_roi_to_patient_dict_container", "onTransferRoiFinished"):
+        setattr(window, method, getattr(UITransferROIWindow, method).__get__(window))
+    return window
+
+
+def _box_mask(image, slices, rows, cols) -> sitk.Image:
+    array = np.zeros(image.GetSize()[::-1], dtype=np.uint8)
+    array[slice(*slices), slice(*rows), slice(*cols)] = 1
+    mask = sitk.GetImageFromArray(array)
+    mask.CopyInformation(image)
+    return mask
+
+
+def test_each_roi_that_fails_is_named_with_why_and_the_others_are_transferred(patient) -> None:
+    """Contract (#159): no failure is only logged. Absent, outside the image, too small, or an unexpected error."""
+    container, image = patient
+    k = image.GetSize()[2] // 2
+    good = _box_mask(image, (k, k + 1), (200, 230), (240, 280))
+    empty = _box_mask(image, (0, 0), (0, 0), (0, 0))
+    speck = _box_mask(image, (k, k + 1), (200, 201), (240, 241))
+    window = _window(container)
+    rois = {name: f"{name}_T" for name in ("Good", "Absent", "Outside", "Speck", "Broken")}
+    masks = ([good, empty, speck, None], ["Good", "Outside", "Speck", "Broken"])
+    window.transfer_rois(rois, sitk.Transform(3, sitk.sitkIdentity), image, masks, container)
+    named = [problem.split(":")[0] for problem in window.transfer_problems]
+    assert named == ["Absent", "Outside", "Speck", "Broken"]
+    assert "no contours" in window.transfer_problems[0]
+    assert "inside the other image" in window.transfer_problems[1]
+    assert "too small" in window.transfer_problems[2]
+    saved = [roi.ROIName for roi in container.get("dataset_rtss").StructureSetROISequence]
+    assert "Good_T" in saved and not {"Absent_T", "Outside_T", "Speck_T", "Broken_T"} & set(saved)
+
+
+def test_without_a_registration_nothing_is_transferred(patient) -> None:
+    """Contract: no transform is a failure, not an identity transform."""
+    container, image = patient
+    window = _window(container)
+    before = len(container.get("dataset_rtss").StructureSetROISequence)
+    window.transfer_rois(
+        {"Box": "Box_T"}, None, image, ([_box_mask(image, (5, 6), (200, 230), (240, 280))], ["Box"]), container
+    )
+    assert "no registration" in window.transfer_problems[0]
+    assert len(container.get("dataset_rtss").StructureSetROISequence) == before
+
+
+def test_an_error_while_saving_is_reported(patient, monkeypatch) -> None:
+    """Contract: an exception from the RTSTRUCT writer reaches the user's list (the case #159 was seen with)."""
+    container, image = patient
+    container.set("rois", None)
+    window = _window(container)
+    window.transfer_rois(
+        {"Box": "Box_T"},
+        sitk.Transform(3, sitk.sitkIdentity),
+        image,
+        ([_box_mask(image, (5, 6), (200, 230), (240, 280))], ["Box"]),
+        container,
+    )
+    assert len(window.transfer_problems) == 1 and window.transfer_problems[0].startswith("Box: not transferred")
+
+
+def test_slices_too_small_to_outline_are_reported(patient) -> None:
+    """Contract: an ROI saved without some of its slices says so."""
+    container, image = patient
+    voxels = np.array([(20, r, c) for r in range(200, 230) for c in range(240, 280)] + [(21, 210, 250)])
+    array = np.zeros(image.GetSize()[::-1], dtype=np.uint8)
+    array[tuple(voxels.T)] = 1
+    mask = sitk.GetImageFromArray(array)
+    mask.CopyInformation(image)
+    window = _window(container)
+    window.transfer_rois({"Box": "Box_T"}, sitk.Transform(3, sitk.sitkIdentity), image, ([mask], ["Box"]), container)
+    assert window.transfer_problems == ["Box: transferred, but missing from 1 slice(s) where it is too small to outline."]
+
+
+@pytest.mark.parametrize("problems", [[], ["HEART: not transferred. No part of it lies inside the other image."]])
+def test_success_is_claimed_only_when_everything_was_transferred(problems) -> None:
+    from unittest.mock import MagicMock, patch
+
+    container = MagicMock()
+    window = _window(
+        container,
+        transfer_roi_window_instance=None,
+        progress_window=MagicMock(),
+        closeWindow=MagicMock(),
+        fixed_to_moving_rois={},
+        moving_to_fixed_rois={"HEART": "HEART_T"},
+        signal_roi_transferred_to_fixed_container=MagicMock(),
+    )
+    window.transfer_problems = problems
+    with patch("src.View.ImageFusion.UITransferROIWindow.QMessageBox") as box:
+        window.onTransferRoiFinished((True, None))
+    if problems:
+        assert problems[0] in box.warning.call_args.args[2]
+        box.about.assert_not_called()
+    else:
+        assert "successfully" in box.about.call_args.args[2]
+        box.warning.assert_not_called()

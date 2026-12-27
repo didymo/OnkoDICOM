@@ -1,13 +1,11 @@
-import SimpleITK as sitk
-from pathlib import Path
+from collections import defaultdict
 
-import pydicom
 import numpy as np
 import SimpleITK as sitk
 import logging
 from platipy.dicom.io.rtstruct_to_nifti import fix_missing_data
-from skimage.draw import polygon
 
+from src.Model.ROIContours import contours_to_mask
 from src.View.util.ProgressWindowHelper import check_interrupt_flag
 
 
@@ -53,7 +51,8 @@ def transform_point_set_from_dicom_struct(
             return [], []
 
         struct_index = roi_indexes[struct_name]
-        image_blank = np.zeros(dicom_image.GetSize()[::-1], dtype=np.uint8)
+        mask = np.zeros(dicom_image.GetSize()[::-1], dtype=np.uint8)
+        contours_on_slice = defaultdict(list)
         logging.debug("Converting structure {0} with name: {1}".format(struct_index, struct_name))
 
         if not hasattr(struct_point_sequence[struct_index], "ContourSequence"):
@@ -79,7 +78,6 @@ def transform_point_set_from_dicom_struct(
 
             point_arr = np.array([dicom_image.TransformPhysicalPointToIndex(i) for i in vertex_arr_physical]).T
 
-            [x_vertex_arr_image, y_vertex_arr_image] = point_arr[[0, 1]]
             z_index = point_arr[2][0]
             if np.any(point_arr[2] != z_index):
                 # This used to call quit(), which ended OnkoDICOM.
@@ -91,20 +89,17 @@ def transform_point_set_from_dicom_struct(
             # Outside the image on either side. A negative index must not reach the array: in numpy it counts from
             # the end, and would paint the contour on a slice at the other end of the volume.
             if z_index < 0 or z_index >= dicom_image.GetSize()[2]:
-                logging.debug("Warning: Slice index outside the image. Skipping slice.")
-                logging.debug("Structure:   {0}".format(struct_name))
-                logging.debug("Slice index: {0}".format(z_index))
+                logging.warning(f"A contour of {struct_name} is outside the image (slice index {z_index}) and is skipped")
                 continue
 
-            slice_arr = np.zeros(image_blank.shape[-2:], dtype=np.uint8)
+            kind = struct_point_sequence[struct_index].ContourSequence[sl].get("ContourGeometricType", "CLOSED_PLANAR")
+            contours_on_slice[int(z_index)].append((point_arr[:2].T, kind))
 
-            # polygon takes (rows, columns) and clips to shape (rows, columns): rows are the image's y, columns its x.
-            filled_rows, filled_cols = polygon(y_vertex_arr_image, x_vertex_arr_image, shape=slice_arr.shape)
-            slice_arr[filled_rows, filled_cols] = 1
+        # A slice's contours are taken together: one drawn inside another is a hole in it (ROIContours)
+        for z_index, contours in contours_on_slice.items():
+            mask[z_index] = contours_to_mask(contours, mask.shape[1:])
 
-            image_blank[z_index] += slice_arr
-
-        struct_image = sitk.GetImageFromArray(1 * (image_blank > 0))
+        struct_image = sitk.GetImageFromArray(mask)
         struct_image.CopyInformation(dicom_image)
         struct_list.append(sitk.Cast(struct_image, sitk.sitkUInt8))
         final_struct_name_sequence.append(struct_name)
