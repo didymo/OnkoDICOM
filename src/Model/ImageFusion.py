@@ -1,14 +1,11 @@
 from PySide6 import QtCore, QtGui
 
 import json
+import logging
 import numpy as np
 import SimpleITK as sitk
-import datetime
 import pydicom
 import os
-
-from copy import deepcopy
-from pydicom.tag import Tag
 
 from src.constants import CT_RESCALE_INTERCEPT
 from src.Controller.PathHandler import data_path
@@ -17,6 +14,8 @@ from src.Model.PatientDictContainer import PatientDictContainer
 from src.Model.MovingDictContainer import MovingDictContainer
 from platipy.imaging.registration.linear import linear_registration
 from src.Model.ImageFusionSettings import AUTO_METRIC, DEFAULT_LEVELS, stored_levels, stored_metric
+from src.Model.SpatialRegistration import RegistrationError, slices
+from src.Model.SpatialRegistration import spatial_registration as registration_object
 from platipy.imaging.visualisation.utils import generate_comparison_colormix, return_slice
 
 
@@ -183,116 +182,35 @@ def convert_combined_affine_to_matrix(combined_affine):
     return overall
 
 
-# TODO: add support for multiple transformations
 def write_transform_to_dcm(affine_matrix):
     """
-    Function to write data of the top(moving) image respective
-    to the base(fixed) image.
-
-    This function will require future refactoring when the transform
-    DICOM file becomes in use, as this function only assumes there is
-    one RIGID matrix to be saved.
+    Save the registration of the moving image to the fixed image as a DICOM Spatial Registration object,
+    transform.dcm in the fixed patient's folder (src/Model/SpatialRegistration.py).
 
     Args:
-        affine_matrix (Any) : array of N dimensions
+        affine_matrix (numpy.ndarray): 4x4, fixed patient point -> moving patient point (LPS, mm), as registration
+            gives it. The object holds the inverse, moving -> fixed, as DICOM defines it.
     """
     patient_dict_container = PatientDictContainer()
-    patient_path = patient_dict_container.path
-
-    now = datetime.datetime.now()
-    dicom_date = now.strftime("%Y%m%d")
-    dicom_time = now.strftime("%H%M")
-
-    top_level_tags_to_copy: list = [
-        Tag("PatientName"),
-        Tag("PatientID"),
-        Tag("StudyDate"),
-        Tag("StudyTime"),
-        Tag("AccessionNumber"),
-        Tag("ReferringPhysicianName"),
-        Tag("StudyDescription"),
-        Tag("StudyInstanceUID"),
-        Tag("StudyID"),
-        Tag("PositionReferenceIndicator"),
-    ]
-
-    # Get Patient Dataset
-    patient_dataset = patient_dict_container.dataset[0]
-
-    # Create a new Dataset
-    spatial_registration = pydicom.dataset.Dataset()
-
-    # Copy the Dataset to the new dataset
-    for tag in top_level_tags_to_copy:
-        # print("Tag ", tag)
-        if tag in patient_dataset:
-            # print("value of tag in image: ", patient_dataset[tag])
-            spatial_registration[tag] = deepcopy(patient_dataset[tag])
-
-    # Get the MovingDictContainer
-    moving_dict_container = MovingDictContainer()
-
-    # Conversion of the numpy.ndarray to array of strings
-    x = []
-    for item in affine_matrix:
-        for nested_item in item:
-            x.append(str(nested_item))
-
-    # Create a Sequence Item
-    matrix_sequence = []
-    matrix_sequence_item = pydicom.dataset.Dataset()
-    matrix_sequence_item.FrameOfReferenceTransformationMatrixType = "RIGID"
-    matrix_sequence_item.FrameOfReferenceTransformationMatrix = x
-    matrix_sequence.append(matrix_sequence_item)
-
-    # Create a Registration Type Code Sequence
-    registration_type_code_sequence = []
-    reg_type_code_sequence_item = pydicom.dataset.Dataset()
-    reg_type_code_sequence_item.CodeValue = "125024"
-    reg_type_code_sequence_item.CodingSchemeDesignator = "DCM"
-    reg_type_code_sequence_item.CodeMeaning = "Image Content-based Alignment"
-    registration_type_code_sequence.append(reg_type_code_sequence_item)
-
-    # Create a Matrix Registration Sequence and add Matrix_Sequence Item
-    matrix_registration_sequence = pydicom.dataset.Dataset()
-    matrix_registration_sequence.MatrixSequence = matrix_sequence
-    matrix_registration_sequence.RegistrationTypeCodeSequence = registration_type_code_sequence
-
-    # Create Reference Image Sequence items
-    reference_image_sequences = []
-    for x in range(len(moving_dict_container.dataset.keys())):
-        try:
-            reference_image_sequence_item = pydicom.dataset.Dataset()
-            reference_image_sequence_item.ReferencedSOPClassUID = moving_dict_container.dataset[x].SOPClassUID
-            reference_image_sequence_item.ReferencedSOPInstanceUID = moving_dict_container.dataset[x].SOPInstanceUID
-            reference_image_sequences.append(reference_image_sequence_item)
-        except:
-            continue
-
-    registration_sequence = pydicom.dataset.Dataset()
-    registration_sequence.ReferencedImageSequence = reference_image_sequences
-    registration_sequence.FrameOfReferenceUID = patient_dataset.get("FrameOfReferenceUID")
-    registration_sequence.MatrixRegistrationSequence = [matrix_registration_sequence]
-
-    # General Information
-    spatial_registration.SeriesDate = dicom_date
-    spatial_registration.SeriesTime = dicom_time
-    spatial_registration.ContentDate = dicom_date
-    spatial_registration.ContentTime = dicom_time
-    spatial_registration.InstanceCreationDate = dicom_date
-    spatial_registration.InstanceCreationTime = dicom_time
-    spatial_registration.Modality = "REG"
-    spatial_registration.SeriesDescription = "Image Registration"
-    spatial_registration.RegistrationSequence = [registration_sequence]
-    spatial_registration.SOPClassUID = "1.2.840.10008.5.1.4.1.1.66.1"
-    spatial_registration.SOPInstanceUID = patient_dataset.get("SOPInstanceUID")
-    spatial_registration.Manufacturer = "OnkoDICOM"
-    spatial_registration.StationName = patient_dataset.get("StationName")
+    spatial_registration = registration_object(
+        affine_matrix,
+        slices(patient_dict_container.dataset),
+        slices(MovingDictContainer().dataset),
+        "Image Registration",
+    )
+    reg_type = pydicom.dataset.Dataset()
+    reg_type.CodeValue = "125024"
+    reg_type.CodingSchemeDesignator = "DCM"
+    reg_type.CodeMeaning = "Image Content-based Alignment"
+    moving_item = spatial_registration.RegistrationSequence[1]
+    moving_item.MatrixRegistrationSequence[0].RegistrationTypeCodeSequence = [reg_type]
 
     # Place path into Patient->Study folder
     filepath = os.path.join(patient_dict_container.path, "transform.dcm")
 
     # A plain Dataset without file meta: the encoding is given to save_as, not set as the flags pydicom 4 removes.
+    # Without file meta no reader opens it unforced, OnkoDICOM included: opening a patient with a REG file selected
+    # is refused as an unsupported class (ImageLoading.allowed_classes).
     spatial_registration.save_as(filepath, implicit_vr=True, little_endian=True)
 
 
@@ -313,7 +231,11 @@ def create_fused_model(old_images, new_image, fixed_modality=None, moving_modali
     if fused_image[2]:
         combined_affine = convert_composite_to_affine_transform(fused_image[1])
         affine_matrix = convert_combined_affine_to_matrix(combined_affine)
-        write_transform_to_dcm(affine_matrix)
+        try:
+            write_transform_to_dcm(affine_matrix)
+        except RegistrationError:
+            # The fused images do not depend on this file
+            logging.exception("transform.dcm was not written")
 
 
 def get_fused_window(level, window):
