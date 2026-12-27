@@ -208,27 +208,28 @@ def test_the_fraction_outside_is_what_resampling_loses(ct: sitk.Image, shift, ex
 
 
 @pytest.mark.parametrize("spacing", [0.5, 0.625, 0.8, 1.0])
-@pytest.mark.parametrize("reference", [True, False], ids=["names_its_image", "position_only"])
+@pytest.mark.parametrize("reference", ["own_image", "nearest_image", None])
 def test_a_solid_tapering_roi_on_thin_slices_stays_solid(spacing, reference) -> None:
     """Contract: contours of two planes that land on one image slice are added, not read as a hole.
 
     OnkoDICOM saves contour z rounded to a whole millimetre (#154), so on slices under 1 mm neighbours share a slice,
-    each inside the next. Those contours name their images. Contours that name none are at their true
-    positions here, two planes to an image slice.
+    each inside the next, each naming its own image. The others are at their true positions, two planes to an
+    image slice, naming the nearest image or none.
     """
     image = sitk.Image(100, 100, 24, sitk.sitkInt16)
-    image.SetSpacing((1.0, 1.0, spacing if reference else 2 * spacing))
+    rounded = reference == "own_image"
+    image.SetSpacing((1.0, 1.0, spacing if rounded else 2 * spacing))
     contours, count = [], 20
     for k in range(count):
         half = 40 - 2 * k
         z = k * spacing
         corners = [(50 - half, 50 - half), (50 + half, 50 - half), (50 + half, 50 + half), (50 - half, 50 + half)]
-        contours.append([v for x, y in corners for v in (float(x), float(y), float(round(z)) if reference else z)])
+        contours.append([v for x, y in corners for v in (float(x), float(y), float(round(z)) if rounded else z)])
     rtss = _rtss({"Organ": contours})
     if reference:
         for k, contour in enumerate(rtss.ROIContourSequence[0].ContourSequence):
             item = Dataset()
-            item.ReferencedSOPInstanceUID = f"1.2.3.{k + 1}"
+            item.ReferencedSOPInstanceUID = f"1.2.3.{k if rounded else round(k / 2)}"
             contour.ContourImageSequence = [item]
     masks, _ = transform_point_set_from_dicom_struct(image, rtss, ["Organ"])
     array = sitk.GetArrayViewFromImage(masks[0])
@@ -238,6 +239,14 @@ def test_a_solid_tapering_roi_on_thin_slices_stays_solid(spacing, reference) -> 
         rows, columns = np.nonzero(array[k])
         box = array[k, rows.min() : rows.max() + 1, columns.min() : columns.max() + 1]
         assert box.all(), f"image slice {k} is hollow: {int(box.sum())} of {box.size} voxels"
+
+
+def test_a_hole_a_hundredth_of_a_millimetre_off_its_outline_is_still_a_hole(ct: sitk.Image) -> None:
+    """Contract: positions rounded in the file do not part a hole from its outline."""
+    hole = _rectangle(ct, 20, (210, 220), (303, 307))
+    hole[2::3] = [z + 0.01 for z in hole[2::3]]
+    masks, _ = _mask(ct, {"Ring": [_rectangle(ct, 20, (200, 240), (300, 310)), hole]}, ["Ring"])
+    assert _voxels(masks[0]) == _box(20, (200, 240), (300, 310)) - _box(20, (211, 219), (304, 306))
 
 
 HOLE = [(210, 220), (303, 307)]

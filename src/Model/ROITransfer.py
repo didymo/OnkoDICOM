@@ -116,15 +116,15 @@ def transform_point_set_from_dicom_struct(
 
 
 def _plane(contour, image, point):
-    """What tells one contour's plane from another's: the image it was drawn on, or its position if it names none.
+    """What tells one contour's plane from another's: the image it names, if any, and its position, in slices.
 
-    The position alone is not enough. OnkoDICOM saves contour z rounded to a whole millimetre (#154), so on slices under
-    1 mm apart two neighbours can have the same one.
+    Neither is enough alone. OnkoDICOM saves contour z rounded to a whole millimetre (#154), so on slices under 1 mm
+    apart two neighbours can have one position. Contours drawn on planes closer together than the slices can name one
+    image. The position is to a tenth of a slice, so that rounding in the file does not part a hole from its outline.
     """
     images = contour.get("ContourImageSequence")
-    if images:
-        return str(images[0].ReferencedSOPInstanceUID)
-    return round(image.TransformPhysicalPointToContinuousIndex(tuple(point))[2], 3)
+    named = str(images[0].ReferencedSOPInstanceUID) if images else None
+    return named, round(image.TransformPhysicalPointToContinuousIndex(tuple(point))[2], 1)
 
 
 def fraction_outside(mask, transform, reference_image):
