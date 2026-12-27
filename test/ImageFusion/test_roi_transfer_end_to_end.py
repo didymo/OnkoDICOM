@@ -11,10 +11,9 @@ and VTKEngine (manual fusion), and the ROI Transfer window's save_clicked, then 
 in the axial view. Dialogs that would block are answered. Screenshots of the original and transferred structures,
 side by side, go to $ONKODICOM_E2E_SCREENSHOTS if it is set, and otherwise to the test's temporary directory.
 
-What a transferred structure is compared with: the original rasterised on the same grid the same way. The match is
-not exact: turning the transferred mask back into contours loses about a pixel, and adds an offset of about one
-pixel in row and column (#160). The bounds below hold that, and a mirrored or wrong-way transfer is far outside
-them (Dice 0.04 to 0.62 and up to 99 mm before #158).
+What a transferred structure is compared with: the original rasterised on the same grid the same way. The shift is a
+whole number of voxels and the mask is saved as it is (ROIContours), so the two must agree voxel for voxel, holes
+included (to a pixel at the edge where the moving grid is mirrored). Before #157 and #160 they were a pixel apart in row and column, with a Dice as low as 0.84.
 """
 
 import os
@@ -35,7 +34,8 @@ SHIFT_VOXELS = (16, 8, 2)  # columns, rows, slices
 SHIFT_LPS = (SHIFT_VOXELS[0] * PIXEL_MM, SHIFT_VOXELS[1] * PIXEL_MM, SHIFT_VOXELS[2] * SLICE_MM)
 STRUCTURES = ("SPINALCORD", "HEART", "LUNG_L")
 SCREENSHOT_SLICES = (30, 53, 61, 69)
-MIN_DICE, MAX_HAUSDORFF_MM = 0.8, 5.0
+EXACT = (1.0, 0.0)  # Dice at least, Hausdorff distance at most (mm)
+WITHIN_A_PIXEL = (0.999, 1.01 * PIXEL_MM)
 TESTDATA = Path.cwd().joinpath("test", "testdata", "DICOM-RT-02")
 
 # A dependency of the contour save uses numpy.matrix and warns on every call; pytest would keep each warning.
@@ -219,12 +219,13 @@ def _screenshot_dir(tmp_path: Path) -> Path:
     return Path(os.environ["ONKODICOM_E2E_SCREENSHOTS"]) if os.environ.get("ONKODICOM_E2E_SCREENSHOTS") else tmp_path / "shots"
 
 
-def _assert_back_where_it_was(patient, suffix: str) -> dict[str, sitk.Image]:
+def _assert_back_where_it_was(patient, suffix: str, bounds=EXACT) -> dict[str, sitk.Image]:
+    min_dice, max_hausdorff_mm = bounds
     masks = _masks(patient, [x for n in STRUCTURES for x in (n, n + suffix)])
     for name in STRUCTURES:
         assert _slices(patient, name + suffix) == _slices(patient, name), f"{name} came back on other slices"
         dice, hausdorff = _agreement(masks[name], masks[name + suffix])
-        assert dice >= MIN_DICE and hausdorff <= MAX_HAUSDORFF_MM, f"{name}: Dice {dice:.3f}, Hausdorff {hausdorff:.2f} mm"
+        assert dice >= min_dice and hausdorff <= max_hausdorff_mm, f"{name}: Dice {dice:.3f}, Hausdorff {hausdorff:.2f} mm"
     return masks
 
 
@@ -291,5 +292,6 @@ def test_manual_fusion_with_the_true_relation_transfers_a_reversed_row_series_ba
     engine.set_translation(0.0, 0.0, 0.0)
     engine.set_rotation_deg(0.0, 0.0, 0.0)
     _transfer(STRUCTURES, "_R")
-    _assert_back_where_it_was(patient, "_R")
+    # A contour point half way between two pixels rounds the other way on the mirrored grid
+    _assert_back_where_it_was(patient, "_R", WITHIN_A_PIXEL)
     _screenshots(main, patient, "_R", "manual_reversed_rows", _screenshot_dir(tmp_path))
