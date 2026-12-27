@@ -421,6 +421,18 @@ def _load(engine, path: Path) -> None:
         menu.load_fusion_state()
 
 
+def _assert_the_saved_matrix_is_what_is_shown(engine, patient, moving, path: Path) -> None:
+    """The file's matrix takes each moving patient point to the fixed patient point it is displayed over (C.20.2.1.1)."""
+    item = pydicom.dcmread(path).RegistrationSequence[1]
+    assert item.ReferencedImageSequence[0].ReferencedSOPInstanceUID == moving.dataset[0].SOPInstanceUID
+    matrix = np.array(item.MatrixRegistrationSequence[0].MatrixSequence[0].FrameOfReferenceTransformationMatrix, float)
+    for i, j, k in ((256, 256, 50), (150, 300, 40), (300, 200, 60)):
+        v = _displayed_moving_voxel(engine, i, j, k)
+        moving_point = np.append(_patient_point(moving.dataset, *v), 1.0)
+        error = float(np.linalg.norm((matrix.reshape(4, 4) @ moving_point)[:3] - _patient_point(patient.dataset, i, j, k)))
+        assert error <= TOLERANCE_MM, f"fixed voxel {(i, j, k)}: the saved matrix is {error} mm from what is shown"
+
+
 ROUND_TRIPS = [(v, mode) for v in ("plain", "reversed_rows") for mode in (True, False)]
 
 
@@ -435,6 +447,7 @@ def test_a_saved_session_reloads_at_the_pose_it_was_saved_at(manual, tmp_path) -
     engine.set_rotation_deg(*SETTINGS[-1][3:])
     shown = _shown(engine)
     _save(engine, tmp_path / "transform.dcm")
+    _assert_the_saved_matrix_is_what_is_shown(engine, patient, moving, tmp_path / "transform.dcm")
     engine.set_true_relation(not saved_mode)
     engine.reset_transform()
     _load(engine, tmp_path / "transform.dcm")

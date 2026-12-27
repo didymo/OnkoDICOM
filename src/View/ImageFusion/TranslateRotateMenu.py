@@ -4,7 +4,6 @@ import numpy as np
 import os
 import logging
 import pydicom
-import datetime
 
 from PIL.ImageQt import QPixmap
 from PySide6 import QtWidgets, QtCore
@@ -14,13 +13,19 @@ from PySide6.QtWidgets import QFileDialog, QMessageBox
 from src.View.ImageFusion.TransformMatrixDialog import TransformMatrixDialog
 from src.Controller.PathHandler import resource_path
 from src.Model.DicomUtils import truncate_ds_fields
+from src.Model.MovingDictContainer import MovingDictContainer
 from src.Model.PatientDictContainer import PatientDictContainer
+from src.Model.SpatialRegistration import (
+    RegistrationError,
+    caution_for_other_systems,
+    saved_controls,
+    slices,
+    spatial_registration,
+    write_controls,
+)
 from src.Model.ManualFusionGeometry import SavedTrueRelationError, saved_true_relation, write_true_relation
-from pydicom.dataset import FileDataset
-from pydicom.uid import ImplicitVRLittleEndian, generate_uid
-from pydicom import dcmread
-from pydicom.dataset import Dataset
-from pydicom.uid import generate_uid
+from pydicom.dataset import FileDataset, FileMetaDataset
+from pydicom.uid import ImplicitVRLittleEndian
 
 """
     For all private tags 0x7777, 0x0020 / 0x7777, 0x0021 / etc
@@ -592,8 +597,8 @@ class TranslateRotateMenu(QtWidgets.QWidget):
     def save_fusion_state(self):
         """
         Save the current fusion transform as a DICOM Spatial Registration Object (SRO).
-        This function creates a standards-compliant DICOM SRO containing the 4x4 transformation matrix
-        for the moving image overlay, referencing the fixed and moving images. The user is prompted
+        The SRO holds the moving to fixed transform of the pose shown, in patient coordinates, and references the
+        fixed and moving images (src/Model/SpatialRegistration.py). The user is prompted
         to select the save location and filename for the DICOM file.
         Returns:
             None
@@ -609,22 +614,12 @@ class TranslateRotateMenu(QtWidgets.QWidget):
             logging.error("No VTK engine found in save_fusion_state")
             return
 
-        # Gather the 4x4 transform matrix
-        # matris is used ignore the error
-        matrix = None
-        if hasattr(vtk_engine, "transform"):
-            m = vtk_engine.transform.GetMatrix()
-            matrix = np.array([[m.GetElement(i, j) for j in range(4)] for i in range(4)], dtype=np.float32)
-        else:
-            QMessageBox.warning(self, "Error", "No transform matrix found.")
-            logging.error("No transform matrix found")
+        try:
+            ds = self._create_spatial_registration_dicom(vtk_engine)
+        except RegistrationError as e:
+            logging.exception("Cannot save the fusion state")
+            QMessageBox.critical(self, "Error", f"The fusion state was not saved. {e}")
             return
-
-        # Print translation and rotation being saved
-        translation = [vtk_engine._tx, vtk_engine._ty, vtk_engine._tz]
-        rotation = [vtk_engine._rx, vtk_engine._ry, vtk_engine._rz]
-
-        ds = self._create_spatial_registration_dicom(matrix, translation, rotation, vtk_engine)
 
         moving_dir = getattr(vtk_engine, "moving_dir", None)
 
@@ -633,228 +628,47 @@ class TranslateRotateMenu(QtWidgets.QWidget):
         if filename:
             truncate_ds_fields(ds)
             ds.save_as(filename)
-            QMessageBox.information(self, "Saved", f"Spatial Registration (SRO) saved to {filename}")
+            saved = f"Spatial Registration (SRO) saved to {filename}"
+            if caution := caution_for_other_systems(ds):
+                saved += f"\n\n{caution}"
+            QMessageBox.information(self, "Saved", saved)
 
-    def _create_spatial_registration_dicom(self, matrix, translation, rotation, vtk_engine):
+    def _create_spatial_registration_dicom(self, vtk_engine):
         """
-        Create a DICOM Spatial Registration Object (SRO) dataset with the given transform.
-
-        Args:
-            matrix: 4x4 numpy array representing the transformation matrix.
-            translation: List of translation values [tx, ty, tz].
-            rotation: List of rotation values [rx, ry, rz].
-            vtk_engine: The VTKEngine instance (for UIDs).
-
-        Returns:
-            pydicom FileDataset representing the SRO.
-        """
-
-        fixed_ds, fixed_series_uid, fixed_image_uid = self._get_fixed_image_info()
-        moving_series_uid, moving_image_uid = self._get_moving_image_info(vtk_engine)
-        patient_name, patient_id = self._get_patient_info(fixed_ds)
-
-        file_meta = self._create_file_meta()
-        ds = FileDataset("transform.dcm", {}, file_meta=file_meta, preamble=b"\0" * 128)
-
-        self._set_dicom_fields(ds, patient_name, patient_id, file_meta)
-        self._add_referenced_series(ds, fixed_series_uid, fixed_image_uid)
-        self._add_registration_sequence(ds, matrix, moving_series_uid, moving_image_uid)
-
-        # Save user translation/rotation as private tags for round-trip
-        ds.add_new((0x7777, 0x0020), "LT", ",".join([str(v) for v in translation]))
-        ds.add_new((0x7777, 0x0021), "LT", ",".join([str(v) for v in rotation]))
-        # The sliders mean a different pose in each mode, so the mode is saved with them (0x7777, 0x0022), #163
-        write_true_relation(ds, bool(getattr(vtk_engine, "true_relation", False)))
-
-        return ds
-
-    def _get_fixed_image_info(self):
-        """
-        Retrieve the fixed image dataset and its SeriesInstanceUID and SOPInstanceUID.
-
-        Returns:
-            tuple: (fixed_ds, fixed_series_uid, fixed_image_uid)
-        """
-        pdc = PatientDictContainer()
-        fixed_ds = pdc.dataset[0] if pdc.dataset and 0 in pdc.dataset else None
-        fixed_series_uid = getattr(fixed_ds, "SeriesInstanceUID", "1.2.3.4.5.6.7.8.1")
-        fixed_image_uid = getattr(fixed_ds, "SOPInstanceUID", "1.2.3.4.5.6.7.8.1.1")
-        return fixed_ds, fixed_series_uid, fixed_image_uid
-
-    def _get_moving_image_info(self, vtk_engine):
-        """
-        Retrieve the moving image SeriesInstanceUID and SOPInstanceUID from the VTKEngine.
+        The session as a DICOM Spatial Registration Object: the moving to fixed transform of what is shown, for any
+        reader, and the controls in private tags, to restore the session in OnkoDICOM.
 
         Args:
             vtk_engine: The VTKEngine instance.
 
         Returns:
-            tuple: (moving_series_uid, moving_image_uid)
+            pydicom FileDataset representing the SRO.
+
+        Raises:
+            RegistrationError: the registration cannot be described (e.g. no Frame of Reference in the fixed image).
         """
-        moving_series_uid = getattr(vtk_engine, "moving_series_uid", None)
-        moving_image_uid = getattr(vtk_engine, "moving_image_uid", None)
-        if not moving_series_uid or not moving_image_uid:
-            moving_series_uid = "1.2.3.4.5.6.7.8.2"
-            moving_image_uid = "1.2.3.4.5.6.7.8.2.1"
-        return moving_series_uid, moving_image_uid
-
-    def _get_patient_info(self, fixed_ds):
-        """
-        Retrieve the patient name and ID for the DICOM SRO.
-
-        Args:
-            fixed_ds: The fixed image dataset.
-
-        Returns:
-            tuple: (patient_name, patient_id)
-        """
-
-        patient_name = getattr(self, "patient_name", None)
-        patient_id = getattr(self, "patient_id", None)
-        if not patient_name or not patient_id:
-            try:
-                pdc = PatientDictContainer()
-                filepaths = pdc.filepaths
-                if filepaths and isinstance(filepaths, dict):
-                    if image_keys := [k for k in filepaths.keys() if str(k).isdigit()]:
-                        first_key = sorted(image_keys, key=lambda x: int(x))[0]
-                        first_image_path = filepaths[first_key]
-                        ds_fixed = dcmread(first_image_path, stop_before_pixels=True)
-                        patient_name = getattr(ds_fixed, "PatientName", None)
-                        patient_id = getattr(ds_fixed, "PatientID", None)
-                        logging.debug(
-                            f"Found patient info in file: {first_image_path} PatientName={patient_name}, PatientID={patient_id}"
-                        )
-            except Exception as e:
-                logging.debug(f"Could not get patient info from PatientDictContainer filepaths: {e}")
-
-        if not patient_name or not patient_id:
-            try:
-                pdc = PatientDictContainer()
-                patient_name = pdc.get("patient_name") or "FUSION"
-                patient_id = pdc.get("patient_id") or "FUSION"
-                logging.debug(
-                    f"Fallback patient info from PatientDictContainer: PatientName={patient_name}, PatientID={patient_id}"
-                )
-            except Exception as e:
-                logging.debug(f"Could not get patient info from PatientDictContainer: {e}")
-                patient_name = "FUSION"
-                patient_id = "FUSION"
-                logging.debug(f"Using default patient info: PatientName={patient_name}, PatientID={patient_id}")
-
-        if patient_name and len(str(patient_name)) > 64:
-            logging.warning(f"PatientName length ({len(str(patient_name))}) exceeds DICOM max of 64. It will be truncated.")
-            patient_name = str(patient_name)[:64]
-        if patient_id and len(str(patient_id)) > 64:
-            logging.warning(f"PatientID length ({len(str(patient_id))}) exceeds DICOM max of 64. It will be truncated.")
-            patient_id = str(patient_id)[:64]
-        logging.debug(f"Saving transform DICOM with PatientName={patient_name}, PatientID={patient_id}")
-        return patient_name, patient_id
-
-    def _create_file_meta(self):
-        """
-        Create the DICOM file meta information for the SRO.
-
-        Returns:
-            pydicom.Dataset: The file meta dataset.
-        """
-
-        file_meta = pydicom.Dataset()
-        file_meta.MediaStorageSOPClassUID = "1.2.840.10008.5.1.4.1.1.66.1"  # Spatial Registration Storage
-        file_meta.MediaStorageSOPInstanceUID = generate_uid()
-        file_meta.ImplementationClassUID = generate_uid()
-        # The transfer syntax the file is written in (implicit VR little endian), in place of the flags pydicom 4 removes.
+        registration = spatial_registration(
+            vtk_engine.fixed_to_moving_lps,
+            slices(PatientDictContainer().dataset or {}),
+            slices(MovingDictContainer().dataset or {}),
+            "Manual Fusion Spatial Registration",
+        )
+        file_meta = FileMetaDataset()
+        file_meta.MediaStorageSOPClassUID = registration.SOPClassUID
+        file_meta.MediaStorageSOPInstanceUID = registration.SOPInstanceUID
         file_meta.TransferSyntaxUID = ImplicitVRLittleEndian
-        return file_meta
+        ds = FileDataset("transform.dcm", registration, file_meta=file_meta, preamble=b"\0" * 128)
 
-    def _set_dicom_fields(self, ds, patient_name, patient_id, file_meta):
-        """
-        Set the required DICOM fields for the SRO dataset.
-
-        Args:
-            ds: The FileDataset to update.
-            patient_name: The patient name.
-            patient_id: The patient ID.
-            file_meta: The file meta dataset.
-        """
-
-        dt = datetime.datetime.now()
-        ds.PatientName = patient_name
-        ds.PatientID = patient_id
-        ds.StudyInstanceUID = generate_uid()
-        ds.SeriesInstanceUID = generate_uid()
-        ds.SOPInstanceUID = file_meta.MediaStorageSOPInstanceUID
-        ds.SOPClassUID = file_meta.MediaStorageSOPClassUID
-        ds.Modality = "REG"
-        ds.StudyDate = dt.strftime("%Y%m%d")
-        ds.StudyTime = dt.strftime("%H%M%S")
-        ds.SeriesDescription = "Manual Fusion Spatial Registration"
-        ds.SeriesNumber = "1"
-        ds.InstanceNumber = "1"
-
-    def _add_referenced_series(self, ds, fixed_series_uid, fixed_image_uid):
-        """
-        Add the referenced series and image sequence for the fixed image.
-
-        Args:
-            ds: The FileDataset to update.
-            fixed_series_uid: The SeriesInstanceUID of the fixed image.
-            fixed_image_uid: The SOPInstanceUID of the fixed image.
-        """
-
-        ds.ReferencedSeriesSequence = [Dataset()]
-        ds.ReferencedSeriesSequence[0].SeriesInstanceUID = fixed_series_uid
-        ds.ReferencedSeriesSequence[0].ReferencedImageSequence = [Dataset()]
-        ds.ReferencedSeriesSequence[0].ReferencedImageSequence[0].ReferencedSOPClassUID = "1.2.840.10008.5.1.4.1.1.2"
-        ds.ReferencedSeriesSequence[0].ReferencedImageSequence[0].ReferencedSOPInstanceUID = fixed_image_uid
-
-    def _add_registration_sequence(self, ds, matrix, moving_series_uid, moving_image_uid):
-        """
-        Add the registration sequence for the moving image and transformation.
-
-        Args:
-            ds: The FileDataset to update.
-            matrix: 4x4 numpy array representing the transformation matrix.
-            moving_series_uid: The SeriesInstanceUID of the moving image.
-            moving_image_uid: The SOPInstanceUID of the moving image.
-        """
-
-        reg = Dataset()
-        reg.MatrixRegistrationSequence = [Dataset()]
-        reg.MatrixRegistrationSequence[0].FrameOfReferenceTransformationMatrixType = "RIGID"
-        reg.MatrixRegistrationSequence[0].FrameOfReferenceTransformationMatrix = [float(v) for v in matrix.flatten()]
-        reg.MatrixRegistrationSequence[0].FrameOfReferenceTransformationComment = "Manual fusion transform"
-        reg.MatrixRegistrationSequence[0].FrameOfReferenceUID = generate_uid()
-        reg.MatrixRegistrationSequence[0].ReferencedSeriesSequence = [Dataset()]
-        reg.MatrixRegistrationSequence[0].ReferencedSeriesSequence[0].SeriesInstanceUID = moving_series_uid
-        reg.MatrixRegistrationSequence[0].ReferencedSeriesSequence[0].ReferencedImageSequence = [Dataset()]
-        reg.MatrixRegistrationSequence[0].ReferencedSeriesSequence[0].ReferencedImageSequence[
-            0
-        ].ReferencedSOPClassUID = "1.2.840.10008.5.1.4.1.1.2"
-        reg.MatrixRegistrationSequence[0].ReferencedSeriesSequence[0].ReferencedImageSequence[
-            0
-        ].ReferencedSOPInstanceUID = moving_image_uid
-        ds.RegistrationSequence = [reg]
-        # Also add the referenced series/image sequence for moving image (for compatibility)
-        ds.RegistrationSequence[0].MatrixRegistrationSequence[0].ReferencedSeriesSequence = [Dataset()]
-        ds.RegistrationSequence[0].MatrixRegistrationSequence[0].ReferencedSeriesSequence[
-            0
-        ].SeriesInstanceUID = moving_series_uid
-        ds.RegistrationSequence[0].MatrixRegistrationSequence[0].ReferencedSeriesSequence[0].ReferencedImageSequence = [
-            Dataset()
-        ]
-        ds.RegistrationSequence[0].MatrixRegistrationSequence[0].ReferencedSeriesSequence[0].ReferencedImageSequence[
-            0
-        ].ReferencedSOPClassUID = "1.2.840.10008.5.1.4.1.1.2"
-        ds.RegistrationSequence[0].MatrixRegistrationSequence[0].ReferencedSeriesSequence[0].ReferencedImageSequence[
-            0
-        ].ReferencedSOPInstanceUID = moving_image_uid
+        write_controls(ds, (vtk_engine._tx, vtk_engine._ty, vtk_engine._tz), (vtk_engine._rx, vtk_engine._ry, vtk_engine._rz))
+        # The sliders mean a different pose in each mode, so the mode is saved with them (0x7777, 0x0022), #163
+        write_true_relation(ds, bool(getattr(vtk_engine, "true_relation", False)))
+        return ds
 
     def load_fusion_state(self):
         """
         Load a fusion transform state from a DICOM Spatial Registration Object (SRO).
-        This function loads a previously saved 4x4 transformation matrix from a DICOM SRO file
-        (created by the Save Fusion State function) and applies it to the current fusion session.
+        This function reads the controls from a DICOM SRO file (created by the Save Fusion State function) and
+        applies them to the current fusion session.
         The user is prompted to select the DICOM file to load.
         Returns:
             None
@@ -896,9 +710,8 @@ class TranslateRotateMenu(QtWidgets.QWidget):
     def _extracted_from_load_fusion_state_sro(self, ds, np, vtk_engine, filename):
         """
         Apply a loaded fusion transform from a DICOM SRO to the current session.
-        Given a DICOM dataset containing a spatial registration, this method extracts the
-        4x4 transformation matrix, applies it to the VTK engine, updates the GUI sliders,
-        and refreshes the fusion views.
+        Given a session saved by Save Fusion State, this method applies its controls to the VTK engine, updates the
+        GUI sliders, and refreshes the fusion views.
         Args:
             ds: The loaded pydicom Dataset containing the SRO.
             np: The numpy module.
@@ -910,30 +723,13 @@ class TranslateRotateMenu(QtWidgets.QWidget):
         # Import main window here to avoid circular imports
         from src.View.mainpage.MainPage import UIMainWindow
 
-        # --- Extract 4x4 transform matrix from SRO ---
-        reg_seq = ds.RegistrationSequence[0]
-        mat_seq = reg_seq.MatrixRegistrationSequence[0]
-        matrix_flat = mat_seq.FrameOfReferenceTransformationMatrix
-        matrix = np.array(matrix_flat, dtype=np.float32).reshape((4, 4))
-
-        # For SRO, translation/rotation are not stored separately, so extract from matrix
-        # Try to load user translation/rotation if present
-        if (0x7777, 0x0020) in ds:
-            translation = [float(x) for x in ds[(0x7777, 0x0020)].value.split(",")]
-        else:
-            translation = [matrix[0, 3], matrix[1, 3], matrix[2, 3]]
-        if (0x7777, 0x0021) in ds:
-            rotation = [float(x) for x in ds[(0x7777, 0x0021)].value.split(",")]
-        else:
-            rotation = [0, 0, 0]
-        # The mode the sliders were saved in; a file saved before #163 has none and loads with it off
+        # The controls restore the pose. The mode they were saved in: a file saved before #163 has none, and loads with it off
         try:
+            translation, rotation = saved_controls(ds)
             true_relation = saved_true_relation(ds)
-        except SavedTrueRelationError:
+        except (RegistrationError, SavedTrueRelationError) as e:
             logging.exception("Cannot load fusion state from %s", filename)
-            QMessageBox.critical(
-                self, "Error", f"Cannot load the fusion state from {filename}: its true-relation tag is invalid."
-            )
+            QMessageBox.critical(self, "Error", f"Cannot load the fusion state from {filename}. {e}")
             return
 
         main_window = next(
@@ -941,9 +737,8 @@ class TranslateRotateMenu(QtWidgets.QWidget):
             None,
         )
         if main_window is not None:
-            main_window.apply_matrix_and_transform_to_engine(
+            main_window.apply_controls_to_engine(
                 vtk_engine=vtk_engine,
-                matrix=matrix,
                 translation=translation,
                 rotation=rotation,
                 menu=self,

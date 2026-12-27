@@ -529,7 +529,7 @@ class UIMainWindow:
             vtk_engine: The VTK engine to apply the transform to.
 
         The transform data is expected to be stored in self.images["transform_data"].
-        If found, applies the matrix, translation, and rotation to both the VTK
+        If found, applies the translation and rotation to both the VTK
         engine and the GUI controls.
         """
 
@@ -543,42 +543,27 @@ class UIMainWindow:
         td = self.images["transform_data"]
         menu = self.fusion_options_tab
 
-        self.apply_matrix_and_transform_to_engine(
+        self.apply_controls_to_engine(
             vtk_engine=vtk_engine,
-            matrix=td["matrix"],
             translation=td["translation"],
             rotation=td["rotation"],
             menu=menu,
             true_relation=td.get("true_relation", False),
         )
 
-    def apply_matrix_and_transform_to_engine(self, vtk_engine, matrix, translation, rotation, menu, true_relation=None):
+    def apply_controls_to_engine(self, vtk_engine, translation, rotation, menu, true_relation=None):
         """
-        Apply a 4x4 matrix, translation, and rotation to the VTK engine and update the GUI sliders.
+        Apply a saved session's translation and rotation to the VTK engine and update the GUI sliders.
         This method is shared by both the main page and TranslateRotateMenu to avoid code duplication.
 
         Args:
             vtk_engine: The VTKEngine instance to update.
-            matrix: 4x4 numpy array representing the transformation matrix.
             translation: List or tuple of translation values [tx, ty, tz].
             rotation: List or tuple of rotation values [rx, ry, rz].
             menu: The TranslateRotateMenu instance (for updating sliders/labels).
             true_relation: the mode the sliders were saved in (#163); None leaves the engine's setting as it is.
                 The sliders are the source of truth, and they mean a different pose in each mode.
         """
-        import itertools
-        import vtk
-
-        # Convert numpy matrix to VTK matrix
-        vtkmat = vtk.vtkMatrix4x4()
-        for i, j in itertools.product(range(4), range(4)):
-            vtkmat.SetElement(i, j, matrix[i, j])
-
-        # Update engine with transform
-        if hasattr(vtk_engine, "transform"):
-            vtk_engine.transform.SetMatrix(vtkmat)
-            vtk_engine.reslice3d.SetResliceAxes(vtkmat)
-            vtk_engine.reslice3d.Modified()
         if true_relation is not None and hasattr(vtk_engine, "set_true_relation"):
             vtk_engine.set_true_relation(true_relation)
         if hasattr(vtk_engine, "set_translation"):
