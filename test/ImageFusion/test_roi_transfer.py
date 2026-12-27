@@ -16,7 +16,7 @@ from pydicom.dataset import Dataset
 from pydicom.sequence import Sequence
 
 from src.Model.ImageLoading import get_datasets
-from src.Model.ROITransfer import transform_point_set_from_dicom_struct
+from src.Model.ROITransfer import fraction_outside, transform_point_set_from_dicom_struct
 from src.View.util.PatientDictContainerHelper import read_dicom_image_to_sitk
 
 PET_TESTDATA = Path.cwd().joinpath("test", "pet-testdata")
@@ -153,6 +153,91 @@ def test_a_contour_that_is_not_on_one_slice_raises_rather_than_ending_the_progra
     tilted = _contour(ct, 0, [(150, 150), (160, 150)]) + _contour(ct, 1, [(160, 160)])
     with pytest.raises(ValueError):
         _mask(ct, {"Body": [tilted]}, ["Body"])
+
+
+def test_contours_belong_to_the_roi_with_their_number_not_their_place(ct: sitk.Image) -> None:
+    """Contract (PS3.3 C.8.8.6): ROIContourSequence may be in another order, and may leave out an ROI with no contours.
+    Asking for the tumour must never return the cord."""
+    rtss = _rtss(
+        {
+            "Empty": [],
+            "Tumour": [_rectangle(ct, 10, (100, 110), (100, 110))],
+            "Cord": [_rectangle(ct, 12, (250, 255), (250, 255))],
+        }
+    )
+    _, tumour, cord = rtss.ROIContourSequence
+    rtss.ROIContourSequence = Sequence([cord, tumour])
+    problems = {}
+    masks, names = transform_point_set_from_dicom_struct(ct, rtss, ["Empty", "Tumour", "Cord"], problems=problems)
+    assert names == ["Tumour", "Cord"]
+    assert _voxels(masks[0]) == _box(10, (100, 110), (100, 110))
+    assert _voxels(masks[1]) == _box(12, (250, 255), (250, 255))
+    assert problems == {"Empty": "It has no contours in its own structure set."}
+
+
+def test_two_rois_with_one_name_are_not_guessed_between(ct: sitk.Image) -> None:
+    """Contract: the window asks by name, so when two ROIs share it neither is returned, and the reason is."""
+    rtss = _rtss({"PTV 1": [_rectangle(ct, 10, (100, 110), (100, 110))], "PTV_1": [_rectangle(ct, 12, (1, 5), (1, 5))]})
+    problems = {}
+    assert transform_point_set_from_dicom_struct(ct, rtss, ["PTV_1"], problems=problems) == ([], [])
+    assert problems == {"PTV_1": "2 ROIs in its structure set have this name."}
+
+
+def test_contours_outside_their_own_image_are_reported(ct: sitk.Image) -> None:
+    """Contract: past either end, or past the side of a slice."""
+    last = ct.GetSize()[2] - 1
+    contours = [_rectangle(ct, k, (150, 160), (150, 160)) for k in (-1, 5, last + 1)]
+    contours.append(_rectangle(ct, 6, (500, 520), (150, 160)))
+    problems = {}
+    transform_point_set_from_dicom_struct(ct, _rtss({"Body": contours}), ["Body"], problems=problems)
+    assert problems == {"Body": "3 of its contours lie partly or wholly outside its own image."}
+
+
+@pytest.mark.parametrize(("shift", "expected"), [((0, 0, 0), 0.0), ((0, 0, 3), 0.3), ((0, 0, 40), 1.0)])
+def test_the_fraction_outside_is_what_resampling_loses(ct: sitk.Image, shift, expected) -> None:
+    """Contract: known answers, and the same as the voxels that go missing in the resampled mask."""
+    array = np.zeros(ct.GetSize()[::-1], dtype=np.uint8)
+    array[0:10, 100:120, 200:230] = 1
+    mask = sitk.GetImageFromArray(array)
+    mask.CopyInformation(ct)
+    direction = np.array(ct.GetDirection()).reshape(3, 3)
+    tfm = sitk.TranslationTransform(3, tuple(direction @ (np.array(shift) * np.array(ct.GetSpacing()))))
+    moved = apply_linear_transform(mask, ct, tfm, is_structure=True)
+    lost = 1 - np.count_nonzero(sitk.GetArrayViewFromImage(moved)) / np.count_nonzero(array)
+    assert fraction_outside(mask, tfm, ct) == pytest.approx(expected) == pytest.approx(lost)
+
+
+@pytest.mark.parametrize("spacing", [0.5, 0.625, 0.8, 1.0])
+@pytest.mark.parametrize("reference", [True, False], ids=["names_its_image", "position_only"])
+def test_a_solid_tapering_roi_on_thin_slices_stays_solid(spacing, reference) -> None:
+    """Contract: contours of two planes that land on one image slice are added, not read as a hole.
+
+    OnkoDICOM saves contour z rounded to a whole millimetre (#154), so on slices under 1 mm neighbours share a slice,
+    each inside the next. Those contours name their images. Contours that name none are at their true
+    positions here, two planes to an image slice.
+    """
+    image = sitk.Image(100, 100, 24, sitk.sitkInt16)
+    image.SetSpacing((1.0, 1.0, spacing if reference else 2 * spacing))
+    contours, count = [], 20
+    for k in range(count):
+        half = 40 - 2 * k
+        z = k * spacing
+        corners = [(50 - half, 50 - half), (50 + half, 50 - half), (50 + half, 50 + half), (50 - half, 50 + half)]
+        contours.append([v for x, y in corners for v in (float(x), float(y), float(round(z)) if reference else z)])
+    rtss = _rtss({"Organ": contours})
+    if reference:
+        for k, contour in enumerate(rtss.ROIContourSequence[0].ContourSequence):
+            item = Dataset()
+            item.ReferencedSOPInstanceUID = f"1.2.3.{k + 1}"
+            contour.ContourImageSequence = [item]
+    masks, _ = transform_point_set_from_dicom_struct(image, rtss, ["Organ"])
+    array = sitk.GetArrayViewFromImage(masks[0])
+    filled = [k for k in range(array.shape[0]) if array[k].any()]
+    assert filled
+    for k in filled:
+        rows, columns = np.nonzero(array[k])
+        box = array[k, rows.min() : rows.max() + 1, columns.min() : columns.max() + 1]
+        assert box.all(), f"image slice {k} is hollow: {int(box.sum())} of {box.size} voxels"
 
 
 HOLE = [(210, 220), (303, 307)]

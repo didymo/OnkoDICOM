@@ -72,6 +72,13 @@ def test_a_contour_in_a_hole_is_an_island(kind) -> None:
     assert np.array_equal(contours_to_mask(contours, (21, 21)), expected)
 
 
+def test_an_outline_given_twice_keeps_its_hole() -> None:
+    outer, hole = (_rectangle(0, 10, 0, 10), "CLOSED_PLANAR"), (_rectangle(3, 7, 3, 7), "CLOSED_PLANAR")
+    once = contours_to_mask([outer, hole], (11, 11))
+    assert not once[5, 5]
+    assert np.array_equal(contours_to_mask([outer, hole, outer, hole], (11, 11)), once)
+
+
 def test_contours_that_overlap_or_repeat_are_added_not_cut_out() -> None:
     """Contract: only a contour wholly inside another is a hole; a contour given twice does not empty itself."""
     a, b = _rectangle(0, 10, 0, 10), _rectangle(6, 16, 0, 10)

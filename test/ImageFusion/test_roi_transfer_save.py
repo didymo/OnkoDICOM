@@ -132,7 +132,13 @@ def _window(container, **attributes):
     from src.View.ImageFusion.UITransferROIWindow import UITransferROIWindow
 
     window = SimpleNamespace(patient_dict_container=container, moving_dict_container=None, transfer_problems=[], **attributes)
-    for method in ("transfer_rois", "_transfer_roi", "save_roi_to_patient_dict_container", "onTransferRoiFinished"):
+    for method in (
+        "transfer_rois",
+        "_transfer_roi",
+        "_normalize_keys",
+        "save_roi_to_patient_dict_container",
+        "onTransferRoiFinished",
+    ):
         setattr(window, method, getattr(UITransferROIWindow, method).__get__(window))
     return window
 
@@ -158,7 +164,7 @@ def test_each_roi_that_fails_is_named_with_why_and_the_others_are_transferred(pa
     window.transfer_rois(rois, sitk.Transform(3, sitk.sitkIdentity), image, masks, container)
     named = [problem.split(":")[0] for problem in window.transfer_problems]
     assert named == ["Absent", "Outside", "Speck", "Broken"]
-    assert "no contours" in window.transfer_problems[0]
+    assert "not in its own structure set" in window.transfer_problems[0]
     assert "inside the other image" in window.transfer_problems[1]
     assert "too small" in window.transfer_problems[2]
     saved = [roi.ROIName for roi in container.get("dataset_rtss").StructureSetROISequence]
@@ -192,17 +198,59 @@ def test_an_error_while_saving_is_reported(patient, monkeypatch) -> None:
     assert len(window.transfer_problems) == 1 and window.transfer_problems[0].startswith("Box: not transferred")
 
 
-def test_slices_too_small_to_outline_are_reported(patient) -> None:
-    """Contract: an ROI saved without some of its slices says so."""
+def test_two_rois_whose_names_differ_only_in_case_are_two_rois(patient) -> None:
+    """Contract: each gets its own contours."""
     container, image = patient
-    voxels = np.array([(20, r, c) for r in range(200, 230) for c in range(240, 280)] + [(21, 210, 250)])
+    masks = [_box_mask(image, (5, 6), (200, 230), (240, 280)), _box_mask(image, (9, 10), (100, 120), (140, 160))]
+    window = _window(container)
+    window.transfer_rois(
+        {"PTV": "A_T", "ptv": "B_T"}, sitk.Transform(3, sitk.sitkIdentity), image, (masks, ["PTV", "ptv"]), container
+    )
+    assert window.transfer_problems == []
+    for name, mask in zip(("A_T", "B_T"), masks):
+        assert _reread(container, image, name) == {
+            tuple(int(v) for v in voxel) for voxel in np.argwhere(sitk.GetArrayViewFromImage(mask) > 0)
+        }
+
+
+def test_a_structure_cut_off_by_the_other_images_edge_is_reported(patient) -> None:
+    """Contract: a PET or MR covering less than the CT loses part of a structure, and the user is told how much."""
+    container, image = patient
+    source = _box_mask(image, (20, 30), (200, 230), (240, 280))
+    smaller = sitk.RegionOfInterest(image, (260, 512, 60), (0, 0, 0))  # columns 240-259 of 240-279, every slice
+    window = _window(container)
+    window.transfer_rois({"Box": "Box_T"}, sitk.Transform(3, sitk.sitkIdentity), smaller, ([source], ["Box"]), container)
+    assert window.transfer_problems == ["Box: transferred, but part is missing. 50% of it lies outside the other image."]
+
+
+def test_what_was_missing_at_the_source_is_reported(patient) -> None:
+    container, image = patient
+    window = _window(container)
+    masks = ([_box_mask(image, (5, 6), (200, 230), (240, 280))], ["My_Box"])
+    problems = {"My_Box": "2 of its contours lie partly or wholly outside its own image.", "Twin": "2 ROIs have this name."}
+    window.transfer_rois(
+        {"My Box": "Box_T", "Twin": "Twin_T"}, sitk.Transform(3, sitk.sitkIdentity), image, masks, container, problems
+    )
+    assert window.transfer_problems == [
+        "My Box: transferred, but part is missing. 2 of its contours lie partly or wholly outside its own image.",
+        "Twin: not transferred. 2 ROIs have this name.",
+    ]
+
+
+def test_slices_too_small_to_outline_are_reported(patient) -> None:
+    """Contract: pieces that enclose no area cannot be outlined; an ROI saved without them says how much is missing,
+    on a slice of their own (21) and beside a larger piece (20)."""
+    container, image = patient
+    voxels = np.array([(20, r, c) for r in range(200, 230) for c in range(240, 280)] + [(21, 210, 250), (20, 300, 300)])
     array = np.zeros(image.GetSize()[::-1], dtype=np.uint8)
     array[tuple(voxels.T)] = 1
     mask = sitk.GetImageFromArray(array)
     mask.CopyInformation(image)
     window = _window(container)
     window.transfer_rois({"Box": "Box_T"}, sitk.Transform(3, sitk.sitkIdentity), image, ([mask], ["Box"]), container)
-    assert window.transfer_problems == ["Box: transferred, but missing from 1 slice(s) where it is too small to outline."]
+    assert window.transfer_problems == [
+        "Box: transferred, but part is missing. 2 voxel(s) on 2 slice(s) are in pieces too small to outline."
+    ]
 
 
 @pytest.mark.parametrize("problems", [[], ["HEART: not transferred. No part of it lies inside the other image."]])

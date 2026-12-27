@@ -20,8 +20,8 @@ from src.Controller.PathHandler import resource_path
 from src.Model import ROI
 from src.Model.MovingDictContainer import MovingDictContainer
 from src.Model.PatientDictContainer import PatientDictContainer
-from src.Model.ROIContours import mask_to_contours
-from src.Model.ROITransfer import transform_point_set_from_dicom_struct
+from src.Model.ROIContours import contours_to_mask, mask_to_contours
+from src.Model.ROITransfer import fraction_outside, transform_point_set_from_dicom_struct
 from src.View.ProgressWindow import ProgressWindow
 from src.View.StyleSheetReader import StyleSheetReader
 from src.View.util.PatientDictContainerHelper import read_dicom_image_to_sitk
@@ -419,12 +419,14 @@ class UITransferROIWindow:
                 return False
 
             # get array of roi indexes from sitk images
+            fixed_problems, moving_problems = {}, {}
             rois_images_fixed = transform_point_set_from_dicom_struct(
                 dicom_image,
                 rtss,
                 self._normalize_keys(self.fixed_to_moving_rois.keys()),
                 spacing_override=None,
                 interrupt_flag=interrupt_flag,
+                problems=fixed_problems,
             )
 
             moving_rtss = self.moving_dict_container.get("dataset_rtss")
@@ -452,6 +454,7 @@ class UITransferROIWindow:
                     self._normalize_keys(self.moving_to_fixed_rois.keys()),
                     spacing_override=None,
                     interrupt_flag=interrupt_flag,
+                    problems=moving_problems,
                 )
 
             else:
@@ -479,7 +482,12 @@ class UITransferROIWindow:
             # transform roi from moving_dict to fixed_dict
             if self.moving_to_fixed_rois:
                 self.transfer_rois(
-                    self.moving_to_fixed_rois, tfm, dicom_image, rois_images_moving, self.patient_dict_container
+                    self.moving_to_fixed_rois,
+                    tfm,
+                    dicom_image,
+                    rois_images_moving,
+                    self.patient_dict_container,
+                    moving_problems,
                 )
 
             progress_callback.emit(("Transfering ROIs from fixed \nto moving image set", 60))
@@ -490,7 +498,12 @@ class UITransferROIWindow:
             # transform roi from fixed_dict to moving_dict
             if self.fixed_to_moving_rois:
                 self.transfer_rois(
-                    self.fixed_to_moving_rois, inv_tfm, moving_dicom_image, rois_images_fixed, self.moving_dict_container
+                    self.fixed_to_moving_rois,
+                    inv_tfm,
+                    moving_dicom_image,
+                    rois_images_fixed,
+                    self.moving_dict_container,
+                    fixed_problems,
                 )
 
             progress_callback.emit(("Saving ROIs to RTSS", 80))
@@ -555,7 +568,9 @@ class UITransferROIWindow:
             QMessageBox.about(self.transfer_roi_window_instance, "Cancelled", "ROIs Transfer is cancelled.")
         self.closeWindow()
 
-    def transfer_rois(self, transfer_dict, tfm, reference_image, original_roi_list, patient_dict_container):
+    def transfer_rois(
+        self, transfer_dict, tfm, reference_image, original_roi_list, patient_dict_container, source_problems=None
+    ):
         """
         Converting (transferring) ROIs from one image set to another and save
         the transferred rois to rtss. An ROI that fails is added to self.transfer_problems, with why, and the others
@@ -566,48 +581,61 @@ class UITransferROIWindow:
         :param tfm: the transform matrix for transferring rois
         :param reference_image: the reference (base) image
         :param patient_dict_container: container of the transfer image set.
+        :param source_problems: what transform_point_set_from_dicom_struct found wrong, by structure name
 
         """
         for roi_name, new_roi_name in transfer_dict.items():
+            source_problem = (source_problems or {}).get(self._normalize_keys([roi_name])[0])
             try:
-                self._transfer_roi(roi_name, new_roi_name, tfm, reference_image, original_roi_list, patient_dict_container)
+                missing = self._transfer_roi(
+                    roi_name, new_roi_name, tfm, reference_image, original_roi_list, patient_dict_container, source_problem
+                )
             except ROITransferError as e:
                 logging.error(f"ROI '{roi_name}' was not transferred: {e}")
                 self.transfer_problems.append(f"{roi_name}: not transferred. {e}")
             except Exception as e:
                 logging.exception(f"ROI '{roi_name}' was not transferred")
                 self.transfer_problems.append(f"{roi_name}: not transferred. {type(e).__name__}: {e}")
+            else:
+                if missing:
+                    logging.warning(f"ROI '{roi_name}' was transferred incomplete: {missing}")
+                    self.transfer_problems.append(f"{roi_name}: transferred, but part is missing. {' '.join(missing)}")
 
-    def _transfer_roi(self, roi_name, new_roi_name, tfm, reference_image, original_roi_list, patient_dict_container):
+    def _transfer_roi(
+        self, roi_name, new_roi_name, tfm, reference_image, original_roi_list, patient_dict_container, source_problem
+    ):
         """
         Transfer one ROI and save it as new_roi_name. The parameters are those of transfer_rois.
 
+        :return: list of sentences saying what part of it is missing; empty when all of it was transferred.
         :raises ROITransferError: it cannot be transferred.
         """
-
-        def _normalize_name(name: str) -> str:
-            # Replace spaces with underscores and lowercase for consistent matching after initial normalization
-            return name.replace(" ", "_").lower()
-
         if tfm is None:
             # Without a transform the ROI would be copied across as if the two images were already aligned
             raise ROITransferError("There is no registration between the two images.")
         masks, names = original_roi_list
-        index = next((i for i, name in enumerate(names) if _normalize_name(name) == _normalize_name(roi_name)), None)
-        if index is None:
-            raise ROITransferError("It has no contours in its own structure set.")
+        # The exact name: "PTV" and "ptv" are two ROIs
+        name = self._normalize_keys([roi_name])[0]
+        if name not in names:
+            raise ROITransferError(source_problem or "It is not in its own structure set.")
+        mask = masks[names.index(name)]
+        missing = [source_problem] if source_problem else []
 
-        moved = apply_linear_transform(
-            input_image=masks[index], transform=tfm, reference_image=reference_image, is_structure=True
-        )
+        outside = fraction_outside(mask, tfm, reference_image)
+        moved = apply_linear_transform(input_image=mask, transform=tfm, reference_image=reference_image, is_structure=True)
         voxels = np.transpose(sitk.GetArrayViewFromImage(moved).nonzero())
         if len(voxels) == 0:
-            raise ROITransferError("No part of it lies inside the other image.")
-        left_out = self.save_roi_to_patient_dict_container(voxels, new_roi_name, patient_dict_container)
-        if left_out:
-            self.transfer_problems.append(
-                f"{roi_name}: transferred, but missing from {len(left_out)} slice(s) where it is too small to outline."
+            empty = np.count_nonzero(sitk.GetArrayViewFromImage(mask)) == 0
+            raise ROITransferError(
+                source_problem if empty and source_problem else "No part of it lies inside the other image."
             )
+        if outside > 0:
+            percent = f"{outside:.0%}" if outside >= 0.01 else "Less than 1%"
+            missing.append(f"{percent} of it lies outside the other image.")
+        too_small, slices = self.save_roi_to_patient_dict_container(voxels, new_roi_name, patient_dict_container)
+        if too_small:
+            missing.append(f"{too_small} voxel(s) on {slices} slice(s) are in pieces too small to outline.")
+        return missing
 
     def save_roi_to_patient_dict_container(self, voxels, roi_name, patient_dict_container):
         """
@@ -617,11 +645,12 @@ class UITransferROIWindow:
             read_dicom_image_to_sitk builds from the container's filepaths in index order, so slice k is dataset[k].
         :param roi_name: name of the ROI to be saved
         :param patient_dict_container: container of the transfer image set.
-        :return: the slices the ROI is on but has no contour on, because no piece of it there encloses an area.
+        :return: (voxels, slices): how many voxels are not in the saved contours, and on how many slices. They are in
+            pieces that enclose no area.
         :raises ROITransferError: no contour could be made on any slice.
 
         """
-        rois_to_save, left_out = {}, []
+        rois_to_save, too_small, slices = {}, 0, 0
         for key in np.unique(voxels[:, 0]).tolist():
             image = patient_dict_container.dataset[key]
             mask = np.zeros((image.Rows, image.Columns), dtype=bool)
@@ -630,8 +659,10 @@ class UITransferROIWindow:
             contours = mask_to_contours(mask)
             if contours:
                 rois_to_save[key] = {"ds": image, "coords": contours}
-            else:
-                left_out.append(key)
+            saved = contours_to_mask([(np.array(contour), "CLOSED_PLANAR") for contour in contours], mask.shape)
+            lost = int((mask & ~saved).sum())
+            too_small += lost
+            slices += lost > 0
         if not rois_to_save:
             raise ROITransferError("It is too small to outline on the other image.")
 
@@ -640,7 +671,7 @@ class UITransferROIWindow:
         new_rtss = ROI.create_roi(patient_dict_container.get("dataset_rtss"), roi_name, roi_list, rtss_owner=owner)
         patient_dict_container.set("dataset_rtss", new_rtss)
         patient_dict_container.set("rtss_modified", True)
-        return left_out
+        return too_small, slices
 
     def closeWindow(self):
         """

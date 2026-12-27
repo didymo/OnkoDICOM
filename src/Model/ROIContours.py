@@ -44,6 +44,9 @@ class _Region:
         mine, theirs = self.filled, other.filled
         return not (theirs & ~mine).any() and (mine & ~theirs).any()
 
+    def same_pixels(self, other: _Region) -> bool:
+        return np.array_equal(self.inside, other.inside) and np.array_equal(self.path, other.path)
+
 
 def _enclosed_area(points: np.ndarray) -> float:
     x, y = points[:, 0], points[:, 1]
@@ -77,7 +80,8 @@ def _region(points: np.ndarray, shape: tuple[int, int]) -> _Region:
 
 
 def contours_to_mask(contours: list[tuple[np.ndarray, str]], shape: tuple[int, int]) -> np.ndarray:
-    """The pixels of one ROI on one slice.
+    """The pixels of one ROI on one plane. Contours drawn on different planes must not be given together: two solid
+    ones, the smaller inside the larger, would read as a hole.
 
     Args:
         contours: each contour's points, an integer array of (column, row), and its ContourGeometricType.
@@ -96,6 +100,8 @@ def contours_to_mask(contours: list[tuple[np.ndarray, str]], shape: tuple[int, i
             mask ^= region.inside
         return mask | path
 
+    # An outline given twice counts once, or the hole in it would have two outlines around it and read as an island
+    regions = [r for i, r in enumerate(regions) if not any(r.same_pixels(earlier) for earlier in regions[:i])]
     regions.sort(key=lambda region: region.area, reverse=True)
     for index, region in enumerate(regions):
         depth = sum(outer.contains(region) for outer in regions[:index])
