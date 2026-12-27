@@ -9,8 +9,8 @@ import numpy as np
 import pydicom
 import pytest
 import SimpleITK as sitk
-from pydicom.dataset import Dataset
-from pydicom.uid import CTImageStorage, PositronEmissionTomographyImageStorage, generate_uid
+from pydicom.dataset import Dataset, FileDataset, FileMetaDataset
+from pydicom.uid import CTImageStorage, ImplicitVRLittleEndian, PositronEmissionTomographyImageStorage, generate_uid
 
 from src.Model import ImageFusion
 from src.Model.MovingDictContainer import MovingDictContainer
@@ -182,6 +182,38 @@ def test_automatic_fusion_saves_moving_to_fixed(containers, moving, tmp_path) ->
     _assert_registers_moving_to_fixed(item)
     assert item.ReferencedImageSequence[0].ReferencedSOPInstanceUID == moving[0].SOPInstanceUID
     assert item.MatrixRegistrationSequence[0].RegistrationTypeCodeSequence[0].CodeValue == "125024"
+
+
+@pytest.mark.parametrize("frame", ["own", "shared", "none"])
+def test_saving_says_when_another_system_may_ignore_the_alignment(fixed, moving, tmp_path, frame) -> None:
+    """Contract: a PET and CT from one scanner share a frame, so a correction made by hand may not be seen elsewhere.
+    The user is told when it is saved, and only then."""
+    from types import SimpleNamespace
+    from unittest.mock import patch
+
+    from src.View.ImageFusion.TranslateRotateMenu import TranslateRotateMenu
+
+    for image in slices(moving):
+        if frame == "shared":
+            image.FrameOfReferenceUID = fixed[0].FrameOfReferenceUID
+        elif frame == "none":
+            del image.FrameOfReferenceUID
+    file_meta = FileMetaDataset()
+    file_meta.TransferSyntaxUID = ImplicitVRLittleEndian
+    registration = spatial_registration(_matrix(_transform()), slices(fixed), slices(moving), "Test")
+    ds = FileDataset("transform.dcm", registration, file_meta=file_meta)
+    menu = SimpleNamespace(
+        _get_vtk_engine_callback=lambda: SimpleNamespace(moving_dir=""), _create_spatial_registration_dicom=lambda engine: ds
+    )
+    path, module = tmp_path / "transform.dcm", "src.View.ImageFusion.TranslateRotateMenu"
+    with (
+        patch(f"{module}.QFileDialog.getSaveFileName", return_value=(str(path), "")),
+        patch(f"{module}.QMessageBox.information") as told,
+    ):
+        TranslateRotateMenu.save_fusion_state(menu)
+    message = told.call_args.args[2]
+    assert str(path) in message
+    assert ("may ignore this registration" in message) is (frame != "own")
 
 
 def test_the_controls_round_trip() -> None:

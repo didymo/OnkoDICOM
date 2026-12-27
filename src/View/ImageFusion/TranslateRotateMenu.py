@@ -17,6 +17,7 @@ from src.Model.MovingDictContainer import MovingDictContainer
 from src.Model.PatientDictContainer import PatientDictContainer
 from src.Model.SpatialRegistration import (
     RegistrationError,
+    caution_for_other_systems,
     saved_controls,
     slices,
     spatial_registration,
@@ -627,7 +628,10 @@ class TranslateRotateMenu(QtWidgets.QWidget):
         if filename:
             truncate_ds_fields(ds)
             ds.save_as(filename)
-            QMessageBox.information(self, "Saved", f"Spatial Registration (SRO) saved to {filename}")
+            saved = f"Spatial Registration (SRO) saved to {filename}"
+            if caution := caution_for_other_systems(ds):
+                saved += f"\n\n{caution}"
+            QMessageBox.information(self, "Saved", saved)
 
     def _create_spatial_registration_dicom(self, vtk_engine):
         """

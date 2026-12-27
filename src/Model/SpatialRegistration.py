@@ -168,6 +168,20 @@ def spatial_registration(
     return ds
 
 
+def caution_for_other_systems(ds: Dataset) -> str | None:
+    """What to tell the user when another system may not use this registration, or None.
+
+    It is matched to the moving series by Frame of Reference. When the moving series shares the fixed one's, or has
+    none, its item can name no frame, and IHE-RO MMRO-III has a display treat series in one frame as already aligned.
+    """
+    if ds.RegistrationSequence[1].get("FrameOfReferenceUID"):
+        return None
+    return (
+        "Caution: the moving series has no Frame of Reference of its own. Another system may ignore this registration "
+        "and show the images as they were acquired, without this alignment. Check the alignment there."
+    )
+
+
 # A session saved by manual fusion also holds its controls, as comma-separated text: the controls restore the pose, not
 # the matrix. ManualFusionGeometry.TRUE_RELATION_TAG, beside them, says which mode they were set in.
 TRANSLATION_TAG = (0x7777, 0x0020)
