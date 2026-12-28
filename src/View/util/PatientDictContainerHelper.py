@@ -1,6 +1,3 @@
-import SimpleITK as sitk
-
-
 def get_dict_slice_to_uid(patient_dict_container):
     """
     This function swap the keys and values in
@@ -26,4 +23,8 @@ def read_dicom_image_to_sitk(filepaths):
         except KeyError:
             continue
 
-    return sitk.ReadImage(image_filepath_list)
+    # Not sitk.ReadImage directly: it can lay the stack out the wrong way (#140). Imported here, not at the top:
+    # src.Model.ImageLoading imports src.View.ImageLoader, which imports src.Model.ROI, which imports this module.
+    from src.Model.ImageLoading import read_image_series_to_sitk
+
+    return read_image_series_to_sitk(image_filepath_list)

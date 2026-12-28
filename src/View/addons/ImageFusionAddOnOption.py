@@ -9,6 +9,16 @@ from PySide6.QtWidgets import QWidget, QLayout, QLabel, QSpinBox, QComboBox, QSi
 from src.Model.GetPatientInfo import DicomTree
 from src.Model.MovingDictContainer import MovingDictContainer
 from src.Model.PatientDictContainer import PatientDictContainer
+from src.Model.ImageFusionSettings import (
+    FAST_LEVELS,
+    MANUAL_TRUE_RELATION,
+    MANUAL_TRUE_RELATION_DEFAULT,
+    SETTINGS_VERSION,
+    ManualTrueRelationSettingError,
+    stored_levels,
+    stored_manual_true_relation,
+    stored_metric,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -144,6 +154,8 @@ class ImageFusionOptions(object):
         self.gridLayout.addWidget(self.metric_label, 3, 0)
 
         self.metric_comboBox = QComboBox()
+        # "auto" chooses from the two images' modalities (ImageFusion.default_metric).
+        self.metric_comboBox.addItem("auto")
         self.metric_comboBox.addItem("correlation")
         self.metric_comboBox.addItem("mean_squares")
         self.metric_comboBox.addItem("mattes_mi")
@@ -248,9 +260,18 @@ class ImageFusionOptions(object):
         self.fast_mode_button.setCursor(QtGui.QCursor(QtCore.Qt.PointingHandCursor))
         self.fast_mode_button.clicked.connect(self.set_fast_mode)
 
+        # Manual fusion: what zero offset shows (#163)
+        self.manual_true_relation_checkBox = QtWidgets.QCheckBox("Manual fusion: show the true DICOM position at zero offset")
+        self.manual_true_relation_checkBox.setChecked(MANUAL_TRUE_RELATION_DEFAULT)
+        self.manual_true_relation_checkBox.setToolTip(
+            "On: with no offset, each point of the fixed image shows the same patient position in the moving image.\n"
+            "Off: with no offset, the two images' first voxels and voxel axes coincide (the behaviour before this setting)."
+        )
+
         # Add Widgets to the vertical layout
         self.vertical_layout.addWidget(self.fast_mode_button)
         self.vertical_layout.addWidget(self.gridLayoutWidget)
+        self.vertical_layout.addWidget(self.manual_true_relation_checkBox)
         self.vertical_layout.addWidget(self.warning_label)
 
         # Set layout of frame to the gridlayout widget
@@ -280,14 +301,10 @@ class ImageFusionOptions(object):
             msg += "There was an error setting the reg_method value.\n"
             self.warning_label.setText(msg)
 
-        if self.dict["metric"] == "coorelation":
-            self.metric_comboBox.setCurrentIndex(0)
-        elif self.dict["metric"] == "mean_squares":
-            self.metric_comboBox.setCurrentIndex(1)
-        elif self.dict["metric"] == "mattes_mi":
-            self.metric_comboBox.setCurrentIndex(2)
-        elif self.dict["metric"] == "joint_hist_mi":
-            self.metric_comboBox.setCurrentIndex(3)
+        # A file from before settings version 2 never chose its metric (ImageFusionSettings): it shows as auto.
+        metric_index = self.metric_comboBox.findText(str(stored_metric(self.dict)))
+        if metric_index >= 0:
+            self.metric_comboBox.setCurrentIndex(metric_index)
         else:
             msg += "There was an error setting the metric value.\n"
             self.warning_label.setText(msg)
@@ -302,28 +319,32 @@ class ImageFusionOptions(object):
             msg += "There was an error setting the optimiser value.\n"
             self.warning_label.setText(msg)
 
+        # A file before settings version 3 holding the old shipped levels never chose them (ImageFusionSettings):
+        # it shows the new defaults, which are what a registration will use.
+        levels = stored_levels(self.dict)
+
         # Check if all elements in list are ints
-        if all(isinstance(x, int) for x in self.dict["shrink_factors"]):
+        if all(isinstance(x, int) for x in levels["shrink_factors"]):
             # Shrink_factors is stored as a list in JSON convert the list into
             # a string.
-            shrink_factor_list_json = ", ".join(str(e) for e in self.dict["shrink_factors"])
+            shrink_factor_list_json = ", ".join(str(e) for e in levels["shrink_factors"])
             self.shrink_factor_qLineEdit.setText(shrink_factor_list_json)
         else:
             msg += "There was an error setting the Shrink Factors value.\n"
             self.warning_label.setText(msg)
 
         # Check if all elements in list are ints
-        if all(isinstance(x, int) for x in self.dict["smooth_sigmas"]):
+        if all(isinstance(x, int) for x in levels["smooth_sigmas"]):
             # Since smooth_sigma is stored as a list in JSON convert the list
             # into a string.
-            smooth_sigma_list_json = ", ".join(str(e) for e in self.dict["smooth_sigmas"])
+            smooth_sigma_list_json = ", ".join(str(e) for e in levels["smooth_sigmas"])
             self.smooth_sigmas_qLineEdit.setText(smooth_sigma_list_json)
         else:
             msg += "There was an error setting the Smooth Sigmas value.\n"
             self.warning_label.setText(msg)
 
         try:
-            self.sampling_rate_spinBox.setValue(float(self.dict["sampling_rate"]))
+            self.sampling_rate_spinBox.setValue(float(levels["sampling_rate"]))
         except ValueError:
             msg += "There was an error setting the Sampling Rate value.\n"
             self.warning_label.setText(msg)
@@ -335,7 +356,7 @@ class ImageFusionOptions(object):
             self.warning_label.setText(msg)
 
         try:
-            self.no_of_iterations_spinBox.setValue(int(self.dict["number_of_iterations"]))
+            self.no_of_iterations_spinBox.setValue(int(levels["number_of_iterations"]))
         except ValueError:
             msg += "There was an error setting the Number of iterations value.\n"
             self.warning_label.setText(msg)
@@ -344,6 +365,14 @@ class ImageFusionOptions(object):
             self.default_number_spinBox.setValue(int(self.dict["default_value"]))
         except ValueError:
             msg += "There was an error setting the Default Number"
+            self.warning_label.setText(msg)
+
+        # A value that is not true or false is shown as the default (on), with a warning; saving writes a valid one.
+        try:
+            self.manual_true_relation_checkBox.setChecked(stored_manual_true_relation(self.dict))
+        except ManualTrueRelationSettingError:
+            self.manual_true_relation_checkBox.setChecked(MANUAL_TRUE_RELATION_DEFAULT)
+            msg += f'The stored "{MANUAL_TRUE_RELATION}" was not true or false; showing the default.\n'
             self.warning_label.setText(msg)
 
     def get_patients_info(self):
@@ -385,6 +414,7 @@ class ImageFusionOptions(object):
         relevant parameters to imageFusion.json.
         """
         self.dict["reg_method"] = str(self.reg_method_comboBox.currentText())
+        self.dict["settings_version"] = SETTINGS_VERSION
         self.dict["metric"] = str(self.metric_comboBox.currentText())
         self.dict["optimiser"] = str(self.optimiser_comboBox.currentText())
 
@@ -400,6 +430,7 @@ class ImageFusionOptions(object):
         self.dict["final_interp"] = self.interp_order_spinbox.value()
         self.dict["number_of_iterations"] = self.no_of_iterations_spinBox.value()
         self.dict["default_value"] = self.default_number_spinBox.value()
+        self.dict[MANUAL_TRUE_RELATION] = self.manual_true_relation_checkBox.isChecked()
 
         return self.dict
 
@@ -416,11 +447,11 @@ class ImageFusionOptions(object):
     def set_fast_mode(self):
         """These settings are customised to be fast for images fusion."""
         self.reg_method_comboBox.setCurrentIndex(1)
-        self.metric_comboBox.setCurrentIndex(1)
+        self.metric_comboBox.setCurrentText("auto")
         self.optimiser_comboBox.setCurrentIndex(1)
-        self.shrink_factor_qLineEdit.setText("8")
-        self.smooth_sigmas_qLineEdit.setText("10")
-        self.sampling_rate_spinBox.setValue(0.25)
+        self.shrink_factor_qLineEdit.setText(", ".join(str(e) for e in FAST_LEVELS["shrink_factors"]))
+        self.smooth_sigmas_qLineEdit.setText(", ".join(str(e) for e in FAST_LEVELS["smooth_sigmas"]))
+        self.sampling_rate_spinBox.setValue(FAST_LEVELS["sampling_rate"])
         self.interp_order_spinbox.setValue(2)
-        self.no_of_iterations_spinBox.setValue(50)
+        self.no_of_iterations_spinBox.setValue(FAST_LEVELS["number_of_iterations"])
         self.default_number_spinBox.setValue(-1000)

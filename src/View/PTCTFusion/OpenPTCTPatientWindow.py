@@ -497,6 +497,9 @@ class UIOpenPTCTPatientWindow(object):
                 "Selected files cannot be opened as they contain unsupported DICOM classes.",
             )
             self.progress_window.close()
+        elif isinstance(exception[1], ImageLoading.NoAxialSlicesError):
+            QMessageBox.about(self.progress_window, "Unable to open selection", str(exception[1]))
+            self.progress_window.close()
 
     def get_checked_nodes(self, root):
         """
