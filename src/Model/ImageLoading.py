@@ -28,6 +28,7 @@ import re
 from multiprocessing import Queue, Process
 
 import numpy as np
+import SimpleITK as sitk
 from dicompylercore import dvhcalc
 from pydicom import dcmread, DataElement, FileDataset
 from pydicom.errors import InvalidDicomError
@@ -166,6 +167,31 @@ def _is_correct_orientation(slice_data: FileDataset) -> bool:
         return False
 
 
+class NoAxialSlicesError(Exception):
+    """Every image slice offered was skipped for its orientation, so there is no series to open.
+
+    OnkoDICOM opens only axial image series (slices within about 25 degrees of axial, _is_correct_orientation).
+    Raised for a selection with no axial slice at all, instead of returning an empty series that fails later.
+    """
+
+    def __init__(self, planes, count):
+        super().__init__(
+            f"The selected images cannot be opened: all {count} of them are {planes}. "
+            "OnkoDICOM can only open axial image series."
+        )
+        self.planes = planes
+        self.count = count
+
+
+def _plane_name(slice_data) -> str:
+    """ "sagittal", "coronal", "axial" or "oblique", from the slice normal (ImageOrientationPatient)."""
+    iop = np.array([float(v) for v in slice_data.ImageOrientationPatient])
+    normal = np.abs(np.cross(iop[:3], iop[3:]))
+    if normal.max() < 0.9:
+        return "oblique"
+    return ("sagittal", "coronal", "axial")[int(np.argmax(normal))]
+
+
 def get_datasets(filepath_list, file_type=None, parent_window=None):
     """
     This function generates two dictionaries: the dictionary of PyDicom
@@ -178,10 +204,13 @@ def get_datasets(filepath_list, file_type=None, parent_window=None):
     user's computer.
     :param filepath_list: List of all files to be searched.
     :return: Tuple (read_data_dict, file_names_dict)
+    :raises NoAxialSlicesError: image slices were offered and every one was skipped as not axial. A patient being
+        opened (parent_window an ImageLoader) is not refused here: it keeps its prompt about the skipped slices.
     """
     read_data_dict = {}
     file_names_dict = {}
     incorrectly_aligned_slices = []
+    skipped_planes = set()
 
     slice_count = 0
     sr_count = 0
@@ -198,6 +227,7 @@ def get_datasets(filepath_list, file_type=None, parent_window=None):
         if allowed_class["sliceable"] and not _is_correct_orientation(read_file):
             logger.warning(f"Skipping {file} as it is not an axial slice")
             incorrectly_aligned_slices.append(file)
+            skipped_planes.add(_plane_name(read_file))
             continue
 
         is_missing = missing_interop_elements(read_file)
@@ -230,6 +260,11 @@ def get_datasets(filepath_list, file_type=None, parent_window=None):
             read_data_dict[slice_name] = read_file
             file_names_dict[slice_name] = file
 
+    if incorrectly_aligned_slices and slice_count == 0 and not isinstance(parent_window, ImageLoader):
+        planes = " and ".join(sorted(skipped_planes))
+        logger.error(f"No axial slice among {len(incorrectly_aligned_slices)} {planes} image files")
+        raise NoAxialSlicesError(planes, len(incorrectly_aligned_slices))
+
     sorted_read_data_dict, sorted_file_names_dict = image_stack_sort(read_data_dict, file_names_dict)
 
     # Notify user of abnormal slice alignment on initial load
@@ -255,7 +290,8 @@ def missing_interop_elements(read_file) -> list:
         if not hasattr(read_file, onko_required_attribute) or read_file[onko_required_attribute].is_empty:
             if onko_required_attribute == "StudyID":
                 logging.warning(f"StudyID is missing from {read_file.filename}")
-                read_file["StudyID"] = "MissingStudyID"
+                # By attribute: pydicom accepts only a DataElement through read_file["StudyID"] = ...
+                read_file.StudyID = "MissingStudyID"
                 continue
             is_missing.append(onko_required_attribute)
     if read_file.SOPClassUID in iod_specific_required_attributes:
@@ -762,3 +798,58 @@ def get_image_uid_list(dataset_dict):
         if key not in non_img_list and (isinstance(key, str) and key[:3] != "sr-" or not isinstance(key, str))
     )
     return uid_list
+
+
+# How far a slice may sit from the line through the first and last slices, or from even spacing along it, before the
+# stack is reported as unevenly spaced. Rounding in ImagePositionPatient is far smaller; a gap or a missing slice is far
+# larger.
+SLICE_POSITION_TOLERANCE_MM = 0.1
+
+
+def read_image_series_to_sitk(file_paths):
+    """Read a stack of single-frame images into one SimpleITK image whose geometry is the files' own.
+
+    sitk.ReadImage on a list of files takes the direction of the stack from the sign of SpacingBetweenSlices, and
+    assumes it runs along the image normal when that attribute is absent. Given slices in OnkoDICOM's order
+    (descending along the normal), a series without SpacingBetweenSlices was loaded reversed: right at its first slice
+    and wrong by the length of the volume at its last (#140). The origin, direction and slice spacing are therefore
+    set from the first and last files' ImagePositionPatient and ImageOrientationPatient, in the order given.
+
+    Args:
+        file_paths (list[str]): the slices, in the order the image's slice index should follow.
+
+    Returns:
+        SimpleITK.Image: the first and last slices at their files' ImagePositionPatient, and the slices between at an
+        even spacing. For an evenly spaced stack, slice k is at file k's ImagePositionPatient.
+
+    A stack whose slices are not evenly spaced on one line (a missing slice, or a change of spacing) is loaded with
+    that even spacing all the same, and a warning is logged: a slice between can then be away from its file's position.
+    Loading such a stack correctly is #144. It is not refused, because refusing it would turn away series that
+    OnkoDICOM loaded before.
+
+    Raises:
+        ValueError: if the first and last slices are at the same position, so that there is no slice direction.
+    """
+    image = sitk.ReadImage(list(file_paths))
+    if len(file_paths) < 2:
+        return image
+    headers = [dcmread(path, stop_before_pixels=True) for path in file_paths]
+    positions = np.array([[float(v) for v in h.ImagePositionPatient] for h in headers])
+    orientation = np.array([float(v) for v in headers[0].ImageOrientationPatient])
+    row, column = orientation[:3], orientation[3:]
+    step = (positions[-1] - positions[0]) / (len(file_paths) - 1)
+    spacing = float(np.linalg.norm(step))
+    if spacing == 0:
+        raise ValueError(f"the first and last of {len(file_paths)} slices are at the same position")
+    expected = positions[0] + np.outer(np.arange(len(file_paths)), step)
+    worst = float(np.max(np.linalg.norm(positions - expected, axis=1)))
+    if worst > SLICE_POSITION_TOLERANCE_MM:
+        logger.warning(
+            "The %d slices are not evenly spaced on one line: one is placed %.2f mm from its file's position (#144)",
+            len(file_paths),
+            worst,
+        )
+    image.SetOrigin(tuple(positions[0]))
+    image.SetDirection(tuple(np.column_stack([row, column, step / spacing]).flatten()))
+    image.SetSpacing((image.GetSpacing()[0], image.GetSpacing()[1], spacing))
+    return image

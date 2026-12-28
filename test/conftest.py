@@ -4,7 +4,7 @@ import shutil
 import sqlite3
 from pathlib import Path
 import pytest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QMessageBox
 from PySide6.QtCore import qInstallMessageHandler
 import traceback
 import faulthandler, sys, threading
@@ -136,3 +136,60 @@ def cleanup_after_test():
     import gc
 
     gc.collect()
+
+
+# --- gui_e2e: no unexpected modal dialogs ---------------------------------------------------------------
+# Guards for the GUI end-to-end tests (marker gui_e2e).
+#
+# A modal QMessageBox shown by the code under test waits for a click that never comes, so an offscreen run hangs with
+# no output until something outside kills it. On 24 Dec 2026 one sat for over two hours in AddOnOptions' "Config file
+# error" box. Under gui_e2e, every QMessageBox static dialog and QMessageBox.exec therefore fails the test at once,
+# naming the dialog and its text. A test that expects a dialog patches it itself (for example
+# ``patch("src.Controller.GUIController.QMessageBox.information", ...)``); its patch sits on top of this one.
+
+_STATIC_DIALOGS = ("critical", "warning", "information", "question", "about")
+
+
+class UnexpectedModalDialogError(AssertionError):
+    """The code under test opened a modal dialog that the test did not expect."""
+
+    def __init__(self, kind: str, args: tuple) -> None:
+        texts = [str(a) for a in args if isinstance(a, str)]
+        super().__init__(f"unexpected modal QMessageBox.{kind}: {' | '.join(texts) or '(no text)'}")
+
+
+def _refuse(kind: str):
+    def refuse(*args, **kwargs):
+        if kind == "exec" and args and isinstance(args[0], QMessageBox):
+            box = args[0]
+            raise UnexpectedModalDialogError("exec", (box.windowTitle(), box.text()))
+        raise UnexpectedModalDialogError(kind, args + tuple(kwargs.values()))
+
+    return refuse
+
+
+@pytest.fixture(autouse=True)
+def no_unexpected_modal_dialogs(request, monkeypatch):
+    """Under gui_e2e, turn an unexpected modal QMessageBox into an immediate failure instead of a hang."""
+    if request.node.get_closest_marker("gui_e2e") is None:
+        yield
+        return
+    for kind in _STATIC_DIALOGS:
+        monkeypatch.setattr(QMessageBox, kind, staticmethod(_refuse(kind)))
+    monkeypatch.setattr(QMessageBox, "exec", _refuse("exec"))
+    yield
+
+
+@pytest.fixture(autouse=True)
+def stop_before_the_runner_is_out_of_memory(request):
+    """With ONKODICOM_TEST_MEMORY_LIMIT_GB set (gui-e2e.yml), stop the run at the first test that ends with the peak
+    memory above it, naming the test. A GitHub runner that runs out is shut down with no failed test and no mention of
+    memory (run 51698536683). Each test releases what it holds (test/ImageFusion/main_window_release.py)."""
+    yield
+    limit = float(os.environ.get("ONKODICOM_TEST_MEMORY_LIMIT_GB") or 0)
+    if limit:
+        import resource  # not on Windows, where no job sets the limit
+
+        peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * (1 if sys.platform == "darwin" else 1024) / 2**30
+        if peak > limit:
+            pytest.exit(f"peak memory {peak:.1f} GB is over the {limit:g} GB limit after {request.node.nodeid}", returncode=1)

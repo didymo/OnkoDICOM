@@ -12,7 +12,10 @@ from pydicom.errors import InvalidDicomError
 from src.Model.PatientDictContainer import PatientDictContainer
 from src.Model.MovingDictContainer import MovingDictContainer
 from src.View.ImageFusion.MovingImageLoader import MovingImageLoader
+from src.Model import ImageLoading
 from src.Model.VTKEngine import VTKEngine
+from src.Model.ManualFusionGeometry import saved_true_relation
+from src.Model.SpatialRegistration import saved_controls
 
 """
     For all private tags 0x7777, 0x0020 / 0x7777, 0x0021 / etc
@@ -26,6 +29,7 @@ from src.Model.VTKEngine import VTKEngine
     # Save user translation/rotation as private tags for round-trip
         ds.add_new((0x7777, 0x0020), 'LT', ",".join([str(v) for v in translation]))
         ds.add_new((0x7777, 0x0021), 'LT', ",".join([str(v) for v in rotation]))
+        ds.add_new((0x7777, 0x0022), 'LT', "1")  # true-relation setting: "1" on, "0" off; absent = off (#163)
 
 
     see links for more details
@@ -88,9 +92,14 @@ class ManualFusionLoader(QtCore.QObject):
                     self.signal_error.emit((False, "Loading cancelled"))
                 return
             self._load_with_vtk(main_thread_progress_callback)
+        except ImageLoading.NoAxialSlicesError as e:
+            # The exception itself, as automatic fusion reports it, so on_loading_error can show its message
+            main_thread_progress_callback(("Error loading images", e))
+            logging.exception("Error loading images")
+            self.signal_error.emit((False, e))
         except Exception as e:
             main_thread_progress_callback(("Error loading images", e))
-            logging.exception("Error loading images: %s\n%s", e)
+            logging.exception("Error loading images")
             self.signal_error.emit((False, f"{e}"))
 
     def _load_with_vtk(self, progress_callback):
@@ -246,12 +255,7 @@ class ManualFusionLoader(QtCore.QObject):
 
     def _extracted_from__load_with_vtk_62(self, ds, np, transform_file):
         """
-        Extracts transformation matrix, translation, and rotation from a DICOM Spatial Registration Object (SRO).
-
-        This function reads the 4x4 transformation matrix from the SRO, and attempts to extract user-saved
-        translation and rotation from private tags if present. If not present, translation is taken from the
-        matrix and rotation defaults to zero. The extracted values are returned in a dictionary for use in
-        restoring a manual fusion session.
+        Extracts the controls of a manual fusion session from its DICOM Spatial Registration Object (SRO).
 
         Args:
             ds: The loaded pydicom Dataset containing the SRO.
@@ -259,47 +263,19 @@ class ManualFusionLoader(QtCore.QObject):
             transform_file: The filename of the loaded DICOM file.
 
         Returns:
-            dict: A dictionary containing the matrix, translation, rotation, and transform_file.
+            dict: the translation, rotation, true_relation and transform_file.
+
+        Raises:
+            RegistrationError: the file is not a saved manual fusion session.
         """
-        # Try to extract the 4x4 transformation matrix from the DICOM SRO
-        try:
-            reg_seq = ds.RegistrationSequence[0]
-            mat_seq = reg_seq.MatrixRegistrationSequence[0]
-            matrix_flat = mat_seq.FrameOfReferenceTransformationMatrix
-            matrix = np.array(matrix_flat, dtype=np.float32).reshape((4, 4))
-        except Exception as e:
-            logging.error(f"Error extracting transformation matrix from SRO: {e}")
-            raise
+        translation, rotation = saved_controls(ds)
 
-        # Extract translation from private tag if present, else from matrix
-        try:
-            if (0x7777, 0x0020) in ds:
-                # User-saved translation (as comma-separated string)
-                translation = [float(x) for x in ds[(0x7777, 0x0020)].value.split(",")]
-            else:
-                # Default: use translation from the matrix
-                translation = [matrix[0, 3], matrix[1, 3], matrix[2, 3]]
-        except Exception as e:
-            logging.error(f"Error extracting translation from SRO: {e}")
-            translation = [matrix[0, 3], matrix[1, 3], matrix[2, 3]]
-
-            # Extract rotation from private tag if present, else default to [0, 0, 0]
-        try:
-            if (0x7777, 0x0021) in ds:
-                # User-saved rotation (as comma-separated string)
-                rotation = [float(x) for x in ds[(0x7777, 0x0021)].value.split(",")]
-            else:
-                # Default: no rotation
-                rotation = [0, 0, 0]
-        except Exception as e:
-            logging.error(f"Error extracting rotation from SRO: {e}")
-            rotation = [0, 0, 0]
-
-        # Return all extracted transform data in a dictionary
+        # Return all extracted transform data in a dictionary. "true_relation" is the mode the sliders were saved in
+        # (off for a file saved before #163); an invalid tag raises SavedTrueRelationError, reported by the caller.
         return {
-            "matrix": matrix,
             "translation": translation,
             "rotation": rotation,
+            "true_relation": saved_true_relation(ds),
             "transform_file": transform_file,
         }
 

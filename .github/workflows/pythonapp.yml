@@ -7,6 +7,8 @@ env:
   # list: actions/cache rejects a key containing a comma.
   PetSeriesFdg: '1.3.6.1.4.1.14519.5.2.1.1620.1226.332333896793406924325706512322'
   PetSeriesFlt: '1.3.6.1.4.1.14519.5.2.1.7009.2401.182946542121908784098913036318'
+  # The CT of PetSeriesFlt's study, for test/ImageFusion/test_fusion_image_geometry.py (citation there).
+  CtSeriesFlt: '1.3.6.1.4.1.14519.5.2.1.7009.2401.874419016376926649794615836826'
 
 jobs:
   fetch_cache:
@@ -44,7 +46,7 @@ jobs:
         enableCrossOsArchive: true
         lookup-only: true
         path: pet-testdata
-        key: idc-v24-pet-${{ env.PetSeriesFdg }}-${{ env.PetSeriesFlt }}
+        key: idc-v24-pet-${{ env.PetSeriesFdg }}-${{ env.PetSeriesFlt }}-${{ env.CtSeriesFlt }}
 
     - name: uv, pinned
       if: steps.cache-PetTestData.outputs.cache-hit != 'true'
@@ -58,14 +60,15 @@ jobs:
       continue-on-error: true
       run: |
         timeout 600 uvx --from idc-index==0.12.5 idc download-from-selection \
-          --series-instance-uid "$PetSeriesFdg,$PetSeriesFlt" --download-dir pet-testdata.partial \
+          --series-instance-uid "$PetSeriesFdg,$PetSeriesFlt,$CtSeriesFlt" --download-dir pet-testdata.partial \
           || { rc=$?; echo "::warning::IDC download failed (exit $rc); the PET tests will skip"; exit 1; }
         # Count each series as the test finds it (a path containing its UID): FDG 48 images, FLT 45. Anything else is
         # an incomplete download, or a layout the test would not find, and is not cached.
         fdg=$(find pet-testdata.partial -path "*${PetSeriesFdg}*" -name '*.dcm' | wc -l)
         flt=$(find pet-testdata.partial -path "*${PetSeriesFlt}*" -name '*.dcm' | wc -l)
-        if [ "$fdg" -ne 48 ] || [ "$flt" -ne 45 ]; then
-          echo "::warning::IDC download incomplete: FDG $fdg of 48, FLT $flt of 45 PET images"; exit 1
+        ct=$(find pet-testdata.partial -path "*${CtSeriesFlt}*" -name '*.dcm' | wc -l)
+        if [ "$fdg" -ne 48 ] || [ "$flt" -ne 45 ] || [ "$ct" -ne 45 ]; then
+          echo "::warning::IDC download incomplete: FDG $fdg of 48, FLT $flt of 45 PET images, CT $ct of 45"; exit 1
         fi
         mv pet-testdata.partial pet-testdata
 
@@ -186,7 +189,7 @@ jobs:
       with:
         enableCrossOsArchive: true
         path: pet-testdata
-        key: idc-v24-pet-${{ env.PetSeriesFdg }}-${{ env.PetSeriesFlt }}
+        key: idc-v24-pet-${{ env.PetSeriesFdg }}-${{ env.PetSeriesFlt }}-${{ env.CtSeriesFlt }}
 
     - name: Install PET test data, or say why the PET tests will skip
       run: |
@@ -334,7 +337,7 @@ jobs:
       with:
         enableCrossOsArchive: true
         path: pet-testdata
-        key: idc-v24-pet-${{ env.PetSeriesFdg }}-${{ env.PetSeriesFlt }}
+        key: idc-v24-pet-${{ env.PetSeriesFdg }}-${{ env.PetSeriesFlt }}-${{ env.CtSeriesFlt }}
 
     - name: Install PET test data, or say why the PET tests will skip
       shell: pwsh

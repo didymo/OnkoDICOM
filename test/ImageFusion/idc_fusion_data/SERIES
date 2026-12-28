@@ -1,0 +1,9 @@
+# The IDC series the real-data tests use (IDC data version v24). One SeriesInstanceUID per line; # starts a comment.
+# EAY131-5218918, CT "2_5_angles": 22 degree gantry tilt (test_manual_fusion_real_data_end_to_end.py)
+1.3.6.1.4.1.14519.5.2.1.1620.1226.169823873217334064923095144610
+# CCTH-A12, MR "AX T2 TSE" (real-data and pixel-content tests)
+1.3.6.1.4.1.14519.5.2.1.242251347292223888422905896423408079809
+# CCTH-A12, MR "SAG T2 TSE" (test_no_axial_slices.py)
+1.3.6.1.4.1.14519.5.2.1.268517530123736082769568607014667870658
+# CCTH-A12, MR "COR T2 TSE" (test_no_axial_slices.py)
+1.3.6.1.4.1.14519.5.2.1.89143107376525892491622786501005629615

@@ -4,6 +4,7 @@ import pytest
 from PySide6.QtWidgets import QPushButton
 
 from src.Controller.GUIController import MainWindow
+from src.Model.MovingDictContainer import MovingDictContainer
 from src.Model.PatientDictContainer import PatientDictContainer
 from src.Model.ImageLoading import get_datasets
 from src.View.ImageFusion.TranslateRotateMenu import TranslateRotateMenu
@@ -245,17 +246,9 @@ def test_save_fusion_state_opens_file_dialog(qtbot, fusion_test_object):
 
     options = fusion_test_object.main_window.fusion_options_tab
 
-    # Provide a dummy VTK engine with a .transform attribute
-    class DummyMatrix:
-        def GetElement(self, i, j):
-            return 1.0 if i == j else 0.0  # Identity matrix
-
-    class DummyTransform:
-        def GetMatrix(self):
-            return DummyMatrix()
-
+    # A dummy VTK engine at the identity pose; the saved file refers to the patient's own images as the moving series
     class DummyVTKEngine:
-        transform = DummyTransform()
+        fixed_to_moving_lps = np.eye(4)
         _tx = _ty = _tz = 0.0
         _rx = _ry = _rz = 0.0
         moving_dir = ""
@@ -264,10 +257,12 @@ def test_save_fusion_state_opens_file_dialog(qtbot, fusion_test_object):
     with tempfile.NamedTemporaryFile(suffix=".dcm", delete=False) as tmpfile:
         filename = tmpfile.name
 
-    _assert_save_fusion_state_opens_file_dialog(options, filename)
-
-    # Always clean up the temp file (no conditional)
-    os.remove(filename)
+    MovingDictContainer().set_initial_values("", PatientDictContainer().dataset, {})
+    try:
+        _assert_save_fusion_state_opens_file_dialog(options, filename)
+    finally:
+        MovingDictContainer().clear()
+        os.remove(filename)
 
 
 def _assert_save_fusion_state_opens_file_dialog(options, filename):

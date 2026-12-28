@@ -8,13 +8,16 @@ from vtkmodules.util import numpy_support
 import pydicom
 import tempfile
 import shutil
-import atexit
 import glob
 import logging
+import weakref
 import SimpleITK as sitk
+from src.Controller.PathHandler import data_path
+from src.Model import ManualFusionGeometry as geometry
+from src.Model.ImageFusionSettings import read_manual_true_relation
 from src.Model.PatientDictContainer import PatientDictContainer
 from src.Model.MovingDictContainer import MovingDictContainer
-from src.View.util.PatientDictContainerHelper import get_dict_slice_to_uid, read_dicom_image_to_sitk
+from src.View.util.PatientDictContainerHelper import get_dict_slice_to_uid
 
 """
 Definitions:
@@ -23,13 +26,12 @@ Definitions:
        but is converted back to LPS for DICOM export/ROI transfer)
 - Voxel: index-based coordinate in image space
 - World: physical coordinate in mm
-- Pre-registration transform: initial rigid transform to apply moving image in correct orientation/position
-        (This is done manually as VTK cannot robustly read the ImagePositionPatient tag)
 This module provides a VTK-based engine for loading, transforming, and blending. The main process
 that happens here is:
 1) Load fixed and moving images from DICOM directories using vtkDICOMImageReader
-2) Compute voxel->LPS matrices from DICOM tags and convert to voxel->RAS
-3) Compute pre-registration transform from fixed to moving (rigid only)
+2) Compute each series' voxel->LPS matrix from its own DICOM tags (not from VTK's reader geometry)
+3) Build one fixed LPS -> moving LPS transform from the user's controls, and derive both the overlay
+   (ResliceAxes) and the ROI transfer transform ("tfm") from it (ManualFusionGeometry, #163)
 """
 
 # Helper functions for DICOM handling and matrix computations
@@ -38,48 +40,41 @@ that happens here is:
 
 def get_first_slice_ipp(filepaths):
     """
-    Return the origin that SimpleITK uses when reading the DICOM series.
-    We use the exact same process to gather origin data as transfer ROI logic.
+    Return the ImagePositionPatient of the first slice, filepaths[0]: the origin SimpleITK gives the series when
+    reading it in this order, and the one the ROI transfer uses.
+
+    Read from the file itself, not by loading the series: the origin needs only the first slice. A file that cannot be read raises. It no longer falls back to
+    (0, 0, 0), which put the image hundreds of mm from where it is, with only a log line (#143).
     """
-    try:
-        dicom_image = read_dicom_image_to_sitk(filepaths)
-        return np.array(dicom_image.GetOrigin())
-
-    except Exception as e:
-        logging.error(f"Could not read DICOM series with SimpleITK: {e}")
-        return np.array([0.0, 0.0, 0.0])
+    return np.array([float(v) for v in pydicom.dcmread(filepaths[0], stop_before_pixels=True).ImagePositionPatient])
 
 
-def compute_dicom_matrix(reader, origin_override=None):
-    """Return a 4x4 voxel-to-world matrix for vtkDICOMImageReader."""
-    image = reader.GetOutput()
+def read_series_headers(filepaths) -> list:
+    """The headers of a container's image slices, in its stack order (the int keys of ``filepaths``, ascending)."""
+    keys = sorted(key for key in filepaths if isinstance(key, int))
+    return [pydicom.dcmread(filepaths[key], stop_before_pixels=True) for key in keys]
 
-    origin = np.array(image.GetOrigin())
-    if origin_override is not None:
-        origin = origin_override  # override with true DICOM IPP
 
-    spacing = np.array(image.GetSpacing())
+def series_voxel_to_lps(filepaths, vtk_image) -> np.ndarray:
+    """
+    The voxel->LPS matrix of a series, from its files, for the VTK image read from the same files.
 
-    # Direction cosines (IOP)
-    direction_matrix = image.GetDirectionMatrix()
-    direction = np.eye(3)
-    if direction_matrix:  # VTK >=9
-        for i in range(3):
-            for j in range(3):
-                direction[i, j] = direction_matrix.GetElement(i, j)
-
-    M = np.eye(4)
-    for i in range(3):
-        M[0:3, i] = direction[0:3, i] * spacing[i]
-    M[0:3, 3] = origin
-    return M
+    Raises:
+        geometry.SeriesGeometryError: VTK stacked a different number of slices than the series holds, so a VTK
+            slice index would not name the slice the matrix assumes.
+    """
+    headers = read_series_headers(filepaths)
+    slices = vtk_image.GetDimensions()[2]
+    if slices != len(headers):
+        raise geometry.SeriesGeometryError(f"VTK read {slices} slices, the series has {len(headers)}")
+    return geometry.voxel_to_lps(headers, single_slice_mm=vtk_image.GetSpacing()[2])
 
 
 def prepare_dicom_slice_dir(input_dir: str) -> str:
     """
     Copy only CT/MR slices into a temporary folder. Ignore RTDOSE, RTPLAN, RTSTRUCT.
     Returns the path to the temporary directory. We do this to avoid VTK import issues.
-    Clean-up of the temp dir is handled by cleanup_temp_dirs() at program exit.
+    The engine removes the temp dir: after loading, or when it is released or the program exits.
     """
     temp_dir = tempfile.mkdtemp(prefix="dicom_slices_")
     found = False
@@ -125,10 +120,20 @@ def lps_point_to_ras(pt: np.ndarray) -> np.ndarray:
     return vr[:3]
 
 
+def remove_temp_dirs(temp_dirs: list) -> None:
+    """Remove the temporary DICOM slice directories in temp_dirs, and empty the list."""
+    for d in temp_dirs:
+        try:
+            shutil.rmtree(d, ignore_errors=True)
+        except Exception as e:
+            logging.warning(f"[WARN] Failed to clean temp dir {d}: {e}")
+    temp_dirs.clear()
+
+
 def cleanup_old_dicom_temp_dirs(temp_root=None):
     """
     Scan temp folder for old dicom slice dirs and delete them.
-    This because atexit cleanup may leave some behind.
+    This because the cleanup at exit may leave some behind.
     OS-safe: ignores folders in use.
     """
     if temp_root is None:
@@ -194,10 +199,21 @@ class VTKEngine:
         self.vtk_image_actor = vtk.vtkImageActor()
         self.renderer.AddActor(self.vtk_image_actor)
 
-        # Pre-registration transform
-        self.pre_transform = np.eye(4)
+        # Voxel -> RAS of each series, from its DICOM tags (display/debug only)
         self.fixed_matrix = np.eye(4)
         self.moving_matrix = np.eye(4)
+
+        # Voxel -> LPS of each series from its DICOM tags (ManualFusionGeometry.voxel_to_lps)
+        self._fixed_lps = None
+        self._moving_lps = None
+        # The pivot the controls rotated about before #163, used when the true relation is off (see _control_pivot)
+        self._legacy_pivot = None
+
+        # At zero offset, show the true DICOM relation (imageFusion.json "manual_true_relation", default on)
+        self.true_relation = read_manual_true_relation(data_path("imageFusion.json"))
+
+        # The fixed LPS -> moving LPS transform shown and transferred (4x4)
+        self.fixed_to_moving_lps = np.eye(4)
 
         # User transform (rotation + translation applied by user)
         self.user_transform = vtk.vtkTransform()
@@ -205,7 +221,9 @@ class VTKEngine:
 
         # Temporary directories created for DICOM slices
         self._temp_dirs = []
-        atexit.register(self._cleanup_temp_dirs)
+        # Runs when this engine is released, or at program exit. It must not refer to the engine: an atexit handler
+        # that did kept every engine, with both image volumes, in memory until OnkoDICOM closed.
+        weakref.finalize(self, remove_temp_dirs, self._temp_dirs)
 
         # SITK transform (for manual calculation and display to user and for ROI transfer)
         self.sitk_transform = sitk.Euler3DTransform()
@@ -213,18 +231,6 @@ class VTKEngine:
 
     def cleanup_old_temp_dirs(self):
         cleanup_old_dicom_temp_dirs()
-
-    def _cleanup_temp_dirs(self):
-        """
-        Remove all temporary directories created for DICOM slices.
-        This method is called automatically at program exit to ensure cleanup of temporary resources.
-        """
-        for d in self._temp_dirs:
-            try:
-                shutil.rmtree(d, ignore_errors=True)
-            except Exception as e:
-                logging.warning(f"[WARN] Failed to clean temp dir {d}: {e}")
-        self._temp_dirs.clear()
 
     # Loading fixed layer
     def load_fixed(self, dicom_dir: str) -> bool:
@@ -256,10 +262,9 @@ class VTKEngine:
         flip.Update()
         self.fixed_reader = flip
 
-        # Compute voxel->LPS then LPS->RAS
-        origin = get_first_slice_ipp(self.patient_dict_container.filepaths)
-        vox2lps = compute_dicom_matrix(r, origin_override=origin)
-        self.fixed_matrix = lps_matrix_to_ras(vox2lps)
+        # Voxel -> LPS from the files' own tags, then LPS -> RAS for the log
+        self._fixed_lps = series_voxel_to_lps(self.patient_dict_container.filepaths, r.GetOutput())
+        self.fixed_matrix = lps_matrix_to_ras(self._fixed_lps)
 
         logging.info("Fixed voxel->RAS matrix (no flip):\n%s", self.fixed_matrix)
 
@@ -315,10 +320,13 @@ class VTKEngine:
         flip.Update()
         self.moving_reader = flip
 
-        # Compute voxel->LPS then LPS->RAS
-        origin = get_first_slice_ipp(self.moving_image_container.filepaths)
-        vox2lps = compute_dicom_matrix(r, origin_override=origin)
-        self.moving_matrix = lps_matrix_to_ras(vox2lps)
+        # Voxel -> LPS from the files' own tags, then LPS -> RAS for the log
+        self._moving_lps = series_voxel_to_lps(self.moving_image_container.filepaths, r.GetOutput())
+        self.moving_matrix = lps_matrix_to_ras(self._moving_lps)
+        # Before #163 the controls rotated about the moving first slice's IPP, converted to RAS and read as a VTK
+        # coordinate of the reslice output. Kept so that, with the true relation off, legacy sessions reload at
+        # the pose their author saw.
+        self._legacy_pivot = lps_point_to_ras(get_first_slice_ipp(self.moving_image_container.filepaths))
 
         logging.info("Moving voxel->RAS matrix (no flip):\n%s", self.moving_matrix)
 
@@ -331,37 +339,11 @@ class VTKEngine:
         shutil.rmtree(slice_dir, ignore_errors=True)
         self._temp_dirs.remove(slice_dir)
 
-        # Compute pre-registration transform
-        R_fixed = self.fixed_matrix[0:3, 0:3] / np.array([np.linalg.norm(self.fixed_matrix[0:3, i]) for i in range(3)])
-        R_moving = self.moving_matrix[0:3, 0:3] / np.array([np.linalg.norm(self.moving_matrix[0:3, i]) for i in range(3)])
-        R = R_fixed.T @ R_moving
-
-        t = self.moving_matrix[0:3, 3] - self.fixed_matrix[0:3, 3]
-
-        pre_transform = np.eye(4)
-        pre_transform[0:3, 0:3] = R
-        # pre_transform[0:3,3] = t   # dont apply translation to keep top corners aligned
-        self.pre_transform = pre_transform
-
-        # store pre-translation for later undo in matrix
-        self.undo = np.array(
-            [t[0], t[1], -t[2]]
-        )  # we invert Z for the inversion of the transform but then LPS->RAS (double negative for x and y)
-
-        logging.info("--- Pre-registration transform ---\n%s", pre_transform)
-        logging.info("Pre-reg translation (mm) [not applied to moving image]: %s", t)
-
-        # Apply pre-transform in VTK
-        vtkmat = vtk.vtkMatrix4x4()
-        for i in range(4):
-            for j in range(4):
-                vtkmat.SetElement(i, j, pre_transform[i, j])
-
         # Render step
         self.reslice3d.SetInputConnection(flip.GetOutputPort())
-        self.reslice3d.SetResliceAxes(vtkmat)
         self._sync_reslice_output_to_fixed()
         self._wire_blend()
+        self._apply_transform()
         return True
 
     # Transformation Utilities
@@ -372,6 +354,14 @@ class VTKEngine:
     def set_rotation_deg(self, rx: float, ry: float, rz: float, orientation=None, slice_idx=None):
         self._rx, self._ry, self._rz = float(rx), float(ry), float(rz)
         self._apply_transform(orientation, slice_idx)
+
+    def set_true_relation(self, enabled: bool) -> None:
+        """
+        Choose what zero offset shows: the true DICOM relation (on), or the first voxels coinciding (off, the
+        behaviour before #163). Re-applies the current controls.
+        """
+        self.true_relation = bool(enabled)
+        self._apply_transform()
 
     def reset_transform(self):
         self._tx = self._ty = self._tz = 0.0
@@ -619,104 +609,80 @@ class VTKEngine:
         qimg = qimg.copy()
         return aspect_ratio_correct(qimg, h, w, orientation)
 
-    def _update_sitk_transform(self):
+    def _control_pivot(self) -> np.ndarray:
         """
-        Update the internal SimpleITK transform based on current translation/rotation parameters.
-        The transform is built in LPS coordinates and then converted to RAS for display.
+        The LPS point the rotation controls turn about.
+
+        - True relation on: the centre of the fixed volume.
+        - True relation off: the point the display turned about before #163 (the moving first slice's IPP in RAS,
+          read as a reslice-output coordinate), mapped to fixed LPS. Legacy sessions then reload at the pose their
+          author saw. It is generally not a voxel of either image.
         """
-        # Build raw rotation matrix from Euler angles (Z-Y-X order)
-        # Invert x and y for RAS controls
-        rx, ry, rz = np.deg2rad([-self._rx, -self._ry, self._rz])
-        cx, cy, cz = np.cos([rx, ry, rz])
-        sx, sy, sz = np.sin([rx, ry, rz])
+        if self.true_relation:
+            return geometry.voxel_centre(self._fixed_lps, self.fixed_reader.GetOutput().GetDimensions())
+        output_to_lps = self._fixed_lps @ np.linalg.inv(self._fixed_grid())
+        return (output_to_lps @ np.append(self._legacy_pivot, 1.0))[:3]
 
-        # Compose rotation matrix R = Rz * Ry * Rx
-        R = np.array(
-            [
-                [cz * cy, cz * sy * sx - sz * cx, cz * sy * cx + sz * sx],
-                [sz * cy, sz * sy * sx + cz * cx, sz * sy * cx - cz * sx],
-                [-sy, cy * sx, cy * cx],
-            ]
-        )
-
-        # Raw translation vector (input)
-        # Invert x and y for RAS controls
-        t_vec = np.array([-self._tx, -self._ty, self._tz])
-        t_vec += self.undo  # apply pre-translation undo
-
-        # Build 4x4 homogeneous matrix in LPS
-        mat_lps = np.eye(4)
-        mat_lps[:3, :3] = R
-        mat_lps[:3, 3] = t_vec
-
-        # Convert to RAS if needed
-        LPS_TO_RAS = np.diag([-1.0, -1.0, 1.0, 1.0])
-        mat_ras = LPS_TO_RAS @ mat_lps @ LPS_TO_RAS
-
-        # Convert LPS matrix to SITK AffineTransform
-        # SITK expects python lists instead of a numpy array as they can cause compatibility issues
-        t_sitk = sitk.AffineTransform(3)
-        t_sitk.SetMatrix(R.flatten().tolist())  # 3x3 rotation part
-        t_sitk.SetTranslation(t_vec.tolist())  # translation part
-        # Note: no need to set center, since translation is independent
-
-        moving_tfm = t_sitk.GetInverse()  # sitk expects inverse (fixed -> moving) transform for resampling
-
-        # Store
-        self.sitk_matrix = mat_ras  # RAS matrix for display
-        self.sitktransform = t_sitk  # SimpleITK transform (LPS)
-
-        # Store in contaier for roi transfer
-        self.moving_image_container.set("tfm", moving_tfm)
+    def _fixed_grid(self) -> np.ndarray:
+        """Voxel -> coordinates of the reslice output, the grid the overlay is sampled on and shown over the fixed image."""
+        return geometry.grid_matrix(self.reslice3d.GetOutputOrigin(), self.reslice3d.GetOutputSpacing())
 
     # Internal transform application
     def _apply_transform(self, orientation=None, slice_idx=None):
         """
-        Applies the current user and pre-registration transforms to the moving image volume.
-        This updates the VTK pipeline so that the moving image is resliced and displayed according to the latest translation and rotation parameters.
+        Build the fixed LPS -> moving LPS transform from the controls, and derive the overlay and ROI transfer from it.
+
+        tfm = C . U (ManualFusionGeometry). U is the controls in the fixed image's voxel axes, rotating about
+        _control_pivot(); C is identity when the true relation is on, else the rigid map that makes the first
+        voxels and the voxel axes coincide. tfm is checked to be a proper rotation plus a translation, so a
+        transfer can never mirror a structure. ResliceAxes = V_m . T_m^-1 . tfm . T_f . V_f^-1, and self.transform holds the same matrix.
+
+        Stored:
+        - MovingDictContainer "tfm": sitk.AffineTransform, fixed LPS -> moving LPS (ROI transfer, sitk resampling).
+        - self.sitktransform: its inverse, moving LPS -> fixed LPS.
+        - self.sitk_matrix: moving -> fixed in RAS, for the matrix dialog (the convention before #163).
+
+        Assumes evenly spaced stacks (#144).
 
         Args:
-            orientation (str, optional): The orientation of the slice (axial, coronal, sagittal), if relevant for the transform.
-            slice_idx (int, optional): The index of the slice to which the transform may be applied.
+            orientation (str, optional): unused; kept for callers.
+            slice_idx (int, optional): unused; kept for callers.
         """
-        # TODO: Rotation around current slice if orientation and slice_idx are given
-        if not self.fixed_reader or not self.moving_reader:
+        if not self.fixed_reader or not self.moving_reader or self._fixed_lps is None or self._moving_lps is None:
             return
 
-        # User transform applied to pipeline
-        user_t = vtk.vtkTransform()
-        user_t.PostMultiply()
+        controls = geometry.control_transform(
+            (self._tx, self._ty, self._tz),
+            (self._rx, self._ry, self._rz),
+            geometry.orthonormal_axes(self._fixed_lps),
+            self._control_pivot(),
+        )
+        offset = np.eye(4) if self.true_relation else geometry.first_voxel_alignment(self._fixed_lps, self._moving_lps)
+        tfm = offset @ controls
+        geometry.proper_rotation(tfm[:3, :3], "the manual fusion transform")
+        self.fixed_to_moving_lps = tfm
 
-        # Move volume to DICOM origin for rotation
-        user_t.Translate(-self.moving_matrix[0:3, 3])
-
-        # Apply world-based translation
-        user_t.Translate(self._tx, self._ty, self._tz)
-
-        # Apply rotations (in RAS, hence inverted)
-        user_t.RotateX(-self._rx)
-        user_t.RotateY(-self._ry)
-        user_t.RotateZ(-self._rz)
-
-        # Move volume back
-        user_t.Translate(self.moving_matrix[0:3, 3])
-
-        # Combined transform for reslice/display
-        final_t = vtk.vtkTransform()
-        final_t.PostMultiply()
-
-        # Combine pre-registration + user transform
-        pre_vtk_mat = vtk.vtkMatrix4x4()
+        moving_image = self.moving_reader.GetOutput()
+        axes = geometry.reslice_axes(
+            geometry.grid_matrix(moving_image.GetOrigin(), moving_image.GetSpacing()),
+            self._moving_lps,
+            tfm,
+            self._fixed_lps,
+            self._fixed_grid(),
+        )
+        vtkmat = vtk.vtkMatrix4x4()
         for i in range(4):
             for j in range(4):
-                pre_vtk_mat.SetElement(i, j, self.pre_transform[i, j])
+                vtkmat.SetElement(i, j, float(axes[i, j]))
+        self.transform.SetMatrix(vtkmat)
 
-        final_t.Concatenate(pre_vtk_mat)  # pre-registration
-        final_t.Concatenate(user_t)  # user-applied
-        self.transform.DeepCopy(final_t)
-        self._update_sitk_transform()
+        fixed_to_moving = sitk.AffineTransform(3)
+        fixed_to_moving.SetMatrix(tfm[:3, :3].flatten().tolist())
+        fixed_to_moving.SetTranslation(tfm[:3, 3].tolist())
+        self.sitktransform = fixed_to_moving.GetInverse()
+        self.sitk_matrix = LPS_TO_RAS @ np.linalg.inv(tfm) @ LPS_TO_RAS
+        self.moving_image_container.set("tfm", fixed_to_moving)
 
-        # Apply transform visually
         self.reslice3d.SetResliceAxes(self.transform.GetMatrix())
         self.reslice3d.Modified()
         self._blend_dirty = True

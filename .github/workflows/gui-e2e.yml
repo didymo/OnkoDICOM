@@ -1,0 +1,123 @@
+name: GUI end-to-end
+
+# The tests marked gui_e2e drive the main window end to end and take screenshots (test/ImageFusion/
+# test_roi_transfer_end_to_end.py). They run here only, on Stuart's fork: GitHub's Ubuntu runner under Xvfb, as
+# pythonapp.yml's Linux job runs the GUI tests. pytest.ini deselects them everywhere else, so the Gitea runners never
+# run them. The screenshots are uploaded as an artifact.
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  gui_e2e:
+    if: github.repository == 'sjswerdloff/OnkoDICOM'
+    name: GUI end-to-end (ubuntu-24.04, Python 3.12)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+
+    env:
+      DISPLAY: ':99.0'
+      TestDataUrl: 'https://zenodo.org/record/5147737/files/DICOM-RT-02.zip'
+      # `uv run` must not sync: a sync would replace the CPU-only torch installed below with the CUDA build.
+      UV_NO_SYNC: '1'
+      ONKODICOM_E2E_SCREENSHOTS: ${{ github.workspace }}/e2e-screenshots
+      # Real IDC series for the fusion tests (test/ImageFusion/idc_fusion_data/: series list, checksums, citations)
+      IDC_FUSION_DATA: ${{ github.workspace }}/idc-fusion-data
+
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+    - name: uv, pinned
+      uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      with:
+        version: "0.13.8"
+        enable-cache: false
+
+    - name: Set up Python 3.12
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: '3.12'
+
+    # As in pythonapp.yml: uv.lock's versions with the CPU build of torch.
+    - name: Install dependencies (CPU-only torch)
+      run: |
+        req="$RUNNER_TEMP/requirements.txt"
+        uv export --quiet --locked --no-hashes --no-emit-project --no-annotate -o "$req"
+        grep -vE '^(nvidia-|triton==)' "$req" > "$req.cpu"
+        uv venv --python 3.12 .venv
+        uv pip install --python .venv/bin/python --torch-backend=cpu -r "$req.cpu"
+
+    - name: Cache Test Data
+      id: cache-TestData
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        enableCrossOsArchive: true
+        path: DICOM-RT-02.zip
+        key: ${{ env.TestDataUrl }}
+
+    - name: Download Test Data
+      if: steps.cache-TestData.outputs.cache-hit != 'true'
+      run: wget -O DICOM-RT-02.zip "$TestDataUrl"
+
+    - name: Install test data
+      run: |
+        mkdir test/testdata
+        unzip -q DICOM-RT-02.zip -d test/testdata
+
+    # Keyed on what the data must be, so a change to the series or their checksums fetches afresh.
+    - name: Cache the IDC fusion data
+      id: cache-idc-fusion-data
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ env.IDC_FUSION_DATA }}
+        key: idc-fusion-data-${{ hashFiles('test/ImageFusion/idc_fusion_data/SERIES', 'test/ImageFusion/idc_fusion_data/SHA256SUMS') }}
+
+    # idc-index 0.12.5 as kindled-idc-tools pins it; idc-index-data 24.x is what makes the IDC data version v24.
+    # uvx, as pythonapp.yml's PET download: "uv run", even with --no-project, prefers the versions in this repo's
+    # uv.lock, and its pyarrow 19.0.0 cannot read IDC's index (apache/arrow#45283, fixed in 19.0.1; run 51694532376).
+    - name: Fetch the IDC fusion data
+      if: steps.cache-idc-fusion-data.outputs.cache-hit != 'true'
+      run: |
+        timeout 600 uvx --python 3.12 --from idc-index==0.12.5 --with idc-index-data==24.2.2 --with 'pyarrow>=19.0.1' \
+          python test/ImageFusion/idc_fusion_data/fetch_idc_fusion_data.py "$IDC_FUSION_DATA"
+
+    # Every run, after a cache hit too: a cached copy is checked against SHA256SUMS before any test reads it.
+    - name: Verify the IDC fusion data
+      run: python test/ImageFusion/idc_fusion_data/fetch_idc_fusion_data.py "$IDC_FUSION_DATA" --verify-only
+
+    - name: Xvfb and the libraries Qt needs (as pythonapp.yml)
+      run: |
+        sudo apt-get update
+        # Both lines verbatim from pythonapp.yml's Linux job. A trimmed list left out libEGL.so.1, which PySide6 needs
+        # (run 51491615535).
+        sudo apt-get install xvfb libxkbcommon-x11-0 herbstluftwm libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-xinerama0 libxcb-xfixes0 libopengl0 libglut3.12 libglut-dev freeglut3-dev libgeos-c1v5 libgeos++-dev libgeos-dev libxcb-cursor0
+        sudo apt-get install -y libxcb1 libxcb-cursor0 libxcb-glx0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render0 libxcb-render-util0 libxcb-shape0 libxcb-shm0 libxcb-sync1 libxcb-util1 libxcb-xfixes0 libxcb-xinerama0 libxcb-xkb1
+        /sbin/start-stop-daemon --start --quiet --pidfile /tmp/custom_xvfb_99.pid --make-pidfile --background --exec /usr/bin/Xvfb -- :99 -screen 0 1920x1200x24 -ac +extension GLX
+        sleep 3
+        herbstluftwm &
+        sleep 1
+        free -m
+
+    - name: GUI end-to-end tests
+      env:
+        ONKODICOM_IDC_FUSION_DATA: ${{ env.IDC_FUSION_DATA }}
+        # Absent data fails the real-data tests instead of skipping them
+        ONKODICOM_IDC_FUSION_DATA_REQUIRED: '1'
+        # The runner has 15.7 GB in all. The suite peaks at 6.6 GB on a Mac; past this limit test/conftest.py stops it by name.
+        ONKODICOM_TEST_MEMORY_LIMIT_GB: '11'
+      run: |
+        # Peak memory is printed by /usr/bin/time ("Maximum resident set size", kB).
+        /usr/bin/time -v uv run python -m pytest -m gui_e2e -v --timeout=900 test/
+
+    - name: Upload screenshots
+      if: always()
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: gui-e2e-screenshots
+        path: e2e-screenshots/
+        if-no-files-found: error
